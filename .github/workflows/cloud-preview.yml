@@ -1,4 +1,4 @@
-name: Real Cartoon Moonstone Adventure - Integrated Preview
+name: Real Cartoon Fairy and Magic Sample
 on:
   push:
     branches: [main]
