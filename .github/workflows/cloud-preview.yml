@@ -1,4 +1,4 @@
-name: Real Cartoon Output Preview
+name: Real Cartoon Output Preview - Stable Camera
 on:
   push:
     branches: [main]
