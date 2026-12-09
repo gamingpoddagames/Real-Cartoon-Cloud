@@ -1,4 +1,4 @@
-name: Real Cartoon Native Sinhala Moonflower Preview
+name: Real Cartoon Sinhala Packaging Fixed Preview
 on:
   push:
     branches: [main]
