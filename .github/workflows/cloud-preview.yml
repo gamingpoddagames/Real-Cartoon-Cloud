@@ -115,6 +115,26 @@ jobs:
           fi
           cd ../..
           python tools/real_cartoon_auto_package.py "$ROOT"
+      - name: Export and verify Full HD YouTube master
+        if: steps.choose.outputs.id != ''
+        run: |
+          set -euo pipefail
+          python - <<'PY'
+          import json,pathlib,subprocess,sys
+          root=pathlib.Path('publish_episode')
+          manifest=root/'verification.json'
+          v=json.loads(manifest.read_text())
+          source=root/v['video']
+          temp=root/'fullhd.tmp.mp4'
+          subprocess.run(['ffmpeg','-v','error','-xerror','-y','-i',str(source),'-map','0:v:0','-map','0:a:0','-vf','scale=1920:1080:flags=lanczos,setsar=1','-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',str(temp)],check=True,timeout=1800)
+          sys.path.insert(0,'cartoon/forest2d')
+          from video_verify import verify
+          v['source_stream_verification']=v['stream_verification']
+          v['stream_verification']=verify(temp,round(v['duration']*30),1920,1080)
+          v['export_method']='720p_source_lanczos_1080p'
+          temp.replace(source)
+          manifest.write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf-8')
+          PY
       - name: Save playable output for review
         uses: actions/upload-artifact@v4
         with:
