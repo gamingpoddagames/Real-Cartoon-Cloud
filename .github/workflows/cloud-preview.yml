@@ -1,4 +1,4 @@
-name: Real Cartoon Upright Acting and Stable Focus Preview
+name: Real Cartoon Enchanted Fairy Kingdom Preview
 on:
   push:
     branches: [main]
@@ -138,7 +138,7 @@ jobs:
       - name: Save playable output for review
         uses: actions/upload-artifact@v4
         with:
-          name: Real-Cartoon-Moonstone-Adventure-Preview
+          name: Real-Cartoon-Enchanted-Fairy-Kingdom-Preview
           path: |
             publish_episode/*.mp4
             publish_episode/thumbnail.jpg
