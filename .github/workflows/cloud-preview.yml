@@ -1,4 +1,4 @@
-name: Real Cartoon Moonflower Fairy Preview
+name: Real Cartoon Native Sinhala Moonflower Preview
 on:
   push:
     branches: [main]
@@ -15,7 +15,7 @@ jobs:
     timeout-minutes: 180
     env:
       CARTOON_PREVIEW: '1'
-      CARTOON_LANGUAGE: en
+      CARTOON_LANGUAGE: si-LK
       CARTOON_EXACT_VOICES: '1'
       PYTHONUNBUFFERED: '1'
     steps:
