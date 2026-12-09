@@ -1,7 +1,7 @@
-name: Real Cartoon Cloud Daily
+name: Real Cartoon Cloud Twice Daily
 on:
   schedule:
-    - cron: '30 2,5,8,11,14,17,20,23 * * *'
+    - cron: '30 2,5,8,11,14,17 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -136,6 +136,14 @@ jobs:
           temp.replace(source)
           manifest.write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf-8')
           PY
+      - name: Preserve verified master for recovery
+        if: steps.choose.outputs.id != ''
+        uses: actions/upload-artifact@v4
+        with:
+          name: Real-Cartoon-${{ steps.choose.outputs.id }}
+          path: publish_episode/
+          retention-days: 3
+          if-no-files-found: error
       - name: Publish verified episode
         if: steps.choose.outputs.id != ''
         env:
