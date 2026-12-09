@@ -1,0 +1,127 @@
+name: Real Cartoon Cloud Daily
+on:
+  schedule:
+    - cron: '30 2,5,8,11,14,17,20,23 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: real-cartoon-cloud
+  cancel-in-progress: false
+jobs:
+  produce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CARTOON_PREVIEW: '1'
+      CARTOON_LANGUAGE: en
+      CARTOON_EXACT_VOICES: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Check setup
+        env:
+          SOURCE_TOKEN: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          YOUTUBE_TOKEN: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+        run: |
+          test -n "$SOURCE_TOKEN" || { echo 'Missing CARTOON_SOURCE_TOKEN'; exit 1; }
+          test -n "$YOUTUBE_TOKEN" || { echo 'Missing REAL_CARTOON_YOUTUBE_OAUTH_JSON'; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: main
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: real-cartoon-andare-mango-english
+          path: cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --retries 3 --timeout 25 google-api-python-client google-auth
+      - name: Select due unique episode
+        id: choose
+        env:
+          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+        run: python tools/real_cartoon_auto_choose.py
+      - if: steps.choose.outputs.id != ''
+        name: Install Python drawing tools without Ubuntu apt
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          python -m pip install --retries 3 --timeout 20 cairocffi cairosvg pillow numpy edge-tts imageio-ffmpeg
+          # Use the hosted runner's existing Cairo shared library. Build pycairo
+          # only when the development headers already exist; no apt upgrades.
+          if command -v pkg-config >/dev/null && pkg-config --exists cairo; then
+            python -m pip install --retries 2 --timeout 20 pycairo || true
+          fi
+          if ! python -c 'import cairo' 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/cairo-compat"
+            printf 'from cairocffi import *\n' > "$RUNNER_TEMP/cairo-compat/cairo.py"
+            export PYTHONPATH="$RUNNER_TEMP/cairo-compat:${PYTHONPATH:-}"
+            echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          fi
+          python -c 'import cairo,cairosvg; s=cairo.ImageSurface(cairo.FORMAT_RGB24,16,16); print("Cairo drawing ready",len(s.get_data()))'
+          if ! command -v ffmpeg >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/city-bin"
+            ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/city-bin/ffmpeg"
+            echo "$RUNNER_TEMP/city-bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/city-bin:$PATH"
+          fi
+          ffmpeg -version | sed -n '1p'
+      - if: steps.choose.outputs.id != ''
+        name: Install verified Sinhala Unicode font without apt
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/cartoon-fonts"
+          mkdir -p "$ROOT"
+          FONT="$ROOT/NotoSansSinhala-Regular.ttf"
+          EXPECTED=31f83eec724a27779d1434afc84beabee239c0ff77dc8d04bee9f49c60b23fdd
+          SYSTEM=/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf
+          if [ -f "$SYSTEM" ] && echo "$EXPECTED  $SYSTEM" | sha256sum -c --status; then
+            cp "$SYSTEM" "$FONT"
+          else
+            # Exact Debian 2020 Noto static font, locally checked with RAQM.
+            PKG="$ROOT/fonts-noto-core.deb"
+            curl -fL --retry 2 --connect-timeout 10 --max-time 60 'https://deb.debian.org/debian/pool/main/f/fonts-noto/fonts-noto-core_20201225-2_all.deb' -o "$PKG"
+            dpkg-deb -x "$PKG" "$ROOT/extract"
+            cp "$ROOT/extract/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf" "$FONT"
+          fi
+          echo "$EXPECTED  $FONT" | sha256sum -c
+          export CARTOON_SINHALA_FONT="$FONT"
+          echo "CARTOON_SINHALA_FONT=$FONT" >> "$GITHUB_ENV"
+          python -c 'import os; from PIL import ImageFont,features; assert features.check_feature("raqm"); f=ImageFont.truetype(os.environ["CARTOON_SINHALA_FONT"],27,layout_engine=ImageFont.Layout.RAQM); print("Verified Sinhala",f.getname(),"RAQM",features.version_feature("raqm"),"HarfBuzz",features.version_feature("harfbuzz"))'
+      - name: Render and validate existing engine
+        if: steps.choose.outputs.id != ''
+        env:
+          STORY_ID: ${{ steps.choose.outputs.id }}
+          AUDIENCE: ${{ steps.choose.outputs.audience }}
+          RENDERER: ${{ steps.choose.outputs.renderer }}
+        run: |
+          set -euo pipefail
+          cd cartoon/forest2d
+          if [ "$RENDERER" = hare ]; then
+            python world_tumbling_hare.py --preflight
+            python world_tumbling_hare.py
+            ROOT=cartoon/forest2d/world_tumbling_output
+          else
+            export CARTOON_STORY_ID="$STORY_ID"
+            python daily_comedy.py
+            python story_thumbnail.py daily_output
+            ROOT=cartoon/forest2d/daily_output
+          fi
+          cd ../..
+          python tools/real_cartoon_auto_package.py "$ROOT"
+      - name: Publish verified episode
+        if: steps.choose.outputs.id != ''
+        env:
+          STORY_ID: ${{ steps.choose.outputs.id }}
+          AUDIENCE: ${{ steps.choose.outputs.audience }}
+          REAL_CARTOON_AUTO: '1'
+          REAL_CARTOON_IMMEDIATE: 'false'
+          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+        run: python tools/real_cartoon_auto_publish.py publish_episode "$AUDIENCE"
