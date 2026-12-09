@@ -1,7 +1,7 @@
 name: Real Cartoon Local AI Story Writer
 on:
   schedule:
-    - cron: '30 23 * * *'
+    - cron: '30 19,23,4,8 * * *'
   workflow_dispatch:
 permissions:
   contents: read
@@ -27,17 +27,38 @@ jobs:
           ref: real-cartoon-andare-mango-english
           path: cartoon
           persist-credentials: false
+      - run: python -m pip install --retries 3 google-api-python-client google-auth
       - name: Check unused script inventory
         id: inventory
+        env:
+          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
         working-directory: cartoon
         run: |
           python - <<'PY'
           import json, pathlib, os
           p=pathlib.Path('forest2d')
           used=set((p/'produced_long_episodes.txt').read_text().splitlines()) if (p/'produced_long_episodes.txt').exists() else set()
-          ready=[s for s in json.loads((p/'daily_stories.json').read_text()) if s['id'] not in used and s.get('youtube',{}).get('audience') in ('kids','not-kids') and sum(len(r['en'].split()) for c in s['scenes'] for r in c['rows'])>=900]
+          from google.oauth2.credentials import Credentials
+          from google.auth.transport.requests import Request
+          from googleapiclient.discovery import build
+          data=json.loads(os.environ['REAL_CARTOON_YOUTUBE_OAUTH_JSON'])
+          channel=data.pop('expected_channel_id')
+          cred=Credentials.from_authorized_user_info(data,['https://www.googleapis.com/auth/youtube.readonly','https://www.googleapis.com/auth/youtube.upload'])
+          cred.refresh(Request())
+          api=build('youtube','v3',credentials=cred,cache_discovery=False)
+          channels=api.channels().list(part='id,contentDetails',mine=True).execute()['items']
+          assert len(channels)==1 and channels[0]['id']==channel
+          playlist=channels[0]['contentDetails']['relatedPlaylists']['uploads']
+          token=None
+          while True:
+              page=api.playlistItems().list(part='snippet',playlistId=playlist,maxResults=50,pageToken=token).execute()
+              for item in page['items']:
+                  used.update(x.split(':',1)[1] for x in item['snippet'].get('description','').splitlines() if x.startswith('RealCartoonStory:'))
+              token=page.get('nextPageToken')
+              if not token:break
+          ready=[s for s in json.loads((p/'daily_stories.json').read_text()) if s['id'] not in used and s['id'].startswith('local-') and s.get('generation',{}).get('engine')=='local-qwen3-4b' and not any(c['env'].startswith('city_') for c in s['scenes']) and s.get('youtube',{}).get('audience') in ('kids','not-kids') and sum(len(r['en'].split()) for c in s['scenes'] for r in c['rows'])>=900]
           print('Prepared unpublished scripts:',len(ready))
-          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('needed='+str(len(ready)<2).lower()+'\n')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('needed='+str(len(ready)<4).lower()+'\n')
           PY
       - uses: actions/cache@v4
         if: steps.inventory.outputs.needed == 'true'
