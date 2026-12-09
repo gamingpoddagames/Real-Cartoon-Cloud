@@ -1,4 +1,4 @@
-name: Real Cartoon Heritage Costume Preview
+name: Real Cartoon Moonstone Adventure - Integrated Preview
 on:
   push:
     branches: [main]
@@ -43,8 +43,8 @@ jobs:
       - name: Choose preview episode without publishing
         id: choose
         run: |
-          echo 'id=royal-wisdom' >> "$GITHUB_OUTPUT"
-          echo 'audience=kids' >> "$GITHUB_OUTPUT"
+          echo 'id=moonstone-lantern-adventure' >> "$GITHUB_OUTPUT"
+          echo 'audience=not-kids' >> "$GITHUB_OUTPUT"
           echo 'renderer=daily' >> "$GITHUB_OUTPUT"
       - if: steps.choose.outputs.id != ''
         name: Install Python drawing tools without Ubuntu apt
@@ -138,7 +138,7 @@ jobs:
       - name: Save playable output for review
         uses: actions/upload-artifact@v4
         with:
-          name: Real-Cartoon-Royal-Wisdom-Preview
+          name: Real-Cartoon-Moonstone-Adventure-Preview
           path: |
             publish_episode/*.mp4
             publish_episode/thumbnail.jpg
