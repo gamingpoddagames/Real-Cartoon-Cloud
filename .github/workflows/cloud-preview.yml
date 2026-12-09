@@ -1,4 +1,4 @@
-name: Real Cartoon Enchanted Fairy Kingdom Preview
+name: Real Cartoon Moonflower Fairy Preview
 on:
   push:
     branches: [main]
@@ -43,7 +43,7 @@ jobs:
       - name: Choose preview episode without publishing
         id: choose
         run: |
-          echo 'id=moonstone-lantern-adventure' >> "$GITHUB_OUTPUT"
+          echo 'id=moonflower-fairy' >> "$GITHUB_OUTPUT"
           echo 'audience=not-kids' >> "$GITHUB_OUTPUT"
           echo 'renderer=daily' >> "$GITHUB_OUTPUT"
       - if: steps.choose.outputs.id != ''
@@ -138,7 +138,7 @@ jobs:
       - name: Save playable output for review
         uses: actions/upload-artifact@v4
         with:
-          name: Real-Cartoon-Enchanted-Fairy-Kingdom-Preview
+          name: Real-Cartoon-Moonflower-Fairy-Preview
           path: |
             publish_episode/*.mp4
             publish_episode/thumbnail.jpg
