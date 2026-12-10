@@ -160,6 +160,7 @@ jobs:
           retention-days: 3
           if-no-files-found: error
       - name: Publish verified episode
+        id: youtube_publish
         if: steps.choose.outputs.id != ''
         env:
           STORY_ID: ${{ steps.choose.outputs.id }}
@@ -168,20 +169,22 @@ jobs:
           REAL_CARTOON_IMMEDIATE: 'false'
           REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
         run: python tools/real_cartoon_auto_publish.py publish_episode "$AUDIENCE"
-      - name: Publish verified episode to Cartoon World Facebook
-        if: ${{ !cancelled() && steps.choose.outputs.id != '' && steps.verified_master.outcome == 'success' && vars.CARTOON_WORLD_FB_ENABLED == 'true' && hashFiles('publish_episode/verification.json') != '' }}
+      - name: Promote verified YouTube episode on Cartoon World Facebook
+        if: ${{ !cancelled() && steps.youtube_publish.outcome == 'success' && hashFiles('publish_episode/youtube_publication.json') != '' }}
         env:
-          CARTOON_WORLD_FB_ENABLED: ${{ vars.CARTOON_WORLD_FB_ENABLED }}
           CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
           CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
         run: |
           python -m pip install --retries 3 --timeout 20 requests requests-toolbelt
-          python tools/cartoon_world_fb_publish.py --selftest
-          python tools/cartoon_world_fb_publish.py publish_episode
-      - name: Preserve Facebook publication receipt
-        if: ${{ !cancelled() && hashFiles('publish_episode/facebook_publication.json') != '' }}
+          python tools/cartoon_world_youtube_promo.py --selftest
+          python tools/cartoon_world_youtube_promo.py publish_episode
+      - name: Preserve promotion media and publication receipts
+        if: ${{ !cancelled() && hashFiles('publish_episode/youtube_publication.json') != '' }}
         uses: actions/upload-artifact@v4
         with:
-          name: Cartoon-World-Facebook-Receipt
-          path: publish_episode/facebook_publication.json
+          name: Cartoon-World-Promotion-${{ steps.choose.outputs.id }}
+          path: |
+            publish_episode/youtube_publication.json
+            publish_episode/facebook_promotion.json
+            publish_episode/facebook_teaser.mp4
           retention-days: 30
