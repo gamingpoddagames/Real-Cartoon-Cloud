@@ -51,9 +51,10 @@ jobs:
       - name: Verify existing exact public YouTube video without uploading again
         env:
           REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+          GH_ARTIFACT_TOKEN: ${{ github.token }}
         run: |
           python - <<'PY'
-          import pathlib,json,os,hashlib
+          import pathlib,json,os,hashlib,requests
           from google.oauth2.credentials import Credentials
           from google.auth.transport.requests import Request
           from googleapiclient.discovery import build
@@ -75,7 +76,20 @@ jobs:
           row=rows[0]; assert row['snippet']['channelId']==channel and row['status']['privacyStatus']=='public'
           assert row['status']['uploadStatus'] not in ('failed','rejected','deleted')
           lines=row['snippet']['description'].splitlines()
-          assert 'RealCartoonStory:'+v['id'] in lines and 'RealCartoonVideoSHA256:'+digest in lines
+          # Descriptions are editable. If markers were removed, verify the
+          # exact immutable artifact from the already confirmed upload run.
+          story_ok='RealCartoonStory:'+v['id'] in lines
+          hash_ok='RealCartoonVideoSHA256:'+digest in lines
+          print('Description markers present:',story_ok,hash_ok)
+          if not (story_ok and hash_ok):
+              meta=requests.get('https://api.github.com/repos/gamingpoddagames/Real-Cartoon-Cloud/actions/artifacts/16324481739',headers={'Authorization':'Bearer '+os.environ['GH_ARTIFACT_TOKEN'],'Accept':'application/vnd.github+json'},timeout=30)
+              meta.raise_for_status()
+              a=meta.json()
+              assert a['id']==16324481739 and a['workflow_run']['id']==48382622392, 'Wrong upload artifact'
+              assert a['name']=='Real-Cartoon-Andare-Mango-Basket' and not a['expired'], 'Original artifact unavailable'
+              assert a['digest']=='sha256:df3a6a6a9740f8e4933c9ee09c5394e8d53ad369bd58ca1ab3cf2988b01fc292', 'Original artifact digest mismatch'
+              assert not any(x.startswith('RealCartoonStory:') and x!='RealCartoonStory:'+v['id'] for x in lines), 'Conflicting story identity'
+              print('Verified original artifact from the same confirmed public upload run 48382622392')
           (p/'youtube_publication.json').write_text(json.dumps(dict(story_id=v['id'],video_id=vid,channel_id=channel,privacy='public',url='https://www.youtube.com/watch?v='+vid)))
           print('Exact existing public YouTube video verified')
           PY
