@@ -81,7 +81,7 @@ jobs:
                   used.update(x.split(':',1)[1] for x in item['snippet'].get('description','').splitlines() if x.startswith('RealCartoonStory:'))
               token=page.get('nextPageToken')
               if not token:break
-          ready=[s for s in json.loads((p/'daily_stories.json').read_text()) if s['id'] not in used and s['id'].startswith('local-') and s.get('generation',{}).get('engine')=='local-qwen3-4b' and not any(c['env'].startswith('city_') for c in s['scenes']) and s.get('youtube',{}).get('audience') in ('kids','not-kids') and all(sc.get('speaker_acting_v2') for sc in s['scenes']) and s.get('generation',{}).get('script_method')=='native-sinhala-v3' and sum(len(r['si'].split()) for c in s['scenes'] for r in c['rows'])>=360]
+          ready=[s for s in json.loads((p/'daily_stories.json').read_text()) if s['id'] not in used and s['id'].startswith('local-') and s.get('generation',{}).get('engine') in ('local-qwen3-4b','reviewed-sinhala-script') and not any(c['env'].startswith('city_') for c in s['scenes']) and s.get('youtube',{}).get('audience') in ('kids','not-kids') and all(sc.get('speaker_acting_v2') for sc in s['scenes']) and s.get('generation',{}).get('script_method')=='native-sinhala-v3' and sum(len(r['si'].split()) for c in s['scenes'] for r in c['rows'])>=(140 if s['generation']['engine']=='reviewed-sinhala-script' else 360)]
           print('Prepared unpublished scripts:',len(ready))
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('needed='+str(len(ready)<4).lower()+'\n')
           PY
