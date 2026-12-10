@@ -1,4 +1,4 @@
-name: Andare Adventures S01 E01 - Episode Preview
+name: Andare Adventures - English Title and Tight Scenes 4K Preview
 on:
   push:
     branches: [main]
@@ -115,7 +115,7 @@ jobs:
           fi
           cd ../..
           python tools/real_cartoon_auto_package.py "$ROOT"
-      - name: Export and verify Full HD YouTube master
+      - name: Export and verify 4K UHD YouTube master
         if: steps.choose.outputs.id != ''
         run: |
           set -euo pipefail
@@ -125,15 +125,25 @@ jobs:
           manifest=root/'verification.json'
           v=json.loads(manifest.read_text())
           source=root/v['video']
-          temp=root/'fullhd.tmp.mp4'
-          subprocess.run(['ffmpeg','-v','error','-xerror','-y','-i',str(source),'-map','0:v:0','-map','0:a:0','-vf','scale=1920:1080:flags=lanczos,setsar=1','-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',str(temp)],check=True,timeout=1800)
+          temp=root/'uhd.tmp.mp4'
+          subprocess.run(['ffmpeg','-v','error','-xerror','-y','-i',str(source),'-map','0:v:0','-map','0:a:0','-vf','scale=3840:2160:flags=lanczos,setsar=1','-c:v','libx264','-preset','fast','-crf','18','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-ar','48000','-movflags','+faststart',str(temp)],check=True,timeout=3600)
           sys.path.insert(0,'cartoon/forest2d')
           from video_verify import verify
           v['source_stream_verification']=v['stream_verification']
-          v['stream_verification']=verify(temp,round(v['duration']*30),1920,1080)
-          v['export_method']='720p_source_lanczos_1080p'
+          v['stream_verification']=verify(temp,round(v['duration']*30),3840,2160)
+          v['export_method']='720p_source_lanczos_2160p'
           temp.replace(source)
           manifest.write_text(json.dumps(v,ensure_ascii=False,indent=2),encoding='utf-8')
+          from PIL import Image,ImageDraw,ImageFont
+          import hashlib
+          thumb=root/'thumbnail.jpg'
+          im=Image.open(thumb).convert('RGB');d=ImageDraw.Draw(im)
+          font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',48)
+          d.rounded_rectangle((1080,20,1255,96),radius=13,fill='#17110B',outline='#FFD34D',width=4)
+          d.text((1167,58),'4K UHD',font=ImageFont.truetype('/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf',33),anchor='mm',fill='#FFD34D')
+          im.save(thumb,quality=91,optimize=True)
+          assert thumb.stat().st_size<=2*1024*1024
+          tm=root/'thumbnail_manifest.json';m=json.loads(tm.read_text());m['sha256']=hashlib.sha256(thumb.read_bytes()).hexdigest();m['resolution_badge']='4K UHD';tm.write_text(json.dumps(m,ensure_ascii=False,indent=2),encoding='utf-8')
           PY
       - name: Create short episode teaser from verified full episode
         run: |
@@ -153,11 +163,12 @@ jobs:
       - name: Save playable output for review
         uses: actions/upload-artifact@v4
         with:
-          name: Andare-Adventures-S01E01-Preview
+          name: Andare-Adventures-S01E01-Updated-4K-Preview
           path: |
             publish_episode/*.mp4
             publish_episode/thumbnail.jpg
             publish_episode/verification.json
             publish_episode/youtube_metadata.json
+            cartoon/forest2d/daily_output/scene_*.png
           if-no-files-found: error
           retention-days: 3
