@@ -111,6 +111,7 @@ def lion(c,x,y,t,face,z,speed,mouth=0):
     if mouth>.10:ell(c,91,-64,12,3+7*mouth,'#663333',INK,1.3)
     else:line(c,[(102,-74),(94,-66),(82,-68)],INK,1.3)
     c.restore()
+TRUNK_TARGET=None
 def elephant(c,x,y,t,face,z,speed,mouth=0):
     start(c,x,y,face,z);col='#889AA2';dark='#657983'
     phase=t/(.65 if speed>100 else .92)
@@ -120,9 +121,13 @@ def elephant(c,x,y,t,face,z,speed,mouth=0):
     for i,xx in enumerate((-46,41)):paw(c,xx,-65,phase+i*.5,speed,z,col,dark,19)
     ell(c,49,-107,39,45,dark,INK,1.5)
     ell(c,79,-105,41,39,col,INK,1.6)
-    # Animated trunk bends continuously from the head.
-    lift=9*math.sin(t*2.1)+8*float(speed>1)
-    shape(c,[('M',104,-113),('Q',130,-99,123,-64),('Q',116,-35,139,-35-lift),('Q',153,-43-lift,153,-50-lift),('L',165,-48-lift),('Q',163,-25-lift,145,-20-lift),('Q',101,-12,103,-60),('L',91,-89),('Z',)],col,INK,1.7)
+    # Trunk tip follows a physical grip target during the clearing action.
+    target=TRUNK_TARGET
+    if target is None:
+        tx,ty=139,-35+5*math.sin(t*2.1)
+    else:
+        tx,ty=(target[0]-x)/(face*z),(target[1]-y)/z
+    shape(c,[('M',104,-113),('C',130,-105,117,-60,tx-8,ty-4),('Q',tx+4,ty-9,tx+8,ty),('Q',tx+2,ty+12,tx-9,ty+8),('C',102,-24,94,-63,91,-89),('Z',)],col,INK,1.7)
     shape(c,[('M',99,-87),('Q',130,-73,132,-91),('Q',122,-80,101,-98),('Z',)],'#F2E5CA',INK,.9)
     animals.eye(c,92,-114,t,size=4)
     if mouth>.1:ell(c,96,-82,8,3+3*mouth,'#64423E')
@@ -168,6 +173,8 @@ def render(i,t,cues,duration=None,global_t=0):
     s=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720);c=cairo.Context(s)
     env,variant=[('jungle',2),('riverbank',4),('riverbank',4)][i]
     village.render(c,env,variant,'day',t,'clear');nature.motion(c,env,t,'day','clear')
+    global TRUNK_TARGET
+    TRUNK_TARGET=None
     entries=[]
     def add(role,x,y,face=1,speed=0):
         fn,z=CAST[role];m=say(cues,role,t)
@@ -177,17 +184,36 @@ def render(i,t,cues,duration=None,global_t=0):
     if i==0:
         move('rabbit',140,430,650,2.6);add('monkey',790,624,-1)
     else:
-        # A branch obstructs a small forest stream; the elephant lifts it aside.
         q=next((q for q in cues if q['speaker']=='elephant' and q['text']=='elephant agrees'),None)
-        u=ease(t,q['end']-.8,q['end']+.6) if q and i==1 else float(i==2)
-        c.save();c.translate(690+u*240,570-u*36);c.rotate(-.15-u*.35)
-        line(c,[(-85,0),(85,0)],'#725238',19);line(c,[(-25,0),(0,-36)],'#725238',9);c.restore()
+        at=q['end'] if q else 0
+        u=ease(t,at,at+2.4) if i==1 else 1.
+        # Foreground creek: pool upstream, dry channel downstream until log clears.
+        shape(c,[('M',575,420),('Q',640,490,590,550),('L',530,720),('L',810,720),('Q',735,620,760,550),('Q',790,490,690,420),('Z',)],'#a7926b','#756343',3)
+        shape(c,[('M',587,420),('Q',650,490,609,552),('L',744,552),('Q',775,490,679,420),('Z',)],'#419dba','#307991',2)
+        flow=ease(u,.65,1.)
+        if flow>0:
+            c.save();c.rectangle(0,550,1280,170*flow);c.clip()
+            shape(c,[('M',609,550),('Q',600,630,550,720),('L',790,720),('Q',720,630,744,550),('Z',)],'#419dba','#307991',2)
+            for k in range(7):
+                yy=557+(t*45+k*25)%165
+                line(c,[(630,yy),(697,yy+3)],'#a6e2e6',2)
+            c.restore()
+        # Log spans the actual channel before the grip; ends on dry right bank.
+        lx=675+u*205;ly=552-u*35
+        c.save();c.translate(lx,ly);c.rotate(-.04-u*.25)
+        line(c,[(-90,0),(90,0)],'#594029',30)
+        line(c,[(-80,-6),(80,-6)],'#a47a48',8)
+        ell(c,90,0,12,15,'#c39a62','#594029',2)
+        c.restore()
         if i==1:
             move('rabbit',125,330,660,2.5);move('monkey',210,495,620,3.2)
         else:
             add('rabbit',330,660,1);add('monkey',495,620,1)
+        # Elephant faces the log and reaches before it moves; grip persists throughout lift.
+        TRUNK_TARGET=(lx+55,ly-6) if i==1 and at-.65<=t<=at+2.4 else None
         add('elephant',940,630,-1)
     for _,paint in sorted(entries,key=lambda q:q[0]):paint()
+    TRUNK_TARGET=None
     if duration is not None:cta.draw(s,global_t,duration)
     s.flush();return sub.compose(s,t,cues)
 def story_data():
@@ -216,7 +242,7 @@ def main():
         import sinhala_dub
         a.SI_ACTIONS={}
         from voice_studio_v4 import ROLES
-        ROLES.update(monkey=('si_LK-ashoka-medium.onnx',2,1.12,'comedy'),elephant=('si_LK-ashoka-medium.onnx',-3.6,.99,'calm'))
+        ROLES.update(monkey=('si_LK-ashoka-medium.onnx',2,1.22,'comedy'),elephant=('si_LK-ashoka-medium.onnx',-3.6,1.13,'calm'))
         duration,cues,bounds=asyncio.run(sinhala_dub.audio(a))
         assert all(q['backend']=='voice-studio-v4-piper' for q in cues)
     else:
