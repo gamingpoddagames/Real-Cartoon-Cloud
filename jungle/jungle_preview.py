@@ -115,11 +115,13 @@ TRUNK_TARGET=None
 def elephant(c,x,y,t,face,z,speed,mouth=0):
     start(c,x,y,face,z);col='#889AA2';dark='#657983'
     phase=t/(.65 if speed>100 else .92)
-    for i,xx in enumerate((-43,39)):paw(c,xx,-69,phase+i*.5+.5,speed,z,dark,dark,18)
+    for i,xx in enumerate((-58,24)):paw(c,xx,-69,phase+i*.5+.5,speed,z,dark,dark,18)
     shape(c,[('M',-79,-92),('Q',-101,-55,-98,-39)],None,dark,4)
-    ell(c,-8,-92,84,57,col,INK,1.8)
-    for i,xx in enumerate((-46,41)):paw(c,xx,-65,phase+i*.5,speed,z,col,dark,19)
-    ell(c,49,-107,39,45,dark,INK,1.5)
+    shape(c,[('M',-86,-85),('C',-103,-129,-65,-151,-24,-146),('C',12,-151,46,-142,66,-123),('Q',86,-91,53,-60),('Q',22,-43,-15,-52),('Q',-49,-45,-76,-65),('Z',)],col,INK,1.8)
+    shape(c,[('M',-77,-118),('Q',-37,-145,8,-136),('Q',33,-132,49,-116),('Q',-7,-125,-66,-105),('Z',)],'#a7b8be')
+    for i,xx in enumerate((-38,47)):paw(c,xx,-65,phase+i*.5,speed,z,col,dark,19)
+    shape(c,[('M',53,-149),('C',19,-165,5,-122,21,-83),('Q',40,-58,63,-81),('Q',82,-116,53,-149),('Z',)],dark,INK,1.5)
+    shape(c,[('M',42,-137),('Q',17,-123,32,-91),('Q',49,-79,55,-105),('Z',)],'#91a3ac')
     ell(c,79,-105,41,39,col,INK,1.6)
     # Trunk tip follows a physical grip target during the clearing action.
     target=TRUNK_TARGET
@@ -171,7 +173,7 @@ ROWS=[
 CAST={'rabbit':(hare,1.65),'monkey':(monkey,1.45),'elephant':(elephant,1.55)}
 def render(i,t,cues,duration=None,global_t=0):
     s=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720);c=cairo.Context(s)
-    env,variant=[('jungle',2),('riverbank',4),('riverbank',4)][i]
+    env,variant=[('jungle',2),('jungle',4),('jungle',4)][i]
     village.render(c,env,variant,'day',t,'clear');nature.motion(c,env,t,'day','clear')
     global TRUNK_TARGET
     TRUNK_TARGET=None
@@ -182,7 +184,7 @@ def render(i,t,cues,duration=None,global_t=0):
     def move(role,xa,xb,y,end):
         x,v=travel(t,0,end,xa,xb);add(role,x,y,1 if xb>xa else -1,v)
     if i==0:
-        move('rabbit',140,430,650,2.6);add('monkey',790,624,-1)
+        move('rabbit',205,430,650,2.6);add('monkey',790,624,-1)
     else:
         q=next((q for q in cues if q['speaker']=='elephant' and q['text']=='elephant agrees'),None)
         at=q['end'] if q else 0
@@ -199,22 +201,22 @@ def render(i,t,cues,duration=None,global_t=0):
                 line(c,[(630,yy),(697,yy+3)],'#a6e2e6',2)
             c.restore()
         # Log spans the actual channel before the grip; ends on dry right bank.
-        lx=675+u*205;ly=552-u*35
+        lx=675+u*190;ly=552-u*65
         c.save();c.translate(lx,ly);c.rotate(-.04-u*.25)
         line(c,[(-90,0),(90,0)],'#594029',30)
         line(c,[(-80,-6),(80,-6)],'#a47a48',8)
         ell(c,90,0,12,15,'#c39a62','#594029',2)
         c.restore()
         if i==1:
-            move('rabbit',125,330,660,2.5);move('monkey',210,495,620,3.2)
+            move('rabbit',205,335,650,2.5);move('monkey',345,495,605,3.2)
         else:
             add('rabbit',330,660,1);add('monkey',495,620,1)
         # Elephant faces the log and reaches before it moves; grip persists throughout lift.
         TRUNK_TARGET=(lx+55,ly-6) if i==1 and at-.65<=t<=at+2.4 else None
-        add('elephant',940,630,-1)
+        add('elephant',1035,630,-1)
     for _,paint in sorted(entries,key=lambda q:q[0]):paint()
     TRUNK_TARGET=None
-    if duration is not None:cta.draw(s,global_t,duration)
+    # Keep promotional overlays out of the story action.
     s.flush();return sub.compose(s,t,cues)
 def story_data():
     return dict(id=ID,title=TITLE,category='animal',youtube={'thumbnail_scene':3},
@@ -248,7 +250,7 @@ def main():
     else:
         duration,cues,bounds=asyncio.run(a.audio())
         assert all(q['backend']=='edge-tts' and q['voice']==a.PROFILES[q['speaker']][0] for q in cues)
-    sound_mix(duration,cues,bounds);cta.mix_clicks(OUT/'dialogue_animals.wav',OUT/'dialogue_cta.wav',duration)
+    sound_mix(duration,cues,bounds);__import__('shutil').copy2(OUT/'dialogue_animals.wav',OUT/'dialogue_cta.wav')
     frames,info=intro.prepare(a,OUT,cues,duration)
     local=[[dict(q,start=q['start']-lo,end=q['end']-lo) for q in cues if q['scene']==name] for name,lo,hi in bounds]
     for i,cs in enumerate(local):
