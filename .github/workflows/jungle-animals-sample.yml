@@ -259,7 +259,10 @@ jobs:
           assert v['dialogue_language']=='si-LK' and v['voice_backends']==['voice-studio-v4-piper']
           assert (p/v['video']).is_file()
           PY
+      - name: Inspect final encoded video and extract review frames
+        run: python cloud-inventory/jungle/post_render_review.py cartoon/forest2d/jungle_output
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Jungle-River-Friends-Sinhala-Sample
           path: |
@@ -267,4 +270,5 @@ jobs:
             cartoon/forest2d/jungle_output/verification.json
             cartoon/forest2d/jungle_output/cues.json
             cartoon/forest2d/jungle_output/scene_*.png
+            cartoon/forest2d/jungle_output/post_render_review/
           if-no-files-found: error
