@@ -212,6 +212,7 @@ jobs:
           print('V4 verified:',len(spoken),'Sinhala lines')
           PY
           python tools/real_cartoon_auto_package.py "$ROOT"
+          python tools/real_cartoon_quality_gate.py "$ROOT" cartoon/forest2d/daily_stories.json publish_episode
       - name: Export and verify 4K UHD YouTube master
         id: verified_master
         if: steps.choose.outputs.id != ''
@@ -264,7 +265,13 @@ jobs:
           REAL_CARTOON_AUTO: '1'
           REAL_CARTOON_IMMEDIATE: 'false'
           REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
-        run: python tools/real_cartoon_auto_publish.py publish_episode "$AUDIENCE"
+        run: |
+          python - <<'PY'
+          import json,os,pathlib
+          q=json.loads(pathlib.Path('publish_episode/quality_gate.json').read_text())
+          assert q['status']=='passed' and q['story_id']==os.environ['STORY_ID']
+          PY
+          python tools/real_cartoon_auto_publish.py publish_episode "$AUDIENCE"
       - name: Promote verified YouTube episode on Cartoon World Facebook
         if: ${{ !cancelled() && steps.youtube_publish.outcome == 'success' && hashFiles('publish_episode/youtube_publication.json') != '' }}
         env:
