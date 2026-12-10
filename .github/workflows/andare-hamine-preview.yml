@@ -6,6 +6,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  actions: read
 concurrency:
   group: andare-hamine-preview
   cancel-in-progress: false
@@ -16,7 +17,7 @@ jobs:
     env:
       CARTOON_PREVIEW: '1'
       CARTOON_LANGUAGE: si-LK
-      CARTOON_SINHALA_SPEECH_STYLE: natural_review
+      CARTOON_REAL_RECORDINGS_ONLY: '1'
       CARTOON_TIGHT_SCENES: '1'
       CARTOON_EXACT_VOICES: '1'
       PYTHONUNBUFFERED: '1'
@@ -110,7 +111,34 @@ jobs:
           s=s.replace(anchor," if visual.get('coconuts'):\n  for i in range(visual['coconuts']):\n   xx=610+i*70;yy=610\n   ell(c,xx,yy,29,24,'#936039','#56391f',2)\n   line(c,[(xx-11,yy-15),(xx-16,yy),(xx-9,yy+15)],'#b58b56',2)\n   ell(c,xx+9,yy-14,3,3,'#49301c')\n"+anchor,1)
           f.write_text(s,encoding='utf-8')
           PY
-      - name: Render with original cartoon engine and temporary Sinhala neural voice
+      - uses: actions/download-artifact@v4
+        with:
+          name: Verified-Human-Voice-Library
+          run-id: 48549717867
+          github-token: ${{ github.token }}
+          path: recordings
+      - name: Require exact human recordings before any rendering
+        run: |
+          python - <<'PY'
+          import pathlib,json,sys,os
+          root=pathlib.Path('cartoon/forest2d').resolve()
+          sys.path.insert(0,str(root))
+          from human_voice_library import RecordingLibrary
+          directory=pathlib.Path('recordings').resolve()
+          assignments={'andare':'7183','wife':'2241'}
+          story=json.loads((root/'story_drafts/andare-hamine-coconuts.json').read_text(encoding='utf-8'))
+          library=RecordingLibrary(directory,assignments)
+          missing=library.check_story(story)
+          out=pathlib.Path('review');out.mkdir(exist_ok=True)
+          (out/'recording_coverage.json').write_text(json.dumps({'story':story['id'],'missing':missing,'total':sum(len(sc['rows']) for sc in story['scenes']),'status':'awaiting_recordings' if missing else 'ready'},ensure_ascii=False,indent=2),encoding='utf-8')
+          if missing:
+              print('BLOCKED: exact authorized human recordings missing for',len(missing),'lines. No synthetic voice will be used.')
+              sys.exit(1)
+          with open(os.environ['GITHUB_ENV'],'a') as f:
+              f.write('CARTOON_HUMAN_VOICE_LIBRARY='+str(directory)+'\n')
+              f.write('CARTOON_HUMAN_VOICE_ASSIGNMENTS='+json.dumps(assignments)+'\n')
+          PY
+      - name: Render with original cartoon engine and verified human voice
         working-directory: cartoon/forest2d
         env:
           CARTOON_STORY_ID: andare-hamine-coconuts
@@ -125,7 +153,7 @@ jobs:
           v=json.loads((p/'verification.json').read_text())
           cues=json.loads((p/'cues.json').read_text())
           assert v['id']=='andare-hamine-coconuts' and v['scenes']==3
-          assert len(cues)==11 and all(q['backend']=='edge-tts' for q in cues)
+          assert len(cues)==11 and all(q['backend']=='authorized-recording' for q in cues)
           assert v['preview'] is True
           out=pathlib.Path('review');out.mkdir(exist_ok=True)
           src=p/v['video']
@@ -134,10 +162,11 @@ jobs:
           subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(dst),'-f','null','-'],check=True)
           for n in ['verification.json','cues.json','dialogue.wav']:shutil.copy2(p/n,out/n)
           shutil.copy2('cartoon/forest2d/story_drafts/andare-hamine-coconuts.json',out/'script.json')
-          (out/'VOICE-NOTE.txt').write_text('Preview only: temporary Edge Sinhala neural voice; no real human recordings of these new lines yet. Not published. Original bass intro preserved.')
+          (out/'VOICE-NOTE.txt').write_text('Preview only: exact authorized human speech. Not published. Original bass intro preserved.')
           print('Verified mobile story preview: 3 scenes, 11 lines, no publication.')
           PY
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: Andare-Hamine-Preview
           path: review/
