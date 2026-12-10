@@ -1,4 +1,4 @@
-name: Jungle Animals Only Sinhala Sample
+name: Jungle Animals Screenshot Correction Sample
 on:
   workflow_dispatch:
   push:
