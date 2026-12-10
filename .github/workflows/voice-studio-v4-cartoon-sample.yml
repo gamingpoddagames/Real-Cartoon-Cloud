@@ -1,0 +1,122 @@
+name: Voice Studio V4 - Cartoon Sinhala Dialogue
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/voice-studio-v4-cartoon-sample.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: voice-studio-v4-cartoon-sample
+  cancel-in-progress: false
+jobs:
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CARTOON_VOICE_STUDIO_V4: '1'
+      CARTOON_REAL_RECORDINGS_ONLY: '0'
+      CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/voice-models
+      PYTHONUTF8: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: 610c88c5e6b17ff7f40bd382b648e3c2ea6b5cf3
+          path: cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Restore cached models and pip downloads
+        uses: actions/cache@v4
+        continue-on-error: true
+        with:
+          path: |
+            voice-models
+            ~/.cache/pip
+          key: ${{ runner.os }}-voice-studio-v4-ashoka-dilu-piper170-v1
+      - name: Install the original Voice Studio runtime
+        run: |
+          python -m pip install --retries 3 --timeout 45 'piper-tts==1.7.0' numpy
+          python -c 'import piper,onnxruntime;print("Piper and ONNX runtime available")'
+      - name: Download only missing or invalid Voice Studio models
+        run: |
+          python - <<'PY'
+          import pathlib,json,os,subprocess,hashlib
+          root=pathlib.Path(os.environ['CARTOON_VOICE_STUDIO_MODELS']);root.mkdir(exist_ok=True)
+          sources=[('unicef/piper-si_LK-ashoka-medium','si_LK-ashoka-medium'),('chaturadilan/dilu-tts','onnx/si_LK-dilu-medium')]
+          manifest=root/'checksums.json'
+          try: known=json.loads(manifest.read_text())
+          except (OSError,ValueError):known={}
+          result={}
+          for repo,stem in sources:
+              for ext in ('.onnx.json','.onnx'):
+                  p=root/(pathlib.Path(stem).name+ext)
+                  def valid():
+                      try:
+                          if ext=='.onnx.json':json.loads(p.read_text(encoding='utf-8'))
+                          elif p.stat().st_size<1000000:return False
+                          return known.get(p.name)==hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+                      except (OSError,ValueError):return False
+                  if not valid():
+                      tmp=p.with_suffix(p.suffix+'.part')
+                      try:
+                          subprocess.run(['curl','-fL','--retry','3','--retry-all-errors','--connect-timeout','20','--max-time','300','https://huggingface.co/'+repo+'/resolve/main/'+stem+ext,'-o',str(tmp)],check=True)
+                          if ext=='.onnx.json':json.loads(tmp.read_text(encoding='utf-8'))
+                          elif tmp.stat().st_size<1000000:raise ValueError('Incomplete ONNX model')
+                          tmp.replace(p)
+                      finally:tmp.unlink(missing_ok=True)
+                  else:print('Verified cache hit:',p.name)
+                  result[p.name]=hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+          manifest.write_text(json.dumps(result,indent=2))
+          PY
+      - name: Generate all exact cartoon lines through integrated V4 adapter
+        run: |
+          python - <<'PY'
+          import sys,pathlib,os,asyncio,json,subprocess,types,wave,hashlib
+          import numpy as np
+          root=pathlib.Path('cartoon/forest2d').resolve();sys.path.insert(0,str(root))
+          import sinhala_dub,voice_studio_v4
+          story=json.loads((root/'story_drafts/andare-hamine-coconuts.json').read_text(encoding='utf-8'))
+          rows=[row for sc in story['scenes'] for row in sc['rows']]
+          assert len(rows)==11
+          out=pathlib.Path('review');out.mkdir()
+          sr=24000
+          def read_pcm(path):
+              b=subprocess.check_output(['ffmpeg','-v','error','-xerror','-i',str(path),'-f','f32le','-ac','1','-ar',str(sr),'-'])
+              return np.frombuffer(b,dtype='<f4').copy()
+          def write_wav(path,pcm):
+              with wave.open(str(path),'wb') as w:
+                  w.setnchannels(1);w.setsampwidth(2);w.setframerate(sr);w.writeframes((np.clip(pcm,-1,1)*32767).astype('<i2').tobytes())
+          adapter=types.SimpleNamespace(SR=sr,old=types.SimpleNamespace(read_pcm=read_pcm))
+          async def run():
+              clips=[];manifest=[];cursor=0.0
+              for i,row in enumerate(rows):
+                  role=row['n'];text=row['si'];act=row.get('act','talk')
+                  dst=out/f'line_{i+1:02}_{role}.wav'
+                  pcm,voice,backend=await sinhala_dub.synth(adapter,text,role,dst,act)
+                  assert backend=='voice-studio-v4-piper'
+                  assert np.isfinite(pcm).all() and .45<len(pcm)/sr<40
+                  assert np.max(np.abs(pcm))>.003
+                  end=cursor+len(pcm)/sr
+                  manifest.append(dict(role=role,text=text,voice=voice,backend=backend,start=cursor,end=end,sha256=hashlib.file_digest(dst.open('rb'),'sha256').hexdigest()))
+                  clips.extend([pcm,np.zeros(int(sr*.45),dtype=np.float32)])
+                  cursor=end+.45
+                  print('Verified',i+1,role,voice,round(end,2),flush=True)
+              assert len(manifest)==11 and len({m['sha256'] for m in manifest})==11
+              assert {m['voice'] for m in manifest if m['role']=='andare'}=={'si-LK-si_LK-ashoka-medium'}
+              assert {m['voice'] for m in manifest if m['role']=='wife'}=={'si-LK-si_LK-dilu-medium'}
+              write_wav(out/'VoiceStudio-V4-Andare-Hamine.wav',np.concatenate(clips))
+              subprocess.run(['ffmpeg','-v','error','-xerror','-y','-i',str(out/'VoiceStudio-V4-Andare-Hamine.wav'),'-c:a','libmp3lame','-b:a','128k',str(out/'VoiceStudio-V4-Andare-Hamine.mp3')],check=True)
+              (out/'verification.json').write_text(json.dumps({'engine':'Real Sinhala Voice Studio V4 adapted core','lines':manifest,'manual_listening_required':True,'synthetic':True,'published':False},ensure_ascii=False,indent=2),encoding='utf-8')
+          asyncio.run(run())
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VoiceStudio-V4-Cartoon-Dialogue
+          path: review/
+          retention-days: 7
+          if-no-files-found: error
