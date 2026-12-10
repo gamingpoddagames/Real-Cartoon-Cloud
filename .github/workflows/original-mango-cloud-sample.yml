@@ -1,0 +1,56 @@
+name: Original Mango Engine Cloud Sample
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/original-mango-cloud-sample.yml']
+permissions:
+  contents: read
+concurrency:
+  group: original-mango-cloud-sample
+  cancel-in-progress: false
+jobs:
+  cartoon:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    env:
+      PYTHONUNBUFFERED: '1'
+      CARTOON_PREVIEW: '1'
+      CARTOON_LANGUAGE: 'si-LK'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: c1e89de2976cbb6d9ca4ebbbbd0bdc5abed22d6f
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install existing animation engine
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y libcairo2-dev pkg-config ffmpeg fonts-noto-core fonts-dejavu-core espeak-ng
+          python -m pip install pycairo cairosvg pillow numpy edge-tts
+      - name: Validate and render
+        run: |
+          export CARTOON_DAY="$(TZ=Asia/Colombo date +%F)"
+          python -m py_compile forest2d/sinhala_dub.py forest2d/cartoon_intro.py forest2d/daily_comedy.py forest2d/heritage_people.py forest2d/village_paths.py forest2d/andare_sugar.py forest2d/motion.py forest2d/stage.py
+          python forest2d/daily_comedy.py --preflight
+          python forest2d/daily_comedy.py
+          if [ -f forest2d/daily_output/verification.json ]; then echo "CARTOON_CREATED=true" >> "$GITHUB_ENV"; fi
+      - uses: actions/upload-artifact@v4
+        if: env.CARTOON_CREATED == 'true'
+        with:
+          name: Original-Mango-Engine-Sample
+          path: |
+            forest2d/daily_output/20*.mp4
+            forest2d/daily_output/verification.json
+            forest2d/daily_output/cues.json
+            forest2d/daily_output/audio_credits.txt
+            forest2d/daily_output/story_sources.txt
+            forest2d/daily_output/scene_*.png
+            forest2d/daily_output/intro_preview.png
+            forest2d/daily_output/intro_music_preview.wav
+          if-no-files-found: error
+          retention-days: 90
