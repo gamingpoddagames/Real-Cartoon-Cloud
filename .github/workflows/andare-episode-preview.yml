@@ -1,4 +1,4 @@
-name: Andare Adventures - English Title and Tight Scenes 4K Preview
+name: Andare Adventures - NPC Walking and Mobile Fit Preview
 on:
   push:
     branches: [main]
@@ -145,6 +145,8 @@ jobs:
           assert thumb.stat().st_size<=2*1024*1024
           tm=root/'thumbnail_manifest.json';m=json.loads(tm.read_text());m['sha256']=hashlib.sha256(thumb.read_bytes()).hexdigest();m['resolution_badge']='4K UHD';tm.write_text(json.dumps(m,ensure_ascii=False,indent=2),encoding='utf-8')
           PY
+      - name: Export phone landscape sample
+        run: python tools/real_cartoon_mobile_export.py publish_episode
       - name: Create short episode teaser from verified full episode
         run: |
           set -euo pipefail
@@ -163,7 +165,7 @@ jobs:
       - name: Save playable output for review
         uses: actions/upload-artifact@v4
         with:
-          name: Andare-Adventures-S01E01-Updated-4K-Preview
+          name: Andare-Adventures-S01E01-Mobile-NPC-Preview
           path: |
             publish_episode/*.mp4
             publish_episode/thumbnail.jpg
