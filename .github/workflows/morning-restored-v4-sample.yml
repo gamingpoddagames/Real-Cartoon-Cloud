@@ -19,7 +19,7 @@ jobs:
       CARTOON_EXACT_VOICES: '0'
       CARTOON_VOICE_STUDIO_V4: '1'
       CARTOON_REAL_RECORDINGS_ONLY: '0'
-      CARTOON_VOICE_STUDIO_RATE: '1.08'
+      CARTOON_VOICE_STUDIO_RATE: '1.00'
       CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/voice-models
       PYTHONUNBUFFERED: '1'
     steps:
@@ -60,7 +60,7 @@ jobs:
           root=pathlib.Path('cartoon/forest2d')
           bank=root/'daily_stories.json'
           story=next(s for s in json.loads(bank.read_text()) if s['id']=='andare-adventures-s01e01')
-          story['scenes']=story['scenes'][1:4]
+          story['scenes']=story['scenes'][1:5]
           corrections=[
             ['උදේ කෑමෙන් පස්සේ රජ වාසලේ පණිවිඩකරුවෙක් අන්දරේගේ ගෙදරට ආවා.','අන්දරේ, දවල් වෙන්න කලින් රජතුමා ඔබව හමුවෙන්න ඕනෑ කිව්වා. වැදගත් වැඩක්ලු.','රජතුමාට වැදගත් වැඩක්ද, නැත්නම් මගේ බඩට වැදගත් වැඩක්ද?','තව පණිවිඩකරුවෙක් එවන්න කලින් යන්නකෝ!','හරි, හරි. රෑ කෑමට කලින් මම ආපහු එන්නම්.'],
             ['අන්දරේ රජ මාලිගාවට යන ගම් පාර දිගේ ඇවිදගෙන ගියා.','අද වෙනදාට වඩා ඉක්මනට යනවා නේද? මාලිගාවේ හාල් බෙදනවද?','එහෙම නම් ඔයා මටත් කලින් එතැනට ගිහින් නේ!','ඊයේ රෑ මාලිගාවේ අමුතු දෙයක් වෙලා. පරිස්සමින් යන්න.','ඒක නම් හාල්වලටත් වඩා රසවත් කතාවක් වගේ.'],
@@ -68,7 +68,13 @@ jobs:
           for sc,lines in zip(story['scenes'],corrections):
               assert len(sc['rows'])==len(lines)
               for row,line in zip(sc['rows'],lines):row['si']=line
-          story['youtube']['thumbnail_scene']=3
+          royal=story['scenes'][3]
+          royal['rows'][1]['si']='අන්දරේ, ඊයේ රාත්‍රියේ කවුරුහරි මාලිගාවට ඇතුළු වෙලා. ඒත් කවුරුත් පිටවෙනවා මුරකරුවන් දැකලා නැහැ.'
+          royal['rows'][2]['si']='සමහරවිට ඒ ආපු කෙනා තවමත් මාලිගාව ඇතුළේ ඇති, මහරජතුමනි.'
+          royal['rows'][3]['si']='අපි මිදුල පුරාම බැලුවා. එක අඩි සලකුණක්වත් තිබුණේ නැහැ.'
+          royal['rows'][4]['si']='නැති වෙලා තියෙන්නේ පරණ භාණ්ඩාගාරයේ යතුර විතරයි.'
+          royal['rows'][5]['si']='එහෙනම් මුරකරුවන් හොයන එක නැවැත්තුව තැනින් අපි පටන් ගමු.'
+          story['youtube']['thumbnail_scene']=4
           bank.write_text(json.dumps([story],ensure_ascii=False,indent=2))
           p=root/'daily_comedy.py'
           t=p.read_text()
@@ -78,6 +84,64 @@ jobs:
           PY
           cp voice-source/forest2d/sinhala_dub.py cartoon/forest2d/
           cp voice-source/forest2d/voice_studio_v4.py cartoon/forest2d/
+          python - <<'PY'
+          import pathlib
+          root=pathlib.Path('cartoon/forest2d')
+          p=root/'voice_studio_v4.py'
+          t=p.read_text()
+          marker='def role_voice(text,role,out,act='
+          i=t.index(marker)
+          profiles={
+            'narrator':('si_LK-ashoka-medium.onnx',-0.7,.91,'calm'),
+            'andare':('si_LK-ashoka-medium.onnx',1.4,1.06,'comedy'),
+            'king':('si_LK-ashoka-medium.onnx',-3.2,.87,'royal'),
+            'villager':('si_LK-ashoka-medium.onnx',.1,1.01,'neutral'),
+            'farmer':('si_LK-ashoka-medium.onnx',-2.0,.89,'calm'),
+            'wife':('si_LK-dilu-medium.onnx',1.1,1.02,'neutral'),
+            'mother':('si_LK-dilu-medium.onnx',-.5,.96,'calm'),
+            'elderwoman':('si_LK-dilu-medium.onnx',-2.5,.84,'calm'),
+            'son':('si_LK-ashoka-medium.onnx',4.5,1.05,'happy'),
+            'girl':('si_LK-dilu-medium.onnx',4.2,1.04,'happy'),
+            'queen':('si_LK-dilu-medium.onnx',-1.4,.92,'royal'),
+            'guard':('si_LK-ashoka-medium.onnx',-1.5,.99,'firm'),
+            'dog':('si_LK-ashoka-medium.onnx',.8,1.03,'happy'),
+            'cat':('si_LK-dilu-medium.onnx',2.5,1.02,'happy'),
+            'rabbit':('si_LK-dilu-medium.onnx',3.1,1.03,'happy'),
+            'bear':('si_LK-ashoka-medium.onnx',-3.6,.88,'calm'),
+            'duck':('si_LK-ashoka-medium.onnx',3.5,1.03,'happy')}
+          t=t[:i]+'ROLES.update('+repr(profiles)+')\n'+t[i:]
+          p.write_text(t)
+          p=root/'daily_comedy.py'
+          t=p.read_text()
+          old="""  if act=='talk':expressive_act(p,n,t,cues,sc)
+          """
+          # Preserve the original movement/prop paths; only override ordinary stationary speech.
+          needle="  if act=='talk':expressive_act(p,n,t,cues,sc)"
+          assert needle in t
+          replacement='\n'.join([
+              "  speaking=next((c for c in cues if c['speaker']==n and c['start']<=t<c['end'] and c.get('kind')!='laugh'),None)",
+              "  if not sc.get('fruit_action') and not sc.get('route') and p.get('motion') not in ('walk','depth_walk','turn','pivot','run','kick') and act not in ('fight','defend','point','bend','cry','laugh'):",
+              "   rest=pose(p['x'],p['y'],p['yaw'],p['look'],0)",
+              "   for key in ('hip','shoulder','neck','head','arms','legs','feet','hands','lean','bend','tilt','ik_error'):p[key]=rest[key]",
+              "   p.pop('hand_poses',None)",
+              "   p['happy']=.12",
+              "   p['surprise']=.35 if speaking and act=='surprised' else 0",
+              "  elif act=='talk':expressive_act(p,n,t,cues,sc)"])
+          t=t.replace(needle,replacement,1)
+          needle=' return ps\ndef expressive_act'
+          assert needle in t
+          t=t.replace(needle,'\n'.join([
+              "  if not sc.get('fruit_action'):",
+              "   if speaking:",
+              "    m=speaking.get('mouth') or [0.]",
+              "    j=min(len(m)-1,max(0,int((t-speaking['start'])*30)))",
+              "    p['mouth']=float(m[j])",
+              "   elif act!='laugh':p['mouth']=0.",
+              " return ps",
+              "def expressive_act"]),1)
+          compile(t,str(p),'exec')
+          p.write_text(t)
+          PY
           if [ -f voice-source/forest2d/pronunciation.json ]; then cp voice-source/forest2d/pronunciation.json cartoon/forest2d/; fi
           echo 'id=andare-adventures-s01e01' >> "$GITHUB_OUTPUT"
       - if: steps.choose.outputs.id != ''
@@ -199,9 +263,9 @@ jobs:
           cues=json.loads((p/'cues.json').read_text())
           spoken=[q for q in cues if q.get('kind')!='laugh']
           assert v['dialogue_language']=='si-LK'
-          assert len(spoken)==13 and all(q['backend']=='voice-studio-v4-piper' for q in spoken)
+          assert len(spoken)==19 and all(q['backend']=='voice-studio-v4-piper' for q in spoken)
           assert (p/v['video']).is_file()
-          print('Verified restored morning renderer and 13 V4 Sinhala lines')
+          print('Verified restored morning renderer and 19 V4 Sinhala lines')
           PY
       - uses: actions/upload-artifact@v4
         with:
