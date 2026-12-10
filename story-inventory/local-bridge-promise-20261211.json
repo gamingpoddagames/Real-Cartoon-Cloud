@@ -1,0 +1,380 @@
+{
+  "id": "local-bridge-promise-20261211",
+  "title": "පාලම ළඟ පොරොන්දුව",
+  "category": "rasakatha",
+  "genre": "gentle village romance",
+  "genre_kind": "love",
+  "story_type": "original_comedy",
+  "country": "Sri Lanka",
+  "sources": [],
+  "dialogue_style": "native-sinhala-v3",
+  "generation": {
+    "engine": "reviewed-sinhala-script",
+    "script_method": "native-sinhala-v3",
+    "scene_plan_reviewed": true,
+    "voice_engine": "voice-studio-v4-piper",
+    "fiction": true,
+    "sinhala_words": 175
+  },
+  "youtube": {
+    "title": "පාලම ළඟ පොරොන්දුව",
+    "headline": "පාලම ළඟ පොරොන්දුව",
+    "hook": "පොරොන්දුවක් රකින්න ගිය තරුණයෙකුට හමුවන අත්තම්මා නිසා දෙන්නෙකුගේ ආදරය තවත් ලස්සන වෙනවා.",
+    "tags": [
+      "සිංහල කාටූන්",
+      "ආදර කතා",
+      "ගැමි කතා",
+      "Real Cartoon",
+      "Sinhala cartoon",
+      "Animation"
+    ],
+    "thumbnail_scene": 4,
+    "audience": "not-kids"
+  },
+  "scenes": [
+    {
+      "env": "riverbank",
+      "cast": [
+        "mother",
+        "villager"
+      ],
+      "positions": [
+        440,
+        840
+      ],
+      "facing": {
+        "mother": "right",
+        "villager": "left"
+      },
+      "rows": [
+        {
+          "n": "mother",
+          "si": "සිරිල්, මම අද හවස පාලම ළඟට එන්නම්.",
+          "en": "සිරිල්, මම අද හවස පාලම ළඟට එන්නම්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "villager",
+          "si": "හරි මැණිකේ, අපි දෙන්නා එකටම ගෙදර යමු.",
+          "en": "හරි මැණිකේ, අපි දෙන්නා එකටම ගෙදර යමු.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "mother",
+          "si": "අද අම්මාත් ගෙදර මං එනකල් බලාගෙන ඇති.",
+          "en": "අද අම්මාත් ගෙදර මං එනකල් බලාගෙන ඇති.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "villager",
+          "si": "මං වෙලාවට එන්නම්. ඔයා කලින් ගියොත් පාලම ළඟ ඉන්න.",
+          "en": "මං වෙලාවට එන්නම්. ඔයා කලින් ගියොත් පාලම ළඟ ඉන්න.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "mother",
+          "si": "හරි එහෙනම්, හවස හම්බ වෙමු.",
+          "en": "හරි එහෙනම්, හවස හම්බ වෙමු.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {},
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": false,
+      "speaker_acting_v2": true
+    },
+    {
+      "env": "road_side",
+      "cast": [
+        "villager",
+        "elderwoman"
+      ],
+      "positions": [
+        790,
+        440
+      ],
+      "facing": {
+        "villager": "left",
+        "elderwoman": "right"
+      },
+      "rows": [
+        {
+          "n": "elderwoman",
+          "si": "පුතේ, මට අද ටිකක් ඇවිදින්න අමාරුයි.",
+          "en": "පුතේ, මට අද ටිකක් ඇවිදින්න අමාරුයි.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "villager",
+          "si": "අත්තම්මේ, මමත් මේ පාලම පැත්තට යන්නෙ.",
+          "en": "අත්තම්මේ, මමත් මේ පාලම පැත්තට යන්නෙ.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "elderwoman",
+          "si": "මං හෙමින් එන්නම්. උඹට පරක්කු වෙයි.",
+          "en": "මං හෙමින් එන්නම්. උඹට පරක්කු වෙයි.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "villager",
+          "si": "කමක් නෑ අත්තම්මේ. අපි දෙන්නා හෙමින් යමු.",
+          "en": "කමක් නෑ අත්තම්මේ. අපි දෙන්නා හෙමින් යමු.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "elderwoman",
+          "si": "අනේ පුතේ, උඹට බොහොම පින්.",
+          "en": "අනේ පුතේ, උඹට බොහොම පින්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {
+        "villager": {
+          "from": [
+            1000,
+            625
+          ],
+          "cue": "අත්තම්මේ, මමත්",
+          "kind": "walk"
+        }
+      },
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": false,
+      "speaker_acting_v2": true
+    },
+    {
+      "env": "village_bridge",
+      "cast": [
+        "mother"
+      ],
+      "positions": [
+        640
+      ],
+      "facing": {
+        "mother": "front"
+      },
+      "rows": [
+        {
+          "n": "mother",
+          "si": "සිරිල් තවම නෑ. මං ඇවිල්ලත් ටිකක් වෙලා.",
+          "en": "සිරිල් තවම නෑ. මං ඇවිල්ලත් ටිකක් වෙලා.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "mother",
+          "si": "එයා කිව්වෙ අද වෙලාවට එනවා කියලා.",
+          "en": "එයා කිව්වෙ අද වෙලාවට එනවා කියලා.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "mother",
+          "si": "කමක් නෑ. මම තව ටිකක් බලාගෙන ඉන්නම්.",
+          "en": "කමක් නෑ. මම තව ටිකක් බලාගෙන ඉන්නම්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {},
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": false,
+      "speaker_acting_v2": true
+    },
+    {
+      "env": "road_side",
+      "cast": [
+        "elderwoman",
+        "villager",
+        "mother"
+      ],
+      "positions": [
+        440,
+        720,
+        1050
+      ],
+      "facing": {
+        "elderwoman": "right",
+        "villager": "right",
+        "mother": "left"
+      },
+      "rows": [
+        {
+          "n": "mother",
+          "si": "අන්න සිරිල් අත්තම්මාත් එක්ක එනවා.",
+          "en": "අන්න සිරිල් අත්තම්මාත් එක්ක එනවා.",
+          "act": "point",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "elderwoman",
+          "si": "දුවේ, මේ පුතා මාව තනියම එව්වෙ නෑ.",
+          "en": "දුවේ, මේ පුතා මාව තනියම එව්වෙ නෑ.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "villager",
+          "si": "මැණිකේ, අත්තම්මට ඇවිදින්න අමාරුයි. ඒකයි පරක්කු වුණේ.",
+          "en": "මැණිකේ, අත්තම්මට ඇවිදින්න අමාරුයි. ඒකයි පරක්කු වුණේ.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "mother",
+          "si": "ඒකට කමක් නෑ. මං දැන් දන්නවා ඔයා පරක්කු වුණේ ඇයි කියලා.",
+          "en": "ඒකට කමක් නෑ. මං දැන් දන්නවා ඔයා පරක්කු වුණේ ඇයි කියලා.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "elderwoman",
+          "si": "උඹලා දෙන්නා ගෙදර යන්න. මගේ ගෙදර මෙතන ළඟයි.",
+          "en": "උඹලා දෙන්නා ගෙදර යන්න. මගේ ගෙදර මෙතන ළඟයි.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "mother",
+          "si": "අපි අත්තම්මව ගෙදරටම එක්කගෙන යමු.",
+          "en": "අපි අත්තම්මව ගෙදරටම එක්කගෙන යමු.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {
+        "villager": {
+          "from": [
+            210,
+            625
+          ],
+          "cue": "අන්න සිරිල්",
+          "kind": "walk"
+        },
+        "elderwoman": {
+          "from": [
+            80,
+            625
+          ],
+          "cue": "අන්න සිරිල්",
+          "kind": "walk"
+        }
+      },
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": false,
+      "speaker_acting_v2": true
+    },
+    {
+      "env": "mud_house",
+      "cast": [
+        "elderwoman",
+        "villager",
+        "mother"
+      ],
+      "positions": [
+        300,
+        650,
+        960
+      ],
+      "facing": {
+        "elderwoman": "right",
+        "villager": "left",
+        "mother": "left"
+      },
+      "rows": [
+        {
+          "n": "elderwoman",
+          "si": "දෙන්නටම පින්. දැන් මට ගෙදරට ආපු හින්දා සැනසීමයි.",
+          "en": "දෙන්නටම පින්. දැන් මට ගෙදරට ආපු හින්දා සැනසීමයි.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "mother",
+          "si": "අත්තම්මේ, අපි හෙටත් මේ පැත්තට එන්නම්.",
+          "en": "අත්තම්මේ, අපි හෙටත් මේ පැත්තට එන්නම්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "villager",
+          "si": "මැණිකේ, මගේ පොරොන්දුව රකින්න බැරි වුණා අද.",
+          "en": "මැණිකේ, මගේ පොරොන්දුව රකින්න බැරි වුණා අද.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "mother",
+          "si": "ඔයා පොරොන්දුවක් කැඩුවෙ නෑ සිරිල්. ඔයා හොඳ වැඩක් කළේ.",
+          "en": "ඔයා පොරොන්දුවක් කැඩුවෙ නෑ සිරිල්. ඔයා හොඳ වැඩක් කළේ.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "villager",
+          "si": "එහෙනම් හෙටත් අපි එකටම ගම හරහා යමු.",
+          "en": "එහෙනම් හෙටත් අපි එකටම ගම හරහා යමු.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "elderwoman",
+          "si": "හොඳයි පුතේ, හැබැයි හෙට මාව එක්ක යන්න පරක්කු වෙන්න එපා!",
+          "en": "හොඳයි පුතේ, හැබැයි හෙට මාව එක්ක යන්න පරක්කු වෙන්න එපා!",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {},
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": false,
+      "speaker_acting_v2": true
+    }
+  ]
+}
