@@ -132,6 +132,8 @@ jobs:
               f.write('CARTOON_HUMAN_VOICE_ASSIGNMENTS='+json.dumps(mapping)+'\n')
           print('All three complete human dialogue lines matched; no TTS')
           PY
+      - name: Check renderer syntax before encoding
+        run: python -m py_compile cartoon/forest2d/daily_comedy.py
       - name: Animate existing cartoon engine with human voice timing
         working-directory: cartoon/forest2d
         env:
