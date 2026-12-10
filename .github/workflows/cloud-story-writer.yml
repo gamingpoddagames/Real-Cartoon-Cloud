@@ -85,12 +85,13 @@ jobs:
           print('Prepared unpublished scripts:',len(ready))
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('needed='+str(len(ready)<4).lower()+'\n')
           PY
-      - uses: actions/cache@v4
+      - uses: actions/cache/restore@v4
+        id: model-cache
         if: steps.inventory.outputs.needed == 'true'
         with:
           path: ~/.cache/llama.cpp
           key: real-cartoon-qwen3-4b-q4km-v1
-      - name: Run local Qwen model and author next story
+      - name: Prepare cached Qwen model and runtime
         if: steps.inventory.outputs.needed == 'true'
         working-directory: cartoon
         run: |
@@ -107,17 +108,32 @@ jobs:
             curl -fL --retry 3 --connect-timeout 15 --max-time 1800 https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf -o "$MODEL.tmp"
             mv "$MODEL.tmp" "$MODEL"
           fi
-          "$SERVER" -m "$MODEL" --host 127.0.0.1 --port 8080 -c 8192 -t 4 -ngl 0 > /tmp/real-cartoon-llama.log 2>&1 &
+          echo "LLAMA_SERVER=$SERVER" >> "$GITHUB_ENV"
+          echo "QWEN_MODEL=$MODEL" >> "$GITHUB_ENV"
+      - uses: actions/cache/save@v4
+        if: steps.inventory.outputs.needed == 'true' && steps.model-cache.outputs.cache-hit != 'true'
+        with:
+          path: ~/.cache/llama.cpp
+          key: real-cartoon-qwen3-4b-q4km-v1
+      - name: Run local Qwen model and author next story
+        if: steps.inventory.outputs.needed == 'true'
+        timeout-minutes: 120
+        working-directory: cartoon
+        run: |
+          set -euo pipefail
+          "$LLAMA_SERVER" -m "$QWEN_MODEL" --host 127.0.0.1 --port 8080 -c 8192 -np 1 -t 4 -ngl 0 > /tmp/real-cartoon-llama.log 2>&1 &
           PID=$!
           trap 'kill "$PID" 2>/dev/null || true' EXIT
+          trap 'tail -60 /tmp/real-cartoon-llama.log' ERR
           for i in $(seq 1 180); do
             if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi
             if ! kill -0 "$PID" 2>/dev/null; then tail -60 /tmp/real-cartoon-llama.log; exit 1; fi
             sleep 10
           done
           curl -fsS http://127.0.0.1:8080/health
+          echo 'Local model ready; starting validated story generation'
           python -m py_compile ../controller/tools/real_cartoon_story_writer.py
-          python ../controller/tools/real_cartoon_story_writer.py
+          python -u ../controller/tools/real_cartoon_story_writer.py
       - name: Persist generated story without triggering duplicate renders
         if: steps.inventory.outputs.needed == 'true'
         run: |
