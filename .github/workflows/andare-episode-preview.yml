@@ -1,4 +1,4 @@
-name: Andare Adventures - NPC Walking and Mobile Fit Preview
+name: Andare Adventures - Varied Male and Female NPC Preview
 on:
   push:
     branches: [main]
@@ -109,6 +109,7 @@ jobs:
             ROOT=cartoon/forest2d/world_tumbling_output
           else
             export CARTOON_STORY_ID="$STORY_ID"
+            python ambient_cast_review.py
             python daily_comedy.py
             python story_thumbnail.py daily_output
             ROOT=cartoon/forest2d/daily_output
@@ -165,12 +166,13 @@ jobs:
       - name: Save playable output for review
         uses: actions/upload-artifact@v4
         with:
-          name: Andare-Adventures-S01E01-Mobile-NPC-Preview
+          name: Andare-Adventures-S01E01-Varied-NPC-Preview
           path: |
             publish_episode/*.mp4
             publish_episode/thumbnail.jpg
             publish_episode/verification.json
             publish_episode/youtube_metadata.json
             cartoon/forest2d/daily_output/scene_*.png
+            cartoon/forest2d/daily_output/npc_cast_review.png
           if-no-files-found: error
           retention-days: 3
