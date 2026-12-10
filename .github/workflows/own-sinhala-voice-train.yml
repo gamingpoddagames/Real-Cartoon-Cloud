@@ -1,0 +1,109 @@
+name: Own Sinhala Voice - Scratch Training
+on:
+  push:
+    branches: [main]
+    paths: ['own-sinhala-voice/**', '.github/workflows/own-sinhala-voice-train.yml']
+  workflow_dispatch:
+    inputs:
+      epochs:
+        description: "CPU experiment epochs (1-10; not a production training budget)"
+        default: '1'
+        required: true
+      full_data:
+        description: "Use entire corpus instead of small training smoke test"
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: own-sinhala-voice-training
+  cancel-in-progress: false
+jobs:
+  train:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    env:
+      OMP_NUM_THREADS: '4'
+      MKL_NUM_THREADS: '4'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Obtain training engine and compile alignment extension
+        run: |
+          set -eux
+          sudo apt-get update -qq
+          sudo apt-get install -y build-essential cmake ninja-build espeak-ng libespeak-ng-dev ffmpeg
+          git clone --depth 1 https://github.com/OHF-Voice/piper1-gpl.git upstream-piper
+          mkdir -p training-result
+          git -C upstream-piper rev-parse HEAD > training-result/trainer-revision.txt
+          python -m pip install --upgrade pip setuptools wheel
+          python -m pip install torch torchaudio --index-url https://download.pytorch.org/whl/cpu
+          cd upstream-piper
+          python -m pip install -e '.[train]'
+          if [ -f build_monotonic_align.sh ]; then bash build_monotonic_align.sh; fi
+          if [ -f setup.py ]; then python setup.py build_ext --inplace; fi
+          espeak-ng --voices=si
+          espeak-ng -q -v si --ipa 'සිංහල භාෂාව'
+      - name: Download and prepare real Sinhala voice recordings
+        env:
+          FULL_DATA: ${{ inputs.full_data || false }}
+        run: |
+          set -eux
+          python -m py_compile own-sinhala-voice/prepare.py
+          limit=16
+          if [ "$FULL_DATA" = true ]; then limit=0; fi
+          python own-sinhala-voice/prepare.py --root voice-data --limit-per-speaker "$limit"
+          cp voice-data/{provenance.json,LICENSE.txt,README.txt} training-result/
+      - name: Train new multi-speaker VITS model from random weights
+        env:
+          EPOCHS: ${{ inputs.epochs || '1' }}
+          FULL_DATA: ${{ inputs.full_data || false }}
+        run: |
+          set -eux
+          [[ "$EPOCHS" =~ ^([1-9]|10)$ ]]
+          if [ -d upstream-piper/src/piper_tts/train ]; then mod=piper_tts.train; else mod=piper.train; fi
+          printf '%s\n' "$mod" > training-result/training-module.txt
+          python -m "$mod" fit --help > training-result/trainer-help.txt
+          mkdir -p training-result/checkpoints
+          args=(--data.voice_name own-sinhala-v1 --data.csv_path "$PWD/voice-data/metadata.csv" --data.audio_dir "$PWD/voice-data/wav" --model.sample_rate 22050 --data.espeak_voice si --data.cache_dir "$PWD/voice-cache" --data.config_path "$PWD/training-result/own-sinhala-v1.onnx.json" --data.batch_size 2 --trainer.accelerator cpu --trainer.devices 1 --trainer.max_epochs "$EPOCHS" --trainer.default_root_dir "$PWD/training-result/checkpoints" --trainer.num_sanity_val_steps 0)
+          if grep -q -- '--data.num_workers' training-result/trainer-help.txt; then args+=(--data.num_workers 0); fi
+          if [ "$FULL_DATA" != true ]; then args+=(--trainer.limit_train_batches 8 --trainer.limit_val_batches 2); fi
+          python -m "$mod" fit "${args[@]}" 2>&1 | tee training-result/train.log
+          ckpt=$(find training-result/checkpoints -name last.ckpt -print -quit)
+          test -n "$ckpt"
+          python -m "$mod.export_onnx" --checkpoint "$ckpt" --output-file training-result/own-sinhala-v1.onnx
+          test -s training-result/own-sinhala-v1.onnx
+          test -s training-result/own-sinhala-v1.onnx.json
+          python - <<'PY'
+          import json,pathlib
+          p=pathlib.Path('training-result')
+          cfg=json.loads((p/'own-sinhala-v1.onnx.json').read_text())
+          assert cfg['num_speakers']>=2
+          assert len(cfg['speaker_id_map'])>=2
+          (p/'status.json').write_text(json.dumps({'stage':'experimental-training-completed','quality_approved':False,'production_enabled':False,'gender_verified':False,'starting_weights':'random','speaker_id_map':cfg['speaker_id_map']},indent=2))
+          PY
+      - name: Label experimental artifacts and prohibit production use
+        if: always()
+        run: |
+          mkdir -p training-result
+          cat > training-result/NOTICE.txt <<'EOF'
+          EXPERIMENTAL NEW MODEL. No quality approval. No YouTube publishing.
+          Training recordings: OpenSLR SLR30, Google Inc. 2015, 2016, CC BY-SA 4.0.
+          https://www.openslr.org/30/ https://creativecommons.org/licenses/by-sa/4.0/
+          Audio preparation: mono 22050Hz conversion and duration filtering.
+          No noncommercial or third-party voice checkpoint used.
+          Speaker IDs are anonymous; gender and personality/voice permissions for
+          commercial distribution must be independently verified. Apply attribution
+          and ShareAlike where applicable. No affiliation or endorsement implied.
+          Piper engine GPL-3.0-or-later. Experimental weights not production-ready.
+          EOF
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Own-Sinhala-Voice-Experimental-Training
+          path: |
+            training-result/
+          retention-days: 7
+          if-no-files-found: error
