@@ -1,4 +1,4 @@
-name: Andare Empty Rice Plate - Heartfelt Story Preview
+name: Andare Empty Rice Plate - Sinhala Voice Revision Preview
 on:
   push:
     branches: [main]
@@ -16,6 +16,8 @@ jobs:
     env:
       CARTOON_PREVIEW: '1'
       CARTOON_LANGUAGE: si-LK
+      CARTOON_SINHALA_SPEECH_STYLE: natural_review
+      CARTOON_TIGHT_SCENES: '1'
       CARTOON_EXACT_VOICES: '1'
       PYTHONUNBUFFERED: '1'
     steps:
@@ -162,9 +164,11 @@ jobs:
       - name: Save playable output for review
         uses: actions/upload-artifact@v4
         with:
-          name: Andare-Empty-Rice-Plate-Preview
+          name: Andare-Empty-Rice-Plate-Sinhala-Voice-Review
           path: |
             publish_episode/*.mp4
+            cartoon/forest2d/daily_output/dialogue.wav
+            cartoon/forest2d/daily_output/cues.json
             publish_episode/thumbnail.jpg
             publish_episode/verification.json
             publish_episode/youtube_metadata.json
