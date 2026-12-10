@@ -1,0 +1,145 @@
+name: Andare Hamine - Short Village Comedy Preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/andare-hamine-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: andare-hamine-preview
+  cancel-in-progress: false
+jobs:
+  produce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CARTOON_PREVIEW: '1'
+      CARTOON_LANGUAGE: si-LK
+      CARTOON_SINHALA_SPEECH_STYLE: natural_review
+      CARTOON_TIGHT_SCENES: '1'
+      CARTOON_EXACT_VOICES: '1'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Check setup
+        env:
+          SOURCE_TOKEN: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+        run: |
+          test -n "$SOURCE_TOKEN" || { echo 'Missing CARTOON_SOURCE_TOKEN'; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: main
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: real-cartoon-andare-mango-english
+          path: cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Choose preview episode without publishing
+        id: choose
+        run: |
+          echo 'id=andare-hamine-coconuts' >> "$GITHUB_OUTPUT"
+          echo 'audience=not-kids' >> "$GITHUB_OUTPUT"
+          echo 'renderer=daily' >> "$GITHUB_OUTPUT"
+      - if: steps.choose.outputs.id != ''
+        name: Install Python drawing tools without Ubuntu apt
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          python -m pip install --retries 3 --timeout 20 cairocffi cairosvg pillow numpy edge-tts imageio-ffmpeg
+          # Use the hosted runner's existing Cairo shared library. Build pycairo
+          # only when the development headers already exist; no apt upgrades.
+          if command -v pkg-config >/dev/null && pkg-config --exists cairo; then
+            python -m pip install --retries 2 --timeout 20 pycairo || true
+          fi
+          if ! python -c 'import cairo' 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/cairo-compat"
+            printf 'from cairocffi import *\n' > "$RUNNER_TEMP/cairo-compat/cairo.py"
+            export PYTHONPATH="$RUNNER_TEMP/cairo-compat:${PYTHONPATH:-}"
+            echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          fi
+          python -c 'import cairo,cairosvg; s=cairo.ImageSurface(cairo.FORMAT_RGB24,16,16); print("Cairo drawing ready",len(s.get_data()))'
+          if ! command -v ffmpeg >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/city-bin"
+            ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/city-bin/ffmpeg"
+            echo "$RUNNER_TEMP/city-bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/city-bin:$PATH"
+          fi
+          ffmpeg -version | sed -n '1p'
+      - if: steps.choose.outputs.id != ''
+        name: Install verified Sinhala Unicode font without apt
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/cartoon-fonts"
+          mkdir -p "$ROOT"
+          FONT="$ROOT/NotoSansSinhala-Regular.ttf"
+          EXPECTED=31f83eec724a27779d1434afc84beabee239c0ff77dc8d04bee9f49c60b23fdd
+          SYSTEM=/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf
+          if [ -f "$SYSTEM" ] && echo "$EXPECTED  $SYSTEM" | sha256sum -c --status; then
+            cp "$SYSTEM" "$FONT"
+          else
+            # Exact Debian 2020 Noto static font, locally checked with RAQM.
+            PKG="$ROOT/fonts-noto-core.deb"
+            curl -fL --retry 2 --connect-timeout 10 --max-time 60 'https://deb.debian.org/debian/pool/main/f/fonts-noto/fonts-noto-core_20201225-2_all.deb' -o "$PKG"
+            dpkg-deb -x "$PKG" "$ROOT/extract"
+            cp "$ROOT/extract/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf" "$FONT"
+          fi
+          echo "$EXPECTED  $FONT" | sha256sum -c
+          export CARTOON_SINHALA_FONT="$FONT"
+          echo "CARTOON_SINHALA_FONT=$FONT" >> "$GITHUB_ENV"
+          python -c 'import os; from PIL import ImageFont,features; assert features.check_feature("raqm"); f=ImageFont.truetype(os.environ["CARTOON_SINHALA_FONT"],27,layout_engine=ImageFont.Layout.RAQM); print("Verified Sinhala",f.getname(),"RAQM",features.version_feature("raqm"),"HarfBuzz",features.version_feature("harfbuzz"))'
+      - name: Prepare isolated story and coconut props
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          root=pathlib.Path('cartoon/forest2d')
+          story=json.loads((root/'story_drafts/andare-hamine-coconuts.json').read_text(encoding='utf-8'))
+          (root/'daily_stories.json').write_text(json.dumps([story],ensure_ascii=False),encoding='utf-8')
+          f=root/'daily_comedy.py'
+          s=f.read_text()
+          anchor=" if visual.get('meal'):"
+          assert anchor in s
+          s=s.replace(anchor," if visual.get('coconuts'):\n  for i in range(visual['coconuts']):\n   xx=610+i*70;yy=610\n   ell(c,xx,yy,29,24,'#936039','#56391f',2)\n   line(c,[(xx-11,yy-15),(xx-16,yy),(xx-9,yy+15)],'#b58b56',2)\n   ell(c,xx+9,yy-14,3,3,'#49301c')\n"+anchor,1)
+          f.write_text(s,encoding='utf-8')
+          PY
+      - name: Render with original cartoon engine and temporary Sinhala neural voice
+        working-directory: cartoon/forest2d
+        env:
+          CARTOON_STORY_ID: andare-hamine-coconuts
+        run: |
+          python -m py_compile daily_comedy.py
+          python daily_comedy.py
+      - name: Validate full story and mobile MP4
+        run: |
+          python - <<'PY'
+          import json,pathlib,subprocess,shutil
+          p=pathlib.Path('cartoon/forest2d/daily_output')
+          v=json.loads((p/'verification.json').read_text())
+          cues=json.loads((p/'cues.json').read_text())
+          assert v['id']=='andare-hamine-coconuts' and v['scenes']==3
+          assert len(cues)==11 and all(q['backend']=='edge-tts' for q in cues)
+          assert v['preview'] is True
+          out=pathlib.Path('review');out.mkdir(exist_ok=True)
+          src=p/v['video']
+          dst=out/'Andare-Hamine-Preview.mp4'
+          subprocess.run(['ffmpeg','-v','error','-xerror','-y','-i',str(src),'-map','0:v:0','-map','0:a:0','-vf','scale=1280:720,setsar=1','-c:v','libx264','-profile:v','baseline','-level','3.1','-pix_fmt','yuv420p','-r','30','-crf','22','-c:a','aac','-ar','44100','-movflags','+faststart',str(dst)],check=True)
+          subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(dst),'-f','null','-'],check=True)
+          for n in ['verification.json','cues.json','dialogue.wav']:shutil.copy2(p/n,out/n)
+          shutil.copy2('cartoon/forest2d/story_drafts/andare-hamine-coconuts.json',out/'script.json')
+          (out/'VOICE-NOTE.txt').write_text('Preview only: temporary Edge Sinhala neural voice; no real human recordings of these new lines yet. Not published. Original bass intro preserved.')
+          print('Verified mobile story preview: 3 scenes, 11 lines, no publication.')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Andare-Hamine-Preview
+          path: review/
+          if-no-files-found: error
+          retention-days: 7
