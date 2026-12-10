@@ -24,7 +24,6 @@ jobs:
       - name: Test caption and duplicate logic without posting
         run: python tools/cartoon_world_fb_publish.py --selftest
       - name: Check Page credentials without posting
-        if: github.event_name == 'workflow_dispatch'
         env:
           CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
           CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
