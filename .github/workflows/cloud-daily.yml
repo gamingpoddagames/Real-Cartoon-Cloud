@@ -117,6 +117,7 @@ jobs:
           cd ../..
           python tools/real_cartoon_auto_package.py "$ROOT"
       - name: Export and verify 4K UHD YouTube master
+        id: verified_master
         if: steps.choose.outputs.id != ''
         run: |
           set -euo pipefail
@@ -168,7 +169,7 @@ jobs:
           REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
         run: python tools/real_cartoon_auto_publish.py publish_episode "$AUDIENCE"
       - name: Publish verified episode to Cartoon World Facebook
-        if: ${{ !cancelled() && steps.choose.outputs.id != '' && vars.CARTOON_WORLD_FB_ENABLED == 'true' && hashFiles('publish_episode/verification.json') != '' }}
+        if: ${{ !cancelled() && steps.choose.outputs.id != '' && steps.verified_master.outcome == 'success' && vars.CARTOON_WORLD_FB_ENABLED == 'true' && hashFiles('publish_episode/verification.json') != '' }}
         env:
           CARTOON_WORLD_FB_ENABLED: ${{ vars.CARTOON_WORLD_FB_ENABLED }}
           CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
