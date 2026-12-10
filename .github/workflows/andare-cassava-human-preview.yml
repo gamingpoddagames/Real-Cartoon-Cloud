@@ -146,29 +146,29 @@ jobs:
           anchor=" ps=people(sc,t,cues)"
           assert anchor in s
           s=s.replace(anchor,anchor+"""
- if sc.get('visual',{}).get('cassava'):
-  # Andare pulls first; Hamine takes over on her line and lifts the root.
-  second=next(q for q in cues if q['speaker']=='wife')
-  switch=second['start']
-  progress=ease(t,switch+.20,switch+1.70)
-  who='andare' if t<switch else 'wife'
-  p=ps[who]
-  hand=v.target(p,1 if who=='andare' else 0,(670,555-95*progress),1)
-  p['hand_poses']={1 if who=='andare' else 0:'grip'}
-  x,y=hand
-  ground=608
-  base=ground-95*progress
-  line(c,[(x,y),(670,base)],'#76543c',8)
-  for dx,dy in [(-1,-1),(1,-1),(-1,1),(1,1)]:
-   ell(c, x+dx*24,y-24+dy*9,26,11,'#4d863e','#39682e',1.2)
-  if progress>0:
-   for k in range(4):
-    ell(c,650+k*13,base+16+k%2*9,8,21,'#a27846','#6e4d2c',1.2)
-  ell(c,670,608,48,9,'#937349')
- if sc.get('visual',{}).get('harvest'):
-  for i in range(4):
-   ell(c,680+i*14,600-i%2*8,11,27,'#a27846','#6e4d2c',1.2)
-""",1)
+           if sc.get('visual',{}).get('cassava'):
+            # Andare pulls first; Hamine takes over on her line and lifts the root.
+            second=next(q for q in cues if q['speaker']=='wife')
+            switch=second['start']
+            progress=ease(t,switch+.20,switch+1.70)
+            who='andare' if t<switch else 'wife'
+            p=ps[who]
+            hand=v.target(p,1 if who=='andare' else 0,(670,555-95*progress),1)
+            p['hand_poses']={1 if who=='andare' else 0:'grip'}
+            x,y=hand
+            ground=608
+            base=ground-95*progress
+            line(c,[(x,y),(670,base)],'#76543c',8)
+            for dx,dy in [(-1,-1),(1,-1),(-1,1),(1,1)]:
+             ell(c, x+dx*24,y-24+dy*9,26,11,'#4d863e','#39682e',1.2)
+            if progress>0:
+             for k in range(4):
+              ell(c,650+k*13,base+16+k%2*9,8,21,'#a27846','#6e4d2c',1.2)
+            ell(c,670,608,48,9,'#937349')
+           if sc.get('visual',{}).get('harvest'):
+            for i in range(4):
+             ell(c,680+i*14,600-i%2*8,11,27,'#a27846','#6e4d2c',1.2)
+          """,1)
           f.write_text(s,encoding='utf-8')
           with open(os.environ['GITHUB_ENV'],'a') as f:
               f.write('CARTOON_HUMAN_VOICE_LIBRARY='+str(rec)+'\n')
