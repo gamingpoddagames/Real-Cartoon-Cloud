@@ -213,7 +213,10 @@ jobs:
           import pathlib,json,shutil
           p=pathlib.Path('cartoon/forest2d/daily_output')
           review=json.loads((p/'acting_review.json').read_text())
-          assert len(review['checks'])==21 and review['scene_count']==5
+          story=json.loads(pathlib.Path('cloud-inventory/story-inventory/local-bridge-promise-20261211.json').read_text())
+          expected=sum(len(sc['rows']) for sc in story['scenes'])
+          assert len(review['checks'])==expected, f"Acting checks: {len(review['checks'])}, expected {expected}"
+          assert review['scene_count']==len(story['scenes']), 'Scene count mismatch'
           assert all(q['listeners_silent'] and q['mouth']>.1 for q in review['checks'])
           out=pathlib.Path('review');out.mkdir(exist_ok=True)
           for n in ['acting_review.json','verification.json','cues.json','dialogue.wav']:
