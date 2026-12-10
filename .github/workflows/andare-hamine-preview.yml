@@ -117,28 +117,54 @@ jobs:
           run-id: 48549717867
           github-token: ${{ github.token }}
           path: recordings
-      - name: Require exact human recordings before any rendering
+      - name: Check entire original speech corpus for exact dialogue
+        id: voice_check
         run: |
+          mkdir -p review
+          curl -fL --retry 3 --connect-timeout 20 --max-time 90 'https://openslr.trmal.net/resources/30/si_lk.lines.txt' -o review/source_transcripts.txt
           python - <<'PY'
-          import pathlib,json,sys,os
+          import pathlib,json,sys,os,re,collections
           root=pathlib.Path('cartoon/forest2d').resolve()
           sys.path.insert(0,str(root))
-          from human_voice_library import RecordingLibrary
+          from human_voice_library import RecordingLibrary, normalized
           directory=pathlib.Path('recordings').resolve()
           assignments={'andare':'7183','wife':'2241'}
           story=json.loads((root/'story_drafts/andare-hamine-coconuts.json').read_text(encoding='utf-8'))
           library=RecordingLibrary(directory,assignments)
           missing=library.check_story(story)
           out=pathlib.Path('review');out.mkdir(exist_ok=True)
-          (out/'recording_coverage.json').write_text(json.dumps({'story':story['id'],'missing':missing,'total':sum(len(sc['rows']) for sc in story['scenes']),'status':'awaiting_recordings' if missing else 'ready'},ensure_ascii=False,indent=2),encoding='utf-8')
+          counts=collections.Counter()
+          corpus={}
+          for line in (out/'source_transcripts.txt').read_text(encoding='utf-8').splitlines():
+              m=re.fullmatch(r'\s*\(\s*(sin_(\d+)_\d+)\s+"(.*)"\s*\)\s*',line)
+              if m:
+                  key,speaker,words=m.groups()
+                  counts[speaker]+=1
+                  corpus.setdefault((speaker,normalized(words)),[]).append(key)
+          assert sum(counts.values())>=1200,'Incomplete original corpus'
+          total=sum(len(sc['rows']) for sc in story['scenes'])
+          for item in missing:
+              role=item.get('role',item.get('n',item.get('character')))
+              text=item.get('text',item.get('si',item.get('dialogue','')))
+              item['source_matches']=corpus.get((assignments.get(role,''),normalized(text)),[])
+          (out/'recording_coverage.json').write_text(json.dumps({'story':story['id'],'missing':missing,'total':total,'recorded':total-len(missing),'corpus_total':sum(counts.values()),'speaker_recordings':{k:counts[v] for k,v in assignments.items()},'status':'awaiting_recordings' if missing else 'ready'},ensure_ascii=False,indent=2),encoding='utf-8')
+          (out/'script.json').write_text(json.dumps(story,ensure_ascii=False,indent=2),encoding='utf-8')
+          print('Original corpus:',sum(counts.values()),'recordings; same-speaker counts:',{k:counts[v] for k,v in assignments.items()})
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:
+              f.write('ready='+('false' if missing else 'true')+'\n')
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'a') as f:
+              f.write('## Human voice coverage\n')
+              f.write(f'Exact local recordings: {total-len(missing)}/{total}. Original corpus inspected: {sum(counts.values())} utterances.\n')
+              if missing:f.write('**Awaiting recordings — no cartoon rendered.** Synthetic speech remains disabled. See recording_coverage.json.\n')
           if missing:
-              print('BLOCKED: exact authorized human recordings missing for',len(missing),'lines. No synthetic voice will be used.')
-              sys.exit(1)
+              print('AWAITING RECORDINGS:',len(missing),'lines; no video produced. This is a data availability issue, not a renderer crash.')
+              sys.exit(0)
           with open(os.environ['GITHUB_ENV'],'a') as f:
               f.write('CARTOON_HUMAN_VOICE_LIBRARY='+str(directory)+'\n')
               f.write('CARTOON_HUMAN_VOICE_ASSIGNMENTS='+json.dumps(assignments)+'\n')
           PY
       - name: Render with original cartoon engine and verified human voice
+        if: steps.voice_check.outputs.ready == 'true'
         working-directory: cartoon/forest2d
         env:
           CARTOON_STORY_ID: andare-hamine-coconuts
@@ -146,6 +172,7 @@ jobs:
           python -m py_compile daily_comedy.py
           python daily_comedy.py
       - name: Validate full story and mobile MP4
+        if: steps.voice_check.outputs.ready == 'true'
         run: |
           python - <<'PY'
           import json,pathlib,subprocess,shutil
@@ -168,7 +195,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Andare-Hamine-Preview
+          name: Andare-Hamine-Voice-Coverage-and-Preview
           path: review/
           if-no-files-found: error
           retention-days: 7
