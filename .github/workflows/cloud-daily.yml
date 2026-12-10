@@ -45,9 +45,30 @@ jobs:
           path: cartoon
           token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
           persist-credentials: false
+      - name: Read cloud script inventory
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          path: cloud-inventory
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Merge validated Sinhala inventory into temporary animation bank
+        run: |
+          python - <<'PY'
+          import json,pathlib
+          bank=pathlib.Path('cartoon/forest2d/daily_stories.json')
+          stories=json.loads(bank.read_text()); ids={s['id'] for s in stories}
+          for p in sorted(pathlib.Path('cloud-inventory/story-inventory').glob('local-*.json')):
+              s=json.loads(p.read_text())
+              assert p.stem==s['id'] and s['id'].startswith('local-')
+              assert s['generation']['script_method']=='native-sinhala-v3'
+              assert all(sc.get('speaker_acting_v2') for sc in s['scenes'])
+              if s['id'] not in ids:stories.append(s);ids.add(s['id'])
+          bank.write_text(json.dumps(stories,ensure_ascii=False,indent=2),encoding='utf-8')
+          print('Merged story bank:',len(stories))
+          PY
       - run: python -m pip install --retries 3 --timeout 25 google-api-python-client google-auth
       - name: Select due unique episode
         id: choose
