@@ -21,7 +21,7 @@ jobs:
       CARTOON_EXACT_VOICES: '0'
       CARTOON_VOICE_STUDIO_V4: '1'
       CARTOON_REAL_RECORDINGS_ONLY: '0'
-      CARTOON_VOICE_STUDIO_RATE: '1.00'
+      CARTOON_VOICE_STUDIO_RATE: '1.16'
       CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/voice-models
       PYTHONUNBUFFERED: '1'
     steps:
@@ -189,14 +189,14 @@ jobs:
           t=p.read_text()
           i=t.index('def role_voice(text,role,out,act=')
           profiles={
-            'narrator':('si_LK-ashoka-medium.onnx',-0.7,.91,'calm'),
+            'narrator':('si_LK-dilu-medium.onnx',-1.8,1.06,'storytelling'),
             'andare':('si_LK-ashoka-medium.onnx',1.4,1.06,'comedy'),
-            'king':('si_LK-ashoka-medium.onnx',-3.2,.87,'royal'),
+            'king':('si_LK-ashoka-medium.onnx',-3.2,1.02,'royal'),
             'villager':('si_LK-ashoka-medium.onnx',.1,1.01,'neutral'),
-            'farmer':('si_LK-ashoka-medium.onnx',-2.0,.89,'calm'),
+            'farmer':('si_LK-ashoka-medium.onnx',-2.0,1.00,'calm'),
             'wife':('si_LK-dilu-medium.onnx',1.1,1.02,'neutral'),
             'mother':('si_LK-dilu-medium.onnx',-.5,.96,'calm'),
-            'elderwoman':('si_LK-dilu-medium.onnx',-2.5,.84,'calm'),
+            'elderwoman':('si_LK-dilu-medium.onnx',-2.5,.96,'calm'),
             'son':('si_LK-ashoka-medium.onnx',4.5,1.05,'happy'),
             'girl':('si_LK-dilu-medium.onnx',4.2,1.04,'happy'),
             'queen':('si_LK-dilu-medium.onnx',-1.4,.92,'royal'),
@@ -207,6 +207,12 @@ jobs:
             'bear':('si_LK-ashoka-medium.onnx',-3.6,.88,'calm'),
             'duck':('si_LK-ashoka-medium.onnx',3.5,1.03,'happy')}
           t=t[:i]+'ROLES.update('+repr(profiles)+')\n'+t[i:]
+          # Use question prosody only for actual questions, not surprise statements.
+          t=t.replace("'surprised':'question'","'surprised':'excited'")
+          t=t.replace("result=synthesize(text,MODELS/model,out,style,speed,pitch,role)","style='question' if text.rstrip().endswith('?') else style\n result=synthesize(text,MODELS/model,out,style,speed,pitch,role)")
+          t=t.replace("length,pause=PRESETS[emotion];","length,pause=PRESETS[emotion];")
+          t=t.replace("def role_voice(text,role,out,act='talk'):","PRESETS.update({'storytelling':(.96,.20),'neutral':(.94,.16),'royal':(1.01,.24),'calm':(1.03,.21),'question':(1.01,.20)})\ndef role_voice(text,role,out,act='talk'):")
+          compile(t,str(p),'exec')
           p.write_text(t)
           p=root/'daily_comedy.py'
           t=p.read_text()
