@@ -120,6 +120,21 @@ jobs:
             export PATH="$RUNNER_TEMP/city-bin:$PATH"
           fi
           ffmpeg -version | sed -n '1p'
+      - name: Install and verify FFmpeg and FFprobe together
+        if: steps.choose.outputs.id != ''
+        timeout-minutes: 10
+        run: |
+          set -euo pipefail
+          if ! command -v ffprobe >/dev/null || ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -o Acquire::Retries=3
+            sudo apt-get install -y --no-install-recommends ffmpeg
+            echo "/usr/bin" >> "$GITHUB_PATH"
+            export PATH="/usr/bin:$PATH"
+          fi
+          ffmpeg -version | sed -n '1p'
+          ffprobe -version | sed -n '1p'
+          ffmpeg -v error -y -f lavfi -i color=s=320x180:r=30 -t 1 -c:v libx264 "$RUNNER_TEMP/probe-test.mp4"
+          ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of json "$RUNNER_TEMP/probe-test.mp4"
       - if: steps.choose.outputs.id != ''
         name: Install verified Sinhala Unicode font without apt
         timeout-minutes: 5
