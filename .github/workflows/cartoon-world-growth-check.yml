@@ -1,0 +1,63 @@
+name: Cartoon World and Real Cartoon Public Growth Check
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/cartoon-world-growth-check.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 8
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: python -m pip install --retries 2 --timeout 20 google-api-python-client google-auth requests
+      - name: Check public channel and Page counts without posting
+        env:
+          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+          CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
+          CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          python - <<'PY'
+          import json,os,requests
+          from google.oauth2.credentials import Credentials
+          from google.auth.transport.requests import Request
+          from googleapiclient.discovery import build
+          d=json.loads(os.environ['REAL_CARTOON_YOUTUBE_OAUTH_JSON'])
+          channel='UC-dHOGv4yiYqZBf4F_awq8A'
+          assert d.pop('expected_channel_id')==channel
+          c=Credentials.from_authorized_user_info(d,['https://www.googleapis.com/auth/youtube.readonly','https://www.googleapis.com/auth/youtube.upload'])
+          c.refresh(Request())
+          api=build('youtube','v3',credentials=c,cache_discovery=False)
+          row=api.channels().list(part='snippet,statistics,contentDetails',mine=True).execute()['items'][0]
+          assert row['id']==channel
+          print('CHANNEL_PUBLIC '+json.dumps(dict(title=row['snippet']['title'],stats=row['statistics']),ensure_ascii=False))
+          playlist=row['contentDetails']['relatedPlaylists']['uploads']
+          items=api.playlistItems().list(part='contentDetails',playlistId=playlist,maxResults=20).execute()['items']
+          ids=','.join(i['contentDetails']['videoId'] for i in items)
+          if ids:
+              for v in api.videos().list(part='snippet,statistics,status,contentDetails',id=ids).execute()['items']:
+                  if v['status']['privacyStatus']=='public':
+                      print('VIDEO_PUBLIC '+json.dumps(dict(id=v['id'],title=v['snippet']['title'],date=v['snippet']['publishedAt'],duration=v['contentDetails']['duration'],stats=v['statistics']),ensure_ascii=False))
+          session=requests.Session()
+          session.headers['Authorization']='Bearer '+os.environ['CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN']
+          def graph(edge,fields):
+              try:
+                  r=session.get('https://graph.facebook.com/v24.0/'+edge,params={'fields':fields},timeout=25,allow_redirects=False)
+                  j=r.json()
+                  if r.ok and 'error' not in j:return j
+                  print('FACEBOOK_FIELD_UNAVAILABLE',r.status_code,j.get('error',{}).get('code'))
+              except (requests.RequestException,ValueError):print('FACEBOOK_QUERY_UNAVAILABLE')
+              return {}
+          page=os.environ['CARTOON_WORLD_FB_PAGE_ID']
+          identity=graph('me','id,name')
+          assert identity.get('id')==page and identity.get('name','').casefold()=='cartoon world'
+          for f in ['followers_count','fan_count']:
+              x=graph(page,f)
+              if f in x:print('PAGE_PUBLIC '+json.dumps({f:x[f]}))
+          v=graph('1650527780420414','status,permalink_url')
+          if v:print('REEL_PUBLIC '+json.dumps({k:v[k] for k in ('status','permalink_url') if k in v}))
+          PY
