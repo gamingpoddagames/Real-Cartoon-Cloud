@@ -56,7 +56,7 @@ jobs:
                   used.update(x.split(':',1)[1] for x in item['snippet'].get('description','').splitlines() if x.startswith('RealCartoonStory:'))
               token=page.get('nextPageToken')
               if not token:break
-          ready=[s for s in json.loads((p/'daily_stories.json').read_text()) if s['id'] not in used and s['id'].startswith('local-') and s.get('generation',{}).get('engine')=='local-qwen3-4b' and not any(c['env'].startswith('city_') for c in s['scenes']) and s.get('youtube',{}).get('audience') in ('kids','not-kids') and sum(len(r['en'].split()) for c in s['scenes'] for r in c['rows'])>=900]
+          ready=[s for s in json.loads((p/'daily_stories.json').read_text()) if s['id'] not in used and s['id'].startswith('local-') and s.get('generation',{}).get('engine')=='local-qwen3-4b' and not any(c['env'].startswith('city_') for c in s['scenes']) and s.get('youtube',{}).get('audience') in ('kids','not-kids') and s.get('generation',{}).get('script_method')=='native-sinhala-v3' and sum(len(r['si'].split()) for c in s['scenes'] for r in c['rows'])>=360]
           print('Prepared unpublished scripts:',len(ready))
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('needed='+str(len(ready)<4).lower()+'\n')
           PY
@@ -102,7 +102,7 @@ jobs:
           git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
           git add forest2d/daily_stories.json
           git diff --cached --quiet && exit 0
-          git commit -m 'Generate original bilingual Real Cartoon story locally'
+          git commit -m 'Generate original Sinhala-first Real Cartoon story locally'
           AUTH=$(printf 'x-access-token:%s' "$WRITER_TOKEN" | base64 -w0)
           echo "::add-mask::$AUTH"
           git -c "http.extraheader=AUTHORIZATION: basic $AUTH" pull --rebase origin real-cartoon-andare-mango-english
