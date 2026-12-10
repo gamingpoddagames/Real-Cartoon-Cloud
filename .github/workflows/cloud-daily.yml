@@ -146,6 +146,10 @@ jobs:
           assert thumb.stat().st_size<=2*1024*1024
           tm=root/'thumbnail_manifest.json';m=json.loads(tm.read_text());m['sha256']=hashlib.sha256(thumb.read_bytes()).hexdigest();m['resolution_badge']='4K UHD';tm.write_text(json.dumps(m,ensure_ascii=False,indent=2),encoding='utf-8')
           PY
+      - name: Export optional phone full-screen landscape copy
+        if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
+        continue-on-error: true
+        run: python tools/real_cartoon_mobile_export.py publish_episode
       - name: Preserve verified master for recovery
         if: steps.choose.outputs.id != ''
         uses: actions/upload-artifact@v4
