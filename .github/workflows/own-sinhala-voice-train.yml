@@ -2,7 +2,7 @@ name: Own Sinhala Voice - Scratch Training
 on:
   push:
     branches: [main]
-    paths: ['own-sinhala-voice/**', '.github/workflows/own-sinhala-voice-train.yml']
+    paths: ['own-sinhala-voice/**']
   workflow_dispatch:
     inputs:
       epochs:
@@ -30,6 +30,22 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
+      - name: Restore Python package downloads
+        id: pip-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ runner.os }}-own-sinhala-pip-py311-v1
+      - name: Restore original Sinhala recording archive
+        id: slr-cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            voice-data/si_lk.tar.gz
+            voice-data/si_lk.lines.txt
+            voice-data/LICENSE.txt
+            voice-data/README.txt
+          key: ${{ runner.os }}-own-sinhala-slr30-source-v1
       - name: Obtain training engine and compile alignment extension
         run: |
           set -eux
@@ -46,6 +62,12 @@ jobs:
           if [ -f setup.py ]; then python setup.py build_ext --inplace; fi
           espeak-ng --voices=si
           espeak-ng -q -v si --ipa 'සිංහල භාෂාව'
+      - name: Save downloaded Python packages
+        if: steps.pip-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.cache/pip
+          key: ${{ steps.pip-cache.outputs.cache-primary-key }}
       - name: Download and prepare real Sinhala voice recordings
         env:
           FULL_DATA: ${{ inputs.full_data || false }}
@@ -56,6 +78,16 @@ jobs:
           if [ "$FULL_DATA" = true ]; then limit=0; fi
           python own-sinhala-voice/prepare.py --root voice-data --limit-per-speaker "$limit"
           cp voice-data/{provenance.json,LICENSE.txt,README.txt} training-result/
+      - name: Save original corpus archive before training
+        if: steps.slr-cache.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            voice-data/si_lk.tar.gz
+            voice-data/si_lk.lines.txt
+            voice-data/LICENSE.txt
+            voice-data/README.txt
+          key: ${{ steps.slr-cache.outputs.cache-primary-key }}
       - name: Train new multi-speaker VITS model from random weights
         env:
           EPOCHS: ${{ inputs.epochs || '1' }}
