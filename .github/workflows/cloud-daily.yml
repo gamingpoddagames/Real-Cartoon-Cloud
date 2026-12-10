@@ -336,6 +336,9 @@ jobs:
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         continue-on-error: true
         run: python tools/real_cartoon_mobile_export.py publish_episode
+      - name: Inspect final encoded master before publishing
+        if: steps.choose.outputs.id != ''
+        run: python cloud-inventory/jungle/post_render_review.py publish_episode
       - name: Preserve verified master for recovery
         if: steps.choose.outputs.id != ''
         uses: actions/upload-artifact@v4
@@ -358,6 +361,8 @@ jobs:
           import json,os,pathlib
           q=json.loads(pathlib.Path('publish_episode/quality_gate.json').read_text())
           assert q['status']=='passed' and q['story_id']==os.environ['STORY_ID']
+          review=json.loads(pathlib.Path('publish_episode/post_render_review/report.json').read_text())
+          assert review['technical_status']=='passed'
           PY
           python tools/real_cartoon_auto_publish.py publish_episode "$AUDIENCE"
       - name: Promote verified YouTube episode on Cartoon World Facebook
