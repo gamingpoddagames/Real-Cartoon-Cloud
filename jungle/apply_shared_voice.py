@@ -21,13 +21,17 @@ profiles={
   'cat':('si_LK-dilu-medium.onnx',2.5,1.02,'happy'),
   'rabbit':('si_LK-dilu-medium.onnx',3.1,1.03,'happy'),
   'bear':('si_LK-ashoka-medium.onnx',-3.6,.88,'calm'),
-  'duck':('si_LK-ashoka-medium.onnx',3.5,1.03,'happy')}
+  'duck':('si_LK-ashoka-medium.onnx',3.5,1.03,'happy'),
+  'monkey':('si_LK-ashoka-medium.onnx',1.6,1.04,'neutral'),
+  'elephant':('si_LK-ashoka-medium.onnx',-2.8,.94,'calm')}
 t=t[:i]+'ROLES.update('+repr(profiles)+')\n'+t[i:]
 # Use question prosody only for actual questions, not surprise statements.
 t=t.replace("'surprised':'question'","'surprised':'excited'")
 t=t.replace("result=synthesize(text,MODELS/model,out,style,speed,pitch,role)","style='question' if text.rstrip().endswith('?') else ('neutral' if style=='question' else style)\n result=synthesize(text,MODELS/model,out,style,speed,pitch,role)")
-t=t.replace("def role_voice(text,role,out,act='talk'):","PRESETS.update({'storytelling':(.96,.20),'neutral':(.94,.16),'royal':(1.01,.24),'calm':(1.03,.21),'question':(1.01,.20)})\ndef role_voice(text,role,out,act='talk'):")
+t=t.replace("def role_voice(text,role,out,act='talk'):","PRESETS.update({'storytelling':(.96,.20),'neutral':(1.0,.23),'royal':(1.01,.24),'calm':(1.08,.28),'question':(1.04,.25)})\ndef role_voice(text,role,out,act='talk'):")
 assert "'storytelling':(.96,.20)" in t
 assert "style='question' if text.rstrip().endswith('?')" in t
+t=t.replace('speed=min(1.5,speed*factor)','speed=min(1.12,speed*factor)')
+assert 'speed=min(1.12,speed*factor)' in t
 compile(t,str(p),'exec')
 p.write_text(t)
