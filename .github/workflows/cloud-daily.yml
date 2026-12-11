@@ -21,7 +21,7 @@ jobs:
       CARTOON_EXACT_VOICES: '0'
       CARTOON_VOICE_STUDIO_V4: '1'
       CARTOON_REAL_RECORDINGS_ONLY: '0'
-      CARTOON_VOICE_STUDIO_RATE: '1.20'
+      CARTOON_VOICE_STUDIO_RATE: '1.0'
       CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/voice-models
       PYTHONUNBUFFERED: '1'
     steps:
@@ -354,6 +354,7 @@ jobs:
           assert q['status']=='passed' and q['story_id']==os.environ['STORY_ID']
           review=json.loads(pathlib.Path('publish_episode/post_render_review/report.json').read_text())
           assert review['technical_status']=='passed'
+          assert review.get('visual_status')=='approved' and review.get('audible_word_accuracy')=='approved', 'Actual visual and Sinhala speech review required; do not publish a technical-only pass'
           PY
           python tools/real_cartoon_auto_publish.py publish_episode "$AUDIENCE"
       - name: Promote verified YouTube episode on Cartoon World Facebook
