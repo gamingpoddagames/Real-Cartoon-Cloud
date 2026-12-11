@@ -184,11 +184,11 @@ def render(i,t,cues,duration=None,global_t=0):
     def move(role,xa,xb,y,end):
         x,v=travel(t,0,end,xa,xb);add(role,x,y,1 if xb>xa else -1,v)
     if i==0:
-        move('rabbit',205,430,650,2.6);add('monkey',790,624,-1)
+        move('rabbit',205,510,650,2.6);add('monkey',745,624,-1)
     else:
         q=next((q for q in cues if q['speaker']=='elephant' and q['text']=='elephant agrees'),None)
         at=q['end'] if q else 0
-        u=ease(t,at,at+2.4) if i==1 else 1.
+        u=ease(t,at-.9,at+1.1) if i==1 else 1.
         # Foreground creek: pool upstream, dry channel downstream until log clears.
         shape(c,[('M',575,420),('Q',640,490,590,550),('L',530,720),('L',810,720),('Q',735,620,760,550),('Q',790,490,690,420),('Z',)],'#a7926b','#756343',3)
         shape(c,[('M',587,420),('Q',650,490,609,552),('L',744,552),('Q',775,490,679,420),('Z',)],'#419dba','#307991',2)
@@ -201,8 +201,8 @@ def render(i,t,cues,duration=None,global_t=0):
                 line(c,[(630,yy),(697,yy+3)],'#a6e2e6',2)
             c.restore()
         # Log spans the actual channel before the grip; ends on dry right bank.
-        lx=675+u*190;ly=552-u*65
-        c.save();c.translate(lx,ly);c.rotate(-.04-u*.25)
+        lx=675+u*280;ly=552+u*120
+        c.save();c.translate(lx,ly);c.rotate(-.04+u*.12)
         line(c,[(-90,0),(90,0)],'#594029',30)
         line(c,[(-80,-6),(80,-6)],'#a47a48',8)
         ell(c,90,0,12,15,'#c39a62','#594029',2)
@@ -212,7 +212,7 @@ def render(i,t,cues,duration=None,global_t=0):
         else:
             add('rabbit',330,660,1);add('monkey',495,620,1)
         # Elephant faces the log and reaches before it moves; grip persists throughout lift.
-        TRUNK_TARGET=(lx+55,ly-6) if i==1 and at-.65<=t<=at+2.4 else None
+        TRUNK_TARGET=(lx-55,ly-6) if i==1 and at-.9<=t<=at+1.1 else None
         add('elephant',1035,630,-1)
     for _,paint in sorted(entries,key=lambda q:q[0]):paint()
     TRUNK_TARGET=None
@@ -230,7 +230,7 @@ def tests():
     for xa,xb in [(0,800),(800,0)]:
         assert travel(0,0,4,xa,xb)==(xa,0) and travel(4,0,4,xa,xb)==(xb,0)
         assert all(0<=travel(i/30,0,4,xa,xb)[0]<=800 for i in range(121))
-    print('Six animated scenes and motion tests ready',flush=True)
+    print('Three animated scenes and motion tests ready',flush=True)
 def sound_mix(duration,cues,bounds):
     import shutil
     shutil.copy2(OUT/'dialogue.wav',OUT/'dialogue_animals.wav')
