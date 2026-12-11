@@ -174,7 +174,16 @@ CAST={'rabbit':(hare,1.65),'monkey':(monkey,1.45),'elephant':(elephant,1.55)}
 def render(i,t,cues,duration=None,global_t=0):
     s=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720);c=cairo.Context(s)
     env,variant=[('jungle',2),('jungle',4),('jungle',4)][i]
-    village.render(c,env,variant,'day',t,'clear');nature.motion(c,env,t,'day','clear')
+    village.render(c,env,variant,'day',t,'clear')
+    # Replace the entire original dirt path with a single continuous creek bed.
+    # Match village_vector's exact terrain silhouette, including its distant origin.
+    c.move_to(595,390);c.curve_to(650,417,690,451,660,488)
+    c.curve_to(628,528,590,544,565,560);c.line_to(325,720);c.line_to(930,720)
+    c.curve_to(850,650,750,565,760,510);c.curve_to(765,430,720,405,675,390);c.close_path()
+    g=cairo.LinearGradient(0,390,0,720)
+    g.add_color_stop_rgb(0,.40,.45,.26);g.add_color_stop_rgb(1,.32,.42,.22)
+    c.set_source(g);c.fill()
+    nature.motion(c,env,t,'day','clear')
     global TRUNK_TARGET
     TRUNK_TARGET=None
     entries=[]
@@ -183,37 +192,66 @@ def render(i,t,cues,duration=None,global_t=0):
         entries.append((y,lambda:fn(c,x,y,t,face,z,speed,m)))
     def move(role,xa,xb,y,end):
         x,v=travel(t,0,end,xa,xb);add(role,x,y,1 if xb>xa else -1,v)
+    # One consistent creek, widening toward the camera; no second road behind it.
+    # Water remains visible upstream and a shallow trickle survives below the obstruction.
+    q=next((q for q in cues if q['speaker']=='elephant' and q['text']=='elephant agrees'),None)
+    at=q['end'] if q else 999.
+    u=ease(t,at,at+2.8) if i==1 else (1. if i==2 else 0.)
+    def channel():
+        c.move_to(615,390);c.curve_to(664,418,702,459,676,495)
+        c.curve_to(655,526,617,552,584,580);c.curve_to(531,625,485,669,427,720)
+        c.line_to(849,720);c.curve_to(796,653,739,596,725,548)
+        c.curve_to(705,488,765,438,657,390);c.close_path()
+    c.save();channel();g=cairo.LinearGradient(0,390,0,720)
+    g.add_color_stop_rgb(0,.54,.48,.32);g.add_color_stop_rgb(1,.36,.29,.18)
+    c.set_source(g);c.fill_preserve();c.set_source_rgb(.29,.33,.17);c.set_line_width(5);c.stroke()
+    channel();c.clip()
+    # Upstream water and a continuous narrow downstream trickle are present even when blocked.
+    c.move_to(625,390);c.curve_to(675,434,690,464,670,503);c.line_to(630,550)
+    c.line_to(694,550);c.curve_to(727,488,745,440,651,390);c.close_path()
+    g=cairo.LinearGradient(0,390,0,720);g.add_color_stop_rgb(0,.21,.46,.43);g.add_color_stop_rgb(1,.16,.48,.57)
+    c.set_source(g);c.fill()
+    c.move_to(653,545);c.curve_to(632,610,650,663,612,720);c.line_to(655,720)
+    c.curve_to(670,668,653,610,669,545);c.close_path();c.set_source(g);c.fill()
+    # Release travels down the creek after the log has physically cleared the banks.
+    flow=ease(t,at+1.7,at+5.5) if i==1 else (1. if i==2 else 0.)
+    if flow>0:
+        c.save();c.rectangle(0,385,1280,165+170*flow);c.clip()
+        channel();c.set_source(g);c.fill();c.restore()
+    # Ripples are clipped both to the channel and to the actually wetted region.
+    for k in range(16):
+        yy=398+(t*(24+30*flow)+k*22)%322
+        f=(yy-390)/330
+        if yy>550+170*flow and yy>550:continue
+        xx=656-35*f
+        half=(8+74*f)*(0.6+0.4*flow)
+        c.set_source_rgba(.69,.87,.81,.32);c.set_line_width(1.0+1.2*f)
+        c.move_to(xx-half,yy);c.curve_to(xx-half*.4,yy-3,xx+half*.4,yy+3,xx+half,yy);c.stroke()
+    c.restore()
+    # Remove the log toward the dry right bank, where it remains in the last shot.
+    lx=675+u*240;ly=550+u*116
+    angle=-.06+.12*u
+    c.save();c.translate(lx,ly);c.rotate(angle)
+    line(c,[(-91,0),(91,0)],'#503923',28)
+    line(c,[(-79,-6),(79,-6)],'#987043',6)
+    ell(c,91,0,11,14,'#C39A62','#594029',2);c.restore()
     if i==0:
-        move('rabbit',205,510,650,2.6);add('monkey',745,624,-1)
+        move('rabbit',205,335,650,2.6);add('monkey',460,624,-1)
+    elif i==1:
+        move('rabbit',205,335,650,2.5);move('monkey',345,460,624,3.2)
     else:
-        q=next((q for q in cues if q['speaker']=='elephant' and q['text']=='elephant agrees'),None)
-        at=q['end'] if q else 0
-        u=ease(t,at-.9,at+1.1) if i==1 else 1.
-        # Foreground creek: pool upstream, dry channel downstream until log clears.
-        shape(c,[('M',575,420),('Q',640,490,590,550),('L',530,720),('L',810,720),('Q',735,620,760,550),('Q',790,490,690,420),('Z',)],'#a7926b','#756343',3)
-        shape(c,[('M',587,420),('Q',650,490,609,552),('L',744,552),('Q',775,490,679,420),('Z',)],'#419dba','#307991',2)
-        flow=ease(u,.65,1.)
-        if flow>0:
-            c.save();c.rectangle(0,550,1280,170*flow);c.clip()
-            shape(c,[('M',609,550),('Q',600,630,550,720),('L',790,720),('Q',720,630,744,550),('Z',)],'#419dba','#307991',2)
-            for k in range(7):
-                yy=557+(t*45+k*25)%165
-                line(c,[(630,yy),(697,yy+3)],'#a6e2e6',2)
-            c.restore()
-        # Log spans the actual channel before the grip; ends on dry right bank.
-        lx=675+u*280;ly=552+u*120
-        c.save();c.translate(lx,ly);c.rotate(-.04+u*.12)
-        line(c,[(-90,0),(90,0)],'#594029',30)
-        line(c,[(-80,-6),(80,-6)],'#a47a48',8)
-        ell(c,90,0,12,15,'#c39a62','#594029',2)
-        c.restore()
-        if i==1:
-            move('rabbit',205,335,650,2.5);move('monkey',345,495,605,3.2)
-        else:
-            add('rabbit',330,660,1);add('monkey',495,620,1)
-        # Elephant faces the log and reaches before it moves; grip persists throughout lift.
-        TRUNK_TARGET=(lx-55,ly-6) if i==1 and at-.9<=t<=at+1.1 else None
-        add('elephant',1035,630,-1)
+        add('rabbit',335,650,1);add('monkey',460,624,1)
+    if i>0:
+        # Approach and release continuously rather than snapping to a target.
+        reach=ease(t,at-.7,at) if i==1 else 0.
+        release=ease(t,at+2.8,at+3.5) if i==1 else 1.
+        grip=reach*(1-release)
+        ex=1060+u*75;ey=630
+        if grip>0:
+            gx=lx+55*math.cos(angle);gy=ly+55*math.sin(angle)
+            restx=ex-139*1.55;resty=ey-35*1.55
+            TRUNK_TARGET=(restx+(gx-restx)*grip,resty+(gy-resty)*grip)
+        add('elephant',ex,ey,-1,abs(75/2.8) if i==1 and 0<u<1 else 0)
     for _,paint in sorted(entries,key=lambda q:q[0]):paint()
     TRUNK_TARGET=None
     # Keep promotional overlays out of the story action.
