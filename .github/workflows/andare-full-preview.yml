@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/andare-full-preview.yml']
+    paths: ['.github/workflows/andare-full-preview.yml', 'jungle/apply_shared_voice.py']
 permissions:
   contents: read
 concurrency:
