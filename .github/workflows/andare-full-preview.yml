@@ -171,7 +171,7 @@ jobs:
             voice-models
             ~/.cache/pip
           key: ${{ runner.os }}-voice-studio-v4-ashoka-dilu-piper170-v1
-      - name: Apply validated V4.1 voice profiles and stationary speech correction
+      - name: Apply reviewed V4 voice settings and stationary speech correction
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
           python - <<'PY'
@@ -247,8 +247,7 @@ jobs:
       - name: Replace main and ambient human renderer
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
-          python cloud-inventory/human/apply_live_human.py cartoon/forest2d
-          python cloud-inventory/human/install_shared_assets.py cartoon/forest2d
+          python cloud-inventory/engine/install_v5.py cartoon/forest2d preview
       - name: Integrate species-specific gait and water constraints
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
@@ -300,7 +299,6 @@ jobs:
           story['scenes'][2]['rows'][0]['si']='රජතුමා සිනාසී අන්දරේට දවල් කෑමට යන්න කිව්වා.'
           p.write_text(json.dumps(bank,ensure_ascii=False,indent=2))
           PY
-          python cloud-inventory/human/apply_compact_cta.py cartoon/forest2d
           cd cartoon/forest2d
           python - <<'PY'
           import json,daily_comedy as d
@@ -352,6 +350,10 @@ jobs:
           assert v['id']=='royal-wisdom' and v['scenes']==3
           print('V4 verified:',len(spoken),'Sinhala lines')
           PY
+      - name: Review encoded preview and preserve engine provenance
+        run: |
+          cp cartoon/forest2d/unified_v5_manifest.json cartoon/forest2d/daily_output/
+          python cloud-inventory/jungle/post_render_review.py cartoon/forest2d/daily_output
       - uses: actions/upload-artifact@v4
         with:
           name: Royal-Question-Short
