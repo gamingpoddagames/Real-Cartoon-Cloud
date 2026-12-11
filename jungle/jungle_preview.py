@@ -167,9 +167,9 @@ def travel(t,begin,end,xa,xb):
 TITLE='දිය පාරේ අලුත් යාළුවා'
 ID='jungle-river-friends'
 ROWS=[
- [('rabbit','rabbit asks','වඳුරෝ, අද දිය පාරේ වතුර හරි අඩුයි නේද?'),('monkey','monkey answers','ඔව් බං. උඩ පැත්තට ගිහින් බලමු.'),('rabbit','rabbit agrees','හරි, මාත් එන්නම්.')],
+ [('rabbit','rabbit asks','වඳුරෝ, අද දිය පාරේ වතුර හරි අඩුයි නේද?'),('monkey','monkey answers','ඔව්. අපි උඩ පැත්තට ගිහින් බලමු.'),('rabbit','rabbit agrees','හරි, මාත් එන්නම්.')],
  [('elephant','elephant calls','ඒයි, දෙන්නා පොඩ්ඩක් ඉන්න! මේ අත්ත හිර වෙලානේ.'),('monkey','monkey offers','අලි යාළුවේ, ඔයාට ඒක අයින් කරන්න පුළුවන්ද?'),('elephant','elephant agrees','පුළුවන්. ඔයාලා පොඩ්ඩක් අයිනට වෙන්න.')],
- [('rabbit','rabbit thanks','අන්න, දැන් වතුර එනවා! හරිම ෂෝක්!'),('elephant','elephant replies','හොඳයි. දැන් හැමෝටම වතුර බොන්න පුළුවන්.'),('monkey','monkey jokes','එහෙනම් මං නාගන්නත් යනවා!'),('rabbit','rabbit laughs','අපෝ, අපිට වතුර ටිකක් ඉතුරු කරන්න හොඳේ!')]]
+ [('rabbit','rabbit thanks','අන්න, දැන් වතුර එනවා! හරිම ෂෝක්!'),('elephant','elephant replies','හොඳයි. දැන් හැමෝටම වතුර බොන්න පුළුවන්.'),('monkey','monkey jokes','එහෙනම් මං නාගන්නත් යනවා!'),('rabbit','rabbit laughs','අපිටත් වතුර ටිකක් ඉතුරු කරන්න!')]]
 CAST={'rabbit':(hare,1.65),'monkey':(monkey,1.45),'elephant':(elephant,1.55)}
 def render(i,t,cues,duration=None,global_t=0):
     s=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720);c=cairo.Context(s)
