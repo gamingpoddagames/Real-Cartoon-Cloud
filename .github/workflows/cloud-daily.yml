@@ -296,7 +296,6 @@ jobs:
            from scene_semantics import speech_mouth
            for role,actor_pose in ps.items():
             actor_pose['mouth']=speech_mouth(role,t,cues)
-            actor_pose['head_view']=actor_pose['view']
            return ps
           def expressive_act("""
           t=t.replace(old,new,1)
@@ -320,9 +319,9 @@ jobs:
           _original_dog = dog
           _original_deer = deer
           _original_bird = bird
-          def dog(c,x,y,t,face=1,scale=1,moving=0,sniff=0):
+          def dog(c,x,y,t,face=1,scale=1,moving=0,sniff=0,mouth=None):
            validate_action('dog','walk' if moving else 'rest','ground')
-           return _original_dog(c,x,y,t,face,scale,moving,sniff)
+           return _original_dog(c,x,y,t,face,scale,moving,sniff,mouth)
           def deer(c,x,y,t,face=1,scale=1,moving=0,graze=0):
            validate_action('deer','walk' if moving else ('graze' if graze else 'rest'),'ground')
            return _original_deer(c,x,y,t,face,scale,moving,graze)
