@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ['.github/workflows/jungle-animals-sample.yml']
+    paths: ['.github/workflows/jungle-animals-sample.yml', 'jungle/jungle_preview.py', 'jungle/voice_script_check.py', 'jungle/apply_shared_voice.py', 'jungle/post_render_review.py']
 permissions:
   contents: read
 concurrency:
