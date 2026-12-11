@@ -1,4 +1,4 @@
-name: Andare Sugar Full Acting Preview
+name: Andare Heavy Rock Short Preview
 on:
   workflow_dispatch:
   push:
@@ -45,10 +45,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Select Andare sugar acting story
+      - name: Select short heavy rock story
         id: choose
         run: |
-          echo 'id=andare-sugar-acting' >> "$GITHUB_OUTPUT"
+          echo 'id=andare-rock-short-acting' >> "$GITHUB_OUTPUT"
           echo 'renderer=daily' >> "$GITHUB_OUTPUT"
           echo 'audience=kids' >> "$GITHUB_OUTPUT"
       - if: steps.choose.outputs.id != ''
@@ -279,24 +279,27 @@ jobs:
           import village_animals
           assert village_animals.VERSION.endswith('_semantic_guard_v1')
           PY
-      - name: Install dialogue-only sugar story and physical eating
+      - name: Install cinematic direction and short rock story
         run: |
           cp cloud-inventory/human/sugar_choreography.py cloud-inventory/human/sugar_scene_direction.py cartoon/forest2d/
           python cloud-inventory/human/install_sugar_acting.py cartoon/forest2d
+          python cloud-inventory/human/install_rock_short.py cartoon/forest2d
+          python cloud-inventory/human/apply_compact_cta.py cartoon/forest2d
           cd cartoon/forest2d
           python - <<'PY'
           import json,daily_comedy as d
-          story=next(x for x in json.loads(d.BANK.read_text()) if x['id']=='andare-sugar-acting')
+          story=next(x for x in json.loads(d.BANK.read_text()) if x['id']=='andare-rock-short-acting')
           d.validate(story);d.configure(story)
-          sc=next(s for s in story['scenes'] if s.get('sugar_stage')=='eat')
-          cues=[dict(speaker='andare',text='Eat the sand',start=0,end=3,si=sc['rows'][0]['si'],mouth=[.4]*90),dict(speaker='king',text='Stop eating',start=14,end=17,si=sc['rows'][-1]['si'],mouth=[.4]*90)]
-          for t in (0,4,5,6,9,13,15):
-              d.draw(sc,t,cues,story['genre'])
-          for i,travel in enumerate(s for s in story['scenes'] if s.get('travel_shot')):
-              p0=d.people(travel,.5,[]);p1=d.people(travel,3,[])
-              assert all((p0[n]['x'],p0[n]['y'])!=(p1[n]['x'],p1[n]['y']) for n in p0)
-              d.draw(travel,3,[],story['genre']).write_to_png(str(d.OUT/f'road_check_{i+1}.png'))
-          print('Validated acting poses, six walking routes and sugar choreography')
+          d.cta.selftest()
+          for i,sc in enumerate(story['scenes']):
+              cues=[dict(speaker=r['n'],text=r['en'],si=r['si'],start=j*4,end=j*4+3,mouth=[.4]*90) for j,r in enumerate(sc['rows'])]
+              if sc.get('travel_shot'):
+                  p0=d.people(sc,.5,[]);p1=d.people(sc,3,[])
+                  assert all((p0[n]['x'],p0[n]['y'])!=(p1[n]['x'],p1[n]['y']) for n in p0)
+              for t in ([1,3] if not cues else [q['start']+1 for q in cues]):
+                  d.draw(sc,t,cues,story['genre'])
+              d.draw(sc,2,cues,story['genre']).write_to_png(str(d.OUT/f'short_preflight_{i+1}.png'))
+          print('Six scenes checked before rendering')
           PY
       - name: Render and validate existing engine
         if: steps.choose.outputs.id != ''
@@ -329,13 +332,12 @@ jobs:
           cues=json.loads((p/'cues.json').read_text())
           spoken=[q for q in cues if q.get('kind')!='laugh']
           assert spoken and all(q['backend']=='voice-studio-v4-piper' and q['si'].strip() for q in spoken)
-          assert all(q['speaker']!='narrator' for q in spoken), 'Narration prohibited in this acting cartoon'
-          assert v['id']=='andare-sugar-acting' and v['scenes']==11
-          assert v['scene_direction']=='sugar_directed_v2'
+          assert sum(q['speaker']=='narrator' for q in spoken)==1, 'Only one narrative transition'
+          assert v['id']=='andare-rock-short-acting' and v['scenes']==6
           print('V4 verified:',len(spoken),'Sinhala lines')
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Andare-Sugar-Cinematic-V2
+          name: Andare-Heavy-Rock-Short
           path: cartoon/forest2d/daily_output/
           if-no-files-found: error
