@@ -13,7 +13,7 @@ def draw(seed):
     sky=np.empty((H,W,3));sky[:]=np.array([122,187,224]); sky+=Y[...,None]*np.array([65,38,12]);cloud=np.clip((noise(200)+noise(65)*.35-.07)*4,0,1)*np.clip(1-Y*2.5,0,1);sky=sky*(1-cloud[...,None])+np.array([245,249,246])*cloud[...,None]
     im=Image.fromarray(np.uint8(np.clip(sky,0,255)));d=ImageDraw.Draw(im)
     def textured(poly,color,strength=45):
-     global im,d
+     nonlocal im,d
      mask=Image.new('L',(W,H));ImageDraw.Draw(mask).polygon(poly,fill=255)
      arr=np.clip(np.array(color)[None,None,:]+n[...,None]*strength+ rng.normal(0,2,(H,W,1)),0,255).astype('uint8');im.paste(Image.fromarray(arr),mask=mask);d=ImageDraw.Draw(im)
     # Mountain layers, irregular silhouettes.
@@ -38,7 +38,7 @@ def draw(seed):
     # stones rendered individually as irregular convex shapes with coherent shading and mottling
     
     def rock(px,py,rx,ry):
-     global d
+     nonlocal d
      pts=[]
      for i in range(16):
       a=2*math.pi*i/16; q=r.uniform(.82,1.12);pts.append((px+math.cos(a)*rx*q,py+math.sin(a)*ry*q))
@@ -62,7 +62,7 @@ def draw(seed):
      d.polygon([(px-w,py),(px+w,py),(px+a,py-h)],fill=col)
     # layered trees with tapering branches, bark grain and individually rendered leaves.
     def tree(px,py,height,width,depth):
-     global d
+     nonlocal d
      top=py-height; sway=r.uniform(-.15,.12)*height
      pts=[(px-width*.68,py),(px-width*.4,py-height*.28),(px+sway*.6-width*.25,py-height*.65),(px+sway-width*.1,top),(px+sway+width*.1,top),(px+sway*.6+width*.25,py-height*.65),(px+width*.42,py-height*.28),(px+width*.7,py)]
      d.polygon(pts,fill=(77,75,47));d.line([(px-width*.28,py),(px-width*.18,py-height*.4),(px+sway,top)],fill=(112,105,66),width=max(1,int(width*.13)))
