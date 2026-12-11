@@ -302,6 +302,10 @@ jobs:
           t=t.replace(old,new,1)
           compile(t,str(p),'exec');p.write_text(t)
           PY
+      - name: Apply integrated live human contours
+        if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
+        run: |
+          python cloud-inventory/human/apply_live_human.py cartoon/forest2d
       - name: Render and validate existing engine
         if: steps.choose.outputs.id != ''
         env:
