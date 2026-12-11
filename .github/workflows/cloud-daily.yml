@@ -306,6 +306,37 @@ jobs:
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
           python cloud-inventory/human/apply_live_human.py cartoon/forest2d
+      - name: Integrate species-specific gait and water constraints
+        if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
+        run: |
+          cd cartoon/forest2d
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('village_animals.py')
+          source=p.read_text()
+          patch="""
+# Preserve authored positions; validate the locomotion medium before drawing.
+from scene_semantics import validate_action
+_original_dog = dog
+_original_deer = deer
+_original_bird = bird
+def dog(c,x,y,t,face=1,scale=1,moving=0,sniff=0):
+ validate_action('dog','walk' if moving else 'rest','ground')
+ return _original_dog(c,x,y,t,face,scale,moving,sniff)
+def deer(c,x,y,t,face=1,scale=1,moving=0,graze=0):
+ validate_action('deer','walk' if moving else ('graze' if graze else 'rest'),'ground')
+ return _original_deer(c,x,y,t,face,scale,moving,graze)
+def bird(c,x,y,t,face=1,scale=1,flying=True):
+ validate_action('bird','fly' if flying else 'perch','air' if flying else 'branch')
+ return _original_bird(c,x,y,t,face,scale,flying)
+VERSION += '_semantic_guard_v1'
+"""
+          updated=source+'\n'+patch
+          compile(updated,str(p),'exec')
+          p.write_text(updated)
+          import village_animals
+          assert village_animals.VERSION.endswith('_semantic_guard_v1')
+          PY
       - name: Render and validate existing engine
         if: steps.choose.outputs.id != ''
         env:
