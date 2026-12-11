@@ -2,6 +2,9 @@
 No claim of ASR or human listening verification."""
 import json,pathlib,unicodedata,hashlib,re
 def canonical(t):return unicodedata.normalize('NFC',t).strip()
+def check_dialogue(text):
+    # Match whole Sinhala words, including combining marks, rather than ASCII word boundaries.
+    assert not re.search(r'(?<![\u0D80-\u0DFF])(?:බං|බන්|හොඳේ|හොදේ|හොඳෙ|හොදෙ)(?![\u0D80-\u0DFF])',canonical(text)), 'Forbidden casual filler: '+text
 def check(root,story,cues):
     from voice_studio_v4 import normalize_text,ROLES
     root=pathlib.Path(root)
@@ -11,6 +14,7 @@ def check(root,story,cues):
     checks=[];previous_end=0
     for i,(row,q) in enumerate(zip(expected,spoken)):
         scene,role,key,si=row
+        check_dialogue(si)
         assert (str(q['scene']),q['speaker'],q['text'],canonical(q['si']))==row, f'Script/cue mismatch line {i}'
         assert canonical(q['spoken'])==si and not re.search('[A-Za-z]',si),f'Wrong spoken language/text line {i}'
         assert q['start']>=previous_end-.001 and q['end']>q['start']
