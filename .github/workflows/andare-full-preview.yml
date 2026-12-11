@@ -1,4 +1,4 @@
-name: Integrated Full Story Preview
+name: New Human Cast Full Story Preview
 on:
   workflow_dispatch:
   push:
@@ -45,10 +45,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Select sourced animal story for integration preview
+      - name: Select sourced human story for replacement preview
         id: choose
         run: |
-          echo 'id=bobbie-oregon' >> "$GITHUB_OUTPUT"
+          echo 'id=velcro-switzerland' >> "$GITHUB_OUTPUT"
           echo 'renderer=daily' >> "$GITHUB_OUTPUT"
           echo 'audience=kids' >> "$GITHUB_OUTPUT"
       - if: steps.choose.outputs.id != ''
@@ -244,7 +244,7 @@ jobs:
           t=t.replace(old,new,1)
           compile(t,str(p),'exec');p.write_text(t)
           PY
-      - name: Apply integrated live human contours
+      - name: Replace main and ambient human renderer
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
           python cloud-inventory/human/apply_live_human.py cartoon/forest2d
@@ -303,6 +303,7 @@ jobs:
           import json,pathlib,sys
           p=pathlib.Path(sys.argv[1])
           v=json.loads((p/'verification.json').read_text())
+          assert v['character_renderer']=='live_human_v3_pose_adapter', 'New character renderer required'
           assert v['dialogue_language']=='si-LK', 'Sinhala dialogue required'
           assert 'voice-studio-v4-piper' in v['voice_backends'], 'V4 dialogue missing'
           assert not any(x in ('edge-tts','authorized-recording') for x in v['voice_backends']), 'Unexpected voice fallback'
@@ -313,6 +314,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Bobbie-Integrated-Story
+          name: New-Human-Cast-Full-Story
           path: cartoon/forest2d/daily_output/
           if-no-files-found: error
