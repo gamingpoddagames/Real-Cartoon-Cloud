@@ -1,0 +1,28 @@
+name: Human 2D Acting Preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/human-acting-preview.yml'
+      - 'human/palace_acting_preview.py'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pillow cairosvg
+      - run: |
+          command -v ffmpeg || (sudo apt-get update && sudo apt-get install -y ffmpeg)
+          python human/palace_acting_preview.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Human-2D-Acting-Preview
+          path: out-human-preview/
+          if-no-files-found: error
