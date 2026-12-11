@@ -71,6 +71,7 @@ jobs:
         id: choose
         run: |
           cp cloud-inventory/jungle/jungle_preview.py cartoon/forest2d/jungle_preview.py
+          cp cloud-inventory/jungle/voice_script_check.py cartoon/forest2d/voice_script_check.py
           echo 'id=jungle-river-friends' >> "$GITHUB_OUTPUT"
           echo 'renderer=daily' >> "$GITHUB_OUTPUT"
       - if: steps.choose.outputs.id != ''
@@ -223,7 +224,7 @@ jobs:
           t=t[:i]+'ROLES.update('+repr(profiles)+')\n'+t[i:]
           # Use question prosody only for actual questions, not surprise statements.
           t=t.replace("'surprised':'question'","'surprised':'excited'")
-          t=t.replace("result=synthesize(text,MODELS/model,out,style,speed,pitch,role)","style='question' if text.rstrip().endswith('?') else style\n result=synthesize(text,MODELS/model,out,style,speed,pitch,role)")
+          t=t.replace("result=synthesize(text,MODELS/model,out,style,speed,pitch,role)","style='question' if text.rstrip().endswith('?') else ('neutral' if style=='question' else style)\n result=synthesize(text,MODELS/model,out,style,speed,pitch,role)")
           t=t.replace("length,pause=PRESETS[emotion];","length,pause=PRESETS[emotion];")
           t=t.replace("def role_voice(text,role,out,act='talk'):","PRESETS.update({'storytelling':(.96,.20),'neutral':(.94,.16),'royal':(1.01,.24),'calm':(1.03,.21),'question':(1.01,.20)})\ndef role_voice(text,role,out,act='talk'):")
           compile(t,str(p),'exec')
@@ -285,6 +286,8 @@ jobs:
             cartoon/forest2d/jungle_output/jungle-river-friends.mp4
             cartoon/forest2d/jungle_output/verification.json
             cartoon/forest2d/jungle_output/cues.json
+            cartoon/forest2d/jungle_output/voice_script_review.json
+            cartoon/forest2d/jungle_output/si_line_*.wav
             cartoon/forest2d/jungle_output/scene_*.png
             cartoon/forest2d/jungle_output/post_render_review/
           if-no-files-found: error
