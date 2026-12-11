@@ -248,6 +248,7 @@ jobs:
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
           python cloud-inventory/human/apply_live_human.py cartoon/forest2d
+          python cloud-inventory/human/install_shared_assets.py cartoon/forest2d
       - name: Integrate species-specific gait and water constraints
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
