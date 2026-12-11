@@ -2,6 +2,8 @@
 No frame sprites; all body parts are drawn on the live scene joints.
 """
 import math,cairo
+from motion import ik
+from copy import deepcopy
 from andare_adult import path,sh,el,ln,limb,hand,mix,rgb
 from cast_vector_v3 import CAST
 VERSION='live_human_v3_pose_adapter'
@@ -76,11 +78,43 @@ def draw(c,p,role,design=None):
  else:
   if role=='andare':S,D,H,T,L,A,age,gender,build=('#D29A70','#946044','#392A22','#D6C099','#A88A64','#8B4939','adult','male',1)
   else:S,D,H,T,L,A,age,gender,build=CAST[role]
-  female=gender=='female';royal=role=='king' and p.get('royal',False)
+  female=gender=='female';royal=role=='king'
   if role=='king' and not royal:T,L,A='#EAD4AA','#E8D9BF','#823D39'
-  if role not in ('king','andare'):T,A,L=p.get('appearance',{}).get('cloth',(T,A,L))
+  # Principal character identity and costume remain fixed across every shot.
+  if role=='villager':T,A,L=p.get('appearance',{}).get('cloth',(T,A,L))
  x,y=p['x'],p['y'];v=p['view'];side=v in ('left','right');back=v=='back';sign=-1 if v=='left' else 1
  far=0 if sign>0 else 1;near=1-far
+ # Guard the final render pose, after dialogue/gesture overrides. Work on a
+ # local copy so the renderer cannot corrupt planted feet or scene state.
+ p=deepcopy(p)
+ sx,sy=p['shoulder'];hx,hy=p['head']
+ for i,a in enumerate(p['arms']):
+  # A shoulder socket must belong to the torso, even when a turn changed view.
+  rx,ry=a['root'];dx=rx-sx;dy=ry-sy
+  limit=19*build if side else 25*build
+  if abs(dx)>limit or abs(dy)>8:
+   rx=sx+max(-limit,min(limit,dx));ry=sy+max(-5,min(5,dy))
+  ex,ey=a['end']
+  # No ordinary gesture may cross the face or enter the crown/head region.
+  # Keep explicit object-to-mouth actions possible, but below the eye line.
+  head_bottom=hy+(30 if age=='child' else 23)
+  action=p.get('hand_poses',{}).get(i,'relaxed')
+  if action not in ('eat','grip','hold'):
+   ey=max(ey,sy+10,head_bottom+14)
+  else:
+   ey=max(ey,hy+12)
+  # Separate the two visible profile arms rather than overlaying both sockets.
+  if side:
+   rx=sx+(-sign*9 if i==far else sign*10)*build
+   ry=sy+(2 if i==far else 4)
+  # Re-solve fixed-length two-bone IK from the corrected socket.
+  k,e,_=ik((rx,ry),(ex,ey),38,38,(-sign if side else (-1 if i==0 else 1),.55))
+  # The elbow must also stay below the neck for normal dialogue gestures.
+  if k[1]<sy-3 and action not in ('eat','grip','hold'):
+   k,e,_=ik((rx,ry),(ex,max(ey,sy+35)),38,38,(sign if side else (-1 if i==0 else 1),1))
+  a.update(root=(rx,ry),joint=k,end=e)
+ # Persist identity in the rendered costume: the king is never a generic villager.
+
  c.save();c.set_line_join(cairo.LINE_JOIN_ROUND);c.set_line_cap(cairo.LINE_CAP_ROUND)
  c.save();c.translate(x,y+1);c.scale(28,5);c.arc(0,0,1,0,math.tau);c.set_source_rgba(.16,.12,.08,.18);c.fill();c.restore()
  for i in (far,near):
@@ -95,7 +129,7 @@ def draw(c,p,role,design=None):
    limb(c,r,k,e,(10*build,7.6*build,5.5*build),col)
    limb(c,r,mix(r,k,.30),mix(r,k,.58),(11*build,11*build,10*build),T)
   hand(c,e,k,1 if i==0 else -1,p.get('hand_poses',{}).get(i,'relaxed'),col,profile=side,scale=.78 if age=='child' else .93 if female else 1)
- arm(far)
+ if side:arm(far)
  a=p['shoulder'];b=p['neck'];h=p['hip'];sh(c,[('M',a[0]-8,a[1]+5),('L',b[0]-7,b[1]-10),('L',b[0]+7,b[1]-10),('L',a[0]+8,a[1]+5),('Z',)],S,INK)
  c.save();c.translate(*a);c.rotate(p.get('lean',0));c.scale(sign if side else 1,1)
  w=(22 if side else 30)*build;waist=(h[1]-a[1]);hem=waist+(51 if female else 40 if age!='child' else 27)
@@ -112,5 +146,6 @@ def draw(c,p,role,design=None):
    sh(c,[('M',-11,-8),('L',0,10),('L',11,-8)],None,A,1.8);ln(c,[(0,11),(0,waist-3)],tone(T,.68),.8)
  sh(c,[('M',-w*.78,waist-3),('Q',0,waist+2,w*.78,waist-3)],None,A,3)
  c.restore();arm(near)
- if not side and not back:arm(far,True)
+ # Front and back need both complete limbs in front of their shoulder seams.
+ if not side:arm(far)
  face(c,p,role,S,H,age,female,royal);c.restore()
