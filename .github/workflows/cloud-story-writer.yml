@@ -1,4 +1,4 @@
-name: Real Cartoon Local AI Story Writer
+name: Real Cartoon Source Story Inventory
 on:
   schedule:
     - cron: '30 19,23,4,8 * * *'
@@ -28,7 +28,7 @@ jobs:
         with:
           repository: gamingpoddagames/Sinhala-Cartoon-Auto
           token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
-          ref: real-cartoon-andare-mango-english
+          ref: 43f1c2a12e8f04d0e6141b082fbffc8fff1538a9
           path: cartoon
           persist-credentials: false
       - name: Checkout authorized cloud script inventory
@@ -85,79 +85,13 @@ jobs:
           print('Prepared unpublished scripts:',len(ready))
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('needed='+str(len(ready)<4).lower()+'\n')
           PY
-      - uses: actions/cache/restore@v4
-        id: model-cache
-        if: steps.inventory.outputs.needed == 'true'
-        with:
-          path: ~/.cache/llama.cpp
-          key: real-cartoon-qwen3-4b-q4km-v1
-      - name: Prepare cached Qwen model and runtime
-        if: steps.inventory.outputs.needed == 'true'
-        working-directory: cartoon
+      - name: Validate existing published story sources
         run: |
-          set -euo pipefail
-          command -v cmake
-          command -v ninja
-          git clone --depth 1 https://github.com/ggml-org/llama.cpp.git /tmp/real-cartoon-llama
-          cmake -S /tmp/real-cartoon-llama -B /tmp/real-cartoon-llama/build -G Ninja -DCMAKE_BUILD_TYPE=Release -DGGML_NATIVE=ON -DLLAMA_OPENSSL=OFF -DLLAMA_CURL=OFF -DLLAMA_BUILD_TESTS=OFF
-          cmake --build /tmp/real-cartoon-llama/build --target llama-server -j 4
-          SERVER=/tmp/real-cartoon-llama/build/bin/llama-server
-          mkdir -p "$HOME/.cache/llama.cpp"
-          MODEL="$HOME/.cache/llama.cpp/Qwen3-4B-Q4_K_M.gguf"
-          if [ ! -s "$MODEL" ]; then
-            curl -fL --retry 3 --connect-timeout 15 --max-time 1800 https://huggingface.co/Qwen/Qwen3-4B-GGUF/resolve/main/Qwen3-4B-Q4_K_M.gguf -o "$MODEL.tmp"
-            mv "$MODEL.tmp" "$MODEL"
-          fi
-          echo "LLAMA_SERVER=$SERVER" >> "$GITHUB_ENV"
-          echo "QWEN_MODEL=$MODEL" >> "$GITHUB_ENV"
-      - uses: actions/cache/save@v4
-        if: steps.inventory.outputs.needed == 'true' && steps.model-cache.outputs.cache-hit != 'true'
-        with:
-          path: ~/.cache/llama.cpp
-          key: real-cartoon-qwen3-4b-q4km-v1
-      - name: Run local Qwen model and author next story
-        if: steps.inventory.outputs.needed == 'true'
-        timeout-minutes: 120
-        working-directory: cartoon
-        run: |
-          set -euo pipefail
-          "$LLAMA_SERVER" -m "$QWEN_MODEL" --host 127.0.0.1 --port 8080 -c 8192 -np 1 -t 4 -ngl 0 > /tmp/real-cartoon-llama.log 2>&1 &
-          PID=$!
-          trap 'kill "$PID" 2>/dev/null || true' EXIT
-          trap 'tail -60 /tmp/real-cartoon-llama.log' ERR
-          for i in $(seq 1 180); do
-            if curl -fsS http://127.0.0.1:8080/health >/dev/null; then break; fi
-            if ! kill -0 "$PID" 2>/dev/null; then tail -60 /tmp/real-cartoon-llama.log; exit 1; fi
-            sleep 10
-          done
-          curl -fsS http://127.0.0.1:8080/health
-          echo 'Local model ready; starting validated story generation'
-          python -m py_compile ../controller/tools/real_cartoon_story_writer.py
-          python -u ../controller/tools/real_cartoon_story_writer.py
-      - name: Persist generated story without triggering duplicate renders
-        if: steps.inventory.outputs.needed == 'true'
-        run: |
-          set -euo pipefail
           python - <<'PY'
           import json,pathlib
-          old=set(json.loads(pathlib.Path('original-script-ids.json').read_text()))
-          bank=json.loads(pathlib.Path('cartoon/forest2d/daily_stories.json').read_text())
-          fresh=[s for s in bank if s['id'] not in old]
-          assert len(fresh)==1, 'Expected one new validated story'
-          s=fresh[0]
-          assert s['id'].startswith('local-') and s['generation']['script_method']=='native-sinhala-v3'
-          assert all(sc.get('speaker_acting_v2') for sc in s['scenes'])
-          p=pathlib.Path('cloud-inventory/story-inventory')/(s['id']+'.json')
-          p.parent.mkdir(exist_ok=True)
-          assert not p.exists()
-          p.write_text(json.dumps(s,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
-          print('Validated new inventory file:',p.name)
+          p=pathlib.Path('cloud-inventory/jungle/source-catalog.json')
+          d=json.loads(p.read_text())
+          assert d['stories'] and all(x['source_url'].startswith('https://') for x in d['stories'])
+          print('Source catalog:',len(d['stories']),'existing published stories')
+          print('Awaiting reviewed Sinhala scripts and compatible scene plans; no invented replacement scripts.')
           PY
-          cd cloud-inventory
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add story-inventory/
-          git diff --cached --quiet && exit 1
-          git commit -m 'Store new validated Sinhala cartoon script in cloud inventory'
-          git pull --rebase origin main
-          git push origin HEAD:main
