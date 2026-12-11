@@ -244,7 +244,7 @@ def main():
         import sinhala_dub
         a.SI_ACTIONS={key: ('talk' if not si.rstrip().endswith('?') else 'question') for rows in ROWS for role,key,si in rows}
         from voice_studio_v4 import ROLES
-        ROLES.update(monkey=('si_LK-ashoka-medium.onnx',2,1.22,'comedy'),elephant=('si_LK-ashoka-medium.onnx',-3.6,1.13,'calm'))
+        assert 'monkey' in ROLES and 'elephant' in ROLES, 'Use shared voice profiles'
         duration,cues,bounds=asyncio.run(sinhala_dub.audio(a))
         assert all(q['backend']=='voice-studio-v4-piper' for q in cues)
         from voice_script_check import check
