@@ -269,6 +269,18 @@ jobs:
           compile(t,str(p),'exec')
           p.write_text(t)
           PY
+      - name: Enable procedural living landscapes for compatible daytime scenes
+        if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
+        run: |
+          python -m pip install --retries 3 --timeout 30 opencv-python-headless
+          cp cloud-inventory/landscape/*.py cartoon/forest2d/
+          python - <<'PY'
+          import pathlib
+          p=pathlib.Path('cartoon/forest2d/village_vector.py')
+          t=p.read_text()
+          t += '\n_original_render=render\ndef render(c,kind,variant,period,t,weather):\n    if kind in ("field","terraced_paddy") and period=="day" and weather=="clear":\n        from living_environment import paint\n        paint(c,kind,variant,t)\n    else:\n        _original_render(c,kind,variant,period,t,weather)\n'
+          compile(t,str(p),'exec');p.write_text(t)
+          PY
       - name: Render and validate existing engine
         if: steps.choose.outputs.id != ''
         env:
