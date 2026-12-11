@@ -18,7 +18,7 @@ def face(c,p,role,S,H,age,female,royal):
  v=p.get('head_view',p['view']);side=v in ('left','right');back=v=='back'
  c.save();c.translate(*p['head']);c.rotate(max(-.24,min(.24,p.get('tilt',0)+p.get('head_angle',0))))
  # V2 adult angular jaw, narrow eyes, shaded skin; smaller head than legacy cast.
- f=.69 if age!='child' else .87
+ f=.54 if age!='child' else .78
  c.scale((-1 if v=='left' else 1)*f,f)
  D=tone(S,.72); app=p.get('appearance',{})
  if female:
