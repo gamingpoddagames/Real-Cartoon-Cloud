@@ -281,6 +281,27 @@ jobs:
           t += '\n_original_render=render\ndef render(c,kind,variant,period,t,weather):\n    if kind in ("field","terraced_paddy") and period=="day" and weather=="clear":\n        from living_environment import paint\n        paint(c,kind,variant,t)\n    else:\n        _original_render(c,kind,variant,period,t,weather)\n'
           compile(t,str(p),'exec');p.write_text(t)
           PY
+      - name: Apply shared scene behavior and speaker isolation
+        if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
+        run: |
+          cp cloud-inventory/human/scene_semantics.py cartoon/forest2d/
+          python cartoon/forest2d/scene_semantics.py
+          python - <<'PY'
+          import pathlib
+          p=pathlib.Path('cartoon/forest2d/daily_comedy.py')
+          t=p.read_text()
+          old=' return ps\ndef expressive_act('
+          assert old in t
+          new=""" # Last pass: preserve every authored pose and synchronize speech to its owner.
+           from scene_semantics import speech_mouth
+           for role,actor_pose in ps.items():
+            actor_pose['mouth']=speech_mouth(role,t,cues)
+            actor_pose['head_view']=actor_pose['view']
+           return ps
+          def expressive_act("""
+          t=t.replace(old,new,1)
+          compile(t,str(p),'exec');p.write_text(t)
+          PY
       - name: Render and validate existing engine
         if: steps.choose.outputs.id != ''
         env:
