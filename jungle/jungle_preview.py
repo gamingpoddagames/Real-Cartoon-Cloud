@@ -242,11 +242,13 @@ def main():
     a.PROFILES.update(king=('en-US-BrianNeural','-7%','-12Hz'),villager=('en-US-AndrewNeural','-2%','-5Hz'),farmer=('en-GB-ThomasNeural','-10%','-14Hz'))
     if studio:
         import sinhala_dub
-        a.SI_ACTIONS={}
+        a.SI_ACTIONS={key: ('talk' if not si.rstrip().endswith('?') else 'question') for rows in ROWS for role,key,si in rows}
         from voice_studio_v4 import ROLES
         ROLES.update(monkey=('si_LK-ashoka-medium.onnx',2,1.22,'comedy'),elephant=('si_LK-ashoka-medium.onnx',-3.6,1.13,'calm'))
         duration,cues,bounds=asyncio.run(sinhala_dub.audio(a))
         assert all(q['backend']=='voice-studio-v4-piper' for q in cues)
+        from voice_script_check import check
+        check(OUT,a.STORY,cues)
     else:
         duration,cues,bounds=asyncio.run(a.audio())
         assert all(q['backend']=='edge-tts' and q['voice']==a.PROFILES[q['speaker']][0] for q in cues)
