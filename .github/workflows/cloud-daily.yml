@@ -228,7 +228,7 @@ jobs:
             voice-models
             ~/.cache/pip
           key: ${{ runner.os }}-voice-studio-v4-ashoka-dilu-piper170-v1
-      - name: Apply validated V4.1 voice profiles and stationary speech correction
+      - name: Apply reviewed V4 voice settings and stationary speech correction
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
           python - <<'PY'
@@ -304,9 +304,7 @@ jobs:
       - name: Apply integrated live human contours
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
-          python cloud-inventory/human/apply_live_human.py cartoon/forest2d
-          python cloud-inventory/human/install_shared_assets.py cartoon/forest2d
-          python cloud-inventory/human/apply_compact_cta.py cartoon/forest2d
+          python cloud-inventory/engine/install_v5.py cartoon/forest2d production
       - name: Integrate species-specific gait and water constraints
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
@@ -409,7 +407,9 @@ jobs:
         run: python tools/real_cartoon_mobile_export.py publish_episode
       - name: Inspect final encoded master before publishing
         if: steps.choose.outputs.id != ''
-        run: python cloud-inventory/jungle/post_render_review.py publish_episode
+        run: |
+          if [ -f cartoon/forest2d/unified_v5_manifest.json ]; then cp cartoon/forest2d/unified_v5_manifest.json publish_episode/; fi
+          python cloud-inventory/jungle/post_render_review.py publish_episode
       - name: Preserve verified master for recovery
         if: steps.choose.outputs.id != ''
         uses: actions/upload-artifact@v4
