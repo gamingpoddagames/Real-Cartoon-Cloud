@@ -1,4 +1,4 @@
-name: Andare Full Story Preview
+name: Integrated Full Story Preview
 on:
   workflow_dispatch:
   push:
@@ -45,10 +45,10 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
-      - name: Select existing Andare story for preview
+      - name: Select sourced animal story for integration preview
         id: choose
         run: |
-          echo 'id=andare-heavy-rock' >> "$GITHUB_OUTPUT"
+          echo 'id=bobbie-oregon' >> "$GITHUB_OUTPUT"
           echo 'renderer=daily' >> "$GITHUB_OUTPUT"
           echo 'audience=kids' >> "$GITHUB_OUTPUT"
       - if: steps.choose.outputs.id != ''
@@ -224,10 +224,61 @@ jobs:
           t += '\n_original_render=render\ndef render(c,kind,variant,period,t,weather):\n    if kind in ("field","terraced_paddy") and period=="day" and weather=="clear":\n        from living_environment import paint\n        paint(c,kind,variant,t)\n    else:\n        _original_render(c,kind,variant,period,t,weather)\n'
           compile(t,str(p),'exec');p.write_text(t)
           PY
+      - name: Apply shared scene behavior and speaker isolation
+        if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
+        run: |
+          cp cloud-inventory/human/scene_semantics.py cartoon/forest2d/
+          python cartoon/forest2d/scene_semantics.py
+          python - <<'PY'
+          import pathlib
+          p=pathlib.Path('cartoon/forest2d/daily_comedy.py')
+          t=p.read_text()
+          old=' return ps\ndef expressive_act('
+          assert old in t
+          new=""" # Last pass: preserve every authored pose and synchronize speech to its owner.
+           from scene_semantics import speech_mouth
+           for role,actor_pose in ps.items():
+            actor_pose['mouth']=speech_mouth(role,t,cues)
+           return ps
+          def expressive_act("""
+          t=t.replace(old,new,1)
+          compile(t,str(p),'exec');p.write_text(t)
+          PY
       - name: Apply integrated live human contours
         if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
         run: |
           python cloud-inventory/human/apply_live_human.py cartoon/forest2d
+      - name: Integrate species-specific gait and water constraints
+        if: steps.choose.outputs.id != '' && steps.choose.outputs.renderer == 'daily'
+        run: |
+          cd cartoon/forest2d
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('village_animals.py')
+          source=p.read_text()
+          patch="""
+          # Preserve authored positions; validate the locomotion medium before drawing.
+          from scene_semantics import validate_action
+          _original_dog = dog
+          _original_deer = deer
+          _original_bird = bird
+          def dog(c,x,y,t,face=1,scale=1,moving=0,sniff=0,mouth=None):
+           validate_action('dog','walk' if moving else 'rest','ground')
+           return _original_dog(c,x,y,t,face,scale,moving,sniff,mouth)
+          def deer(c,x,y,t,face=1,scale=1,moving=0,graze=0):
+           validate_action('deer','walk' if moving else ('graze' if graze else 'rest'),'ground')
+           return _original_deer(c,x,y,t,face,scale,moving,graze)
+          def bird(c,x,y,t,face=1,scale=1,flying=True):
+           validate_action('bird','fly' if flying else 'perch','air' if flying else 'branch')
+           return _original_bird(c,x,y,t,face,scale,flying)
+          VERSION += '_semantic_guard_v1'
+          """
+          updated=source+'\n'+patch
+          compile(updated,str(p),'exec')
+          p.write_text(updated)
+          import village_animals
+          assert village_animals.VERSION.endswith('_semantic_guard_v1')
+          PY
       - name: Render and validate existing engine
         if: steps.choose.outputs.id != ''
         env:
@@ -262,6 +313,6 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Andare-Full-Story
+          name: Bobbie-Integrated-Story
           path: cartoon/forest2d/daily_output/
           if-no-files-found: error
