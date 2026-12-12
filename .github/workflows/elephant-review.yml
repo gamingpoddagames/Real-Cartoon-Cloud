@@ -1,0 +1,130 @@
+name: Elephant Only Design Review
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/elephant-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: elephant-review
+  cancel-in-progress: false
+jobs:
+  produce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CARTOON_PREVIEW: '1'
+      CARTOON_LANGUAGE: si-LK
+      CARTOON_REAL_RECORDINGS_ONLY: '0'
+      CARTOON_VOICE_STUDIO_V4: '1'
+      CARTOON_VOICE_STUDIO_RATE: '1.08'
+      CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/voice-models
+      CARTOON_TIGHT_SCENES: '1'
+      CARTOON_EXACT_VOICES: '0'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Check setup
+        env:
+          SOURCE_TOKEN: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+        run: |
+          test -n "$SOURCE_TOKEN" || { echo 'Missing CARTOON_SOURCE_TOKEN'; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: c16e57f16e2e69ca075199f81ce20ca507348b05
+          path: cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Choose preview episode without publishing
+        id: choose
+        run: |
+          echo 'id=jungle-water-friends' >> "$GITHUB_OUTPUT"
+          echo 'audience=kids' >> "$GITHUB_OUTPUT"
+          echo 'renderer=daily' >> "$GITHUB_OUTPUT"
+      - if: steps.choose.outputs.id != ''
+        name: Install Python drawing tools without Ubuntu apt
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          python -m pip install --retries 3 --timeout 20 cairocffi cairosvg pillow numpy edge-tts imageio-ffmpeg
+          # Use the hosted runner's existing Cairo shared library. Build pycairo
+          # only when the development headers already exist; no apt upgrades.
+          if command -v pkg-config >/dev/null && pkg-config --exists cairo; then
+            python -m pip install --retries 2 --timeout 20 pycairo || true
+          fi
+          if ! python -c 'import cairo' 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/cairo-compat"
+            printf 'from cairocffi import *\n' > "$RUNNER_TEMP/cairo-compat/cairo.py"
+            export PYTHONPATH="$RUNNER_TEMP/cairo-compat:${PYTHONPATH:-}"
+            echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          fi
+          python -c 'import cairo,cairosvg; s=cairo.ImageSurface(cairo.FORMAT_RGB24,16,16); print("Cairo drawing ready",len(s.get_data()))'
+          if ! command -v ffmpeg >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/city-bin"
+            ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/city-bin/ffmpeg"
+            echo "$RUNNER_TEMP/city-bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/city-bin:$PATH"
+          fi
+          ffmpeg -version | sed -n '1p'
+      - if: steps.choose.outputs.id != ''
+        name: Install verified Sinhala Unicode font without apt
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/cartoon-fonts"
+          mkdir -p "$ROOT"
+          FONT="$ROOT/NotoSansSinhala-Regular.ttf"
+          EXPECTED=31f83eec724a27779d1434afc84beabee239c0ff77dc8d04bee9f49c60b23fdd
+          SYSTEM=/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf
+          if [ -f "$SYSTEM" ] && echo "$EXPECTED  $SYSTEM" | sha256sum -c --status; then
+            cp "$SYSTEM" "$FONT"
+          else
+            # Exact Debian 2020 Noto static font, locally checked with RAQM.
+            PKG="$ROOT/fonts-noto-core.deb"
+            curl -fL --retry 2 --connect-timeout 10 --max-time 60 'https://deb.debian.org/debian/pool/main/f/fonts-noto/fonts-noto-core_20201225-2_all.deb' -o "$PKG"
+            dpkg-deb -x "$PKG" "$ROOT/extract"
+            cp "$ROOT/extract/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf" "$FONT"
+          fi
+          echo "$EXPECTED  $FONT" | sha256sum -c
+          export CARTOON_SINHALA_FONT="$FONT"
+          echo "CARTOON_SINHALA_FONT=$FONT" >> "$GITHUB_ENV"
+          python -c 'import os; from PIL import ImageFont,features; assert features.check_feature("raqm"); f=ImageFont.truetype(os.environ["CARTOON_SINHALA_FONT"],27,layout_engine=ImageFont.Layout.RAQM); print("Verified Sinhala",f.getname(),"RAQM",features.version_feature("raqm"),"HarfBuzz",features.version_feature("harfbuzz"))'
+      - uses: actions/checkout@v4
+        with:
+          path: studio
+          persist-credentials: false
+      - name: Render elephant-only design and walk review
+        working-directory: cartoon/forest2d
+        run: |
+          cp ../../studio/jungle_engine/animals.py jungle_animals.py
+          mkdir -p elephant_review
+          cat > elephant_review.py <<'PY'
+          import cairo, math, subprocess
+          from jungle_animals import elephant_reference,jungle_world
+          from pathlib import Path
+          out=Path('elephant_review')
+          proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pixel_format','bgr0','-video_size','1280x720','-framerate','30','-i','-','-an','-c:v','libx264','-pix_fmt','yuv420p','-preset','veryfast','-movflags','+faststart',str(out/'Elephant-Review.mp4')],stdin=subprocess.PIPE)
+          for j in range(240):
+           t=j/30
+           s,c=jungle_world(0,t)
+           x=320+min(1,t/5)*350
+           elephant_reference(c,x,655,t,1,2.6,70 if t<5 else 0,0)
+           s.flush()
+           if j in (0,90,180):s.write_to_png(str(out/f'elephant_{j}.png'))
+           frame=bytes(s.get_data());assert len(frame)==1280*720*4
+           assert proc.stdin.write(frame)==len(frame)
+          proc.stdin.close();assert proc.wait()==0
+          subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(out/'Elephant-Review.mp4'),'-f','null','-'],check=True)
+          PY
+          python -m py_compile jungle_animals.py elephant_review.py
+          python elephant_review.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Elephant-Only-Review
+          path: cartoon/forest2d/elephant_review/
+          if-no-files-found: error
