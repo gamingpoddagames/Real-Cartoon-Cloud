@@ -1,8 +1,8 @@
-name: All Jungle Animals Walk Talk Review
+name: Original Reference Drawn Animals Review
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/animal-batch.yml', 'jungle_engine/animal_rigs.py', 'jungle_engine/animal_batch.py']
+    paths: ['.github/workflows/animal-batch.yml', 'jungle_engine/animal_rigs.py', 'jungle_engine/animal_batch.py', 'jungle_engine/reference_drawn_rigs.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -156,13 +156,14 @@ jobs:
         run: |
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/animal_rigs.py .
+          cp ../../studio/jungle_engine/reference_drawn_rigs.py .
           cp ../../studio/jungle_engine/animal_batch.py .
-          python -m py_compile jungle_animals.py animal_rigs.py animal_batch.py
+          python -m py_compile jungle_animals.py reference_drawn_rigs.py animal_rigs.py animal_batch.py
           python animal_batch.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: All-Animal-Walk-Talk-Previews
+          name: Original-Reference-Drawn-Walk-Talk
           path: |
             cartoon/forest2d/animal_batch/*.mp4
             cartoon/forest2d/animal_batch/*.png
