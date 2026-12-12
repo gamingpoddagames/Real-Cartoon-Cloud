@@ -2,18 +2,23 @@ name: All Twelve Animal Rig Validation
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/animal-batch.yml', 'jungle_engine/animal_rigs.py', 'jungle_engine/animal_batch.py', 'jungle_engine/reference_drawn_rigs.py', 'jungle_engine/rabbit_rig.py', 'jungle_engine/wildlife_rigs.py']
+    paths: ['.github/workflows/animal-batch.yml']
   workflow_dispatch:
 permissions:
   contents: read
   actions: read
 concurrency:
   group: animal-batch
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   produce:
     runs-on: ubuntu-24.04
-    timeout-minutes: 180
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        animal: [lion, hare, monkey, deer, boar, snake, parrot, tiger, bear, crocodile, peacock, elephant]
     env:
       CARTOON_PREVIEW: '1'
       CARTOON_LANGUAGE: si-LK
@@ -24,6 +29,7 @@ jobs:
       CARTOON_TIGHT_SCENES: '1'
       CARTOON_EXACT_VOICES: '0'
       PYTHONUNBUFFERED: '1'
+      ANIMAL_REVIEW_SET: ${{ matrix.animal }}
     steps:
       - name: Check setup
         env:
@@ -149,6 +155,7 @@ jobs:
           key: ${{ runner.os }}-voice-studio-v4-ashoka-dilu-piper170-v1
       - uses: actions/checkout@v4
         with:
+          ref: ${{ github.sha }}
           path: studio
           persist-credentials: false
       - name: Render all animal tests
@@ -163,11 +170,11 @@ jobs:
           cp ../../studio/jungle_engine/rig_preflight.py .
           python -m py_compile jungle_animals.py reference_drawn_rigs.py rabbit_rig.py wildlife_rigs.py animal_rigs.py animal_batch.py
           python rig_preflight.py
-          ANIMAL_REVIEW_SET=lion,hare,monkey,deer,boar,snake,parrot,tiger,bear,crocodile,peacock,elephant python animal_batch.py
+          python animal_batch.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: All-Twelve-Animal-Validation
+          name: Animal-Validation-${{ matrix.animal }}
           path: |
             cartoon/forest2d/animal_batch/*.mp4
             cartoon/forest2d/animal_batch/*.png
