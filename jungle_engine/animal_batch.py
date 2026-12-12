@@ -28,18 +28,20 @@ for i,(species,(_,lo,hi)) in enumerate(zip(animals,bounds)):
   x=640;y=620;z=2.5;v=0;m=0;q=None;action='auto'
   if species in ('crocodile','tiger','lion'):z=2.0
   if species=='elephant':z=1.65
-  if species=='deer':z=2.0
+  if species=='deer':z=1.9
+  if species=='hare':z=1.8
   if shot<4:
    if shot<2:
     xa,xb=(450,830) if shot==0 else (830,450)
     if species=='hare':x,v,q=hop_travel(u,0,3,xa,xb)
     else:x,v=h.travel(u,0,3,xa,xb)
    else:
-    if species=='hare':y,v,q=hop_travel(u,0,2,470 if shot==2 else 650,650 if shot==2 else 470)
-    else:y,v=h.travel(u,0,2,470 if shot==2 else 650,650 if shot==2 else 470)
+    if species=='hare':y,v,q=hop_travel(u,0,3,470 if shot==2 else 650,650 if shot==2 else 470)
+    else:y,v=h.travel(u,0,3,470 if shot==2 else 650,650 if shot==2 else 470)
     z=1.6+(y-470)/180
     if species in ('crocodile','tiger','lion','deer'):z*=.8
     if species=='elephant':z*=.65
+    if species=='hare':z*=.70
   else:
    if species=='hare' and t<lead:
     action='sniff' if t<14 else ('groom' if t<16 else 'stand')
@@ -49,6 +51,7 @@ for i,(species,(_,lo,hi)) in enumerate(zip(animals,bounds)):
    # Landing and perching after four directional flight shots.
    flight=1 if t<12 else max(0,1-(t-12)/1.5)
    y-=42*z+flight*(170+10*math.sin(t*4))
+   if 12<=t<13.5:v=45*flight
   s,c=jungle_world(0,t)
   if species=='hare':dedicated_rabbit(c,x,y,t,z,v,m,view,q=q,action=action)
   else:draw_animal(c,species,x,y,t,z,v,m,view)
