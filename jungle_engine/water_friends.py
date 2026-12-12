@@ -22,6 +22,8 @@ duration,cues,bounds=asyncio.run(sinhala_dub.audio(a))
 assert len(cues)==9 and all(q['backend']=='voice-studio-v4-piper' for q in cues)
 assert [(q['speaker'],q['si']) for q in cues]==[(n,si) for rows in h.ROWS for n,_,si in rows]
 from jungle_animals import *
+from animal_rigs import draw_animal
+from rabbit_rig import rabbit as dedicated_rabbit
 def render(i,t,span,local):
  s,c=jungle_world(min(i,1),t)
  entries=[]
@@ -37,11 +39,9 @@ def render(i,t,span,local):
   assert role!='narrator', 'Narrator must never be assigned to an on-screen animal'
   m=0 if role=='none' else h.say(local,role,t)
   def paint():
-   if species=='hare':polished_actor(c,h.hare,'son',x,yy,clock,face,z,v,m)
-   elif species=='elephant':polished_actor(c,h.elephant,'farmer',x,yy,t,face,z,v,m)
-   elif species=='monkey':polished_actor(c,h.monkey,'andare',x,yy,t,face,z,v,m)
-   elif species=='deer':h.deer(c,x,yy,t,face,z,v,m)
-   else:{'lion':h.lion,'bird':draw_bird,'boar':draw_boar,'snake':draw_snake}[species](c,x,yy,t,face,z,v,m)
+   view='right' if face==1 else 'left'
+   if species=='hare':dedicated_rabbit(c,x,yy,t,z,v,m,view,q=q)
+   else:draw_animal(c,'parrot' if species=='bird' else species,x,yy,t,z,v,m,view)
   entries.append((yy,paint))
  if i==0:
   actor('son','hare',130,710,640,z=1.65)
