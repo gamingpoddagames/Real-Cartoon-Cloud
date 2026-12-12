@@ -1,4 +1,4 @@
-name: All Twelve Animal Rig Validation
+name: Tiger Profile and Rear Direction Validation
 on:
   push:
     branches: [main]
