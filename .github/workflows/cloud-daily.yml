@@ -345,6 +345,20 @@ jobs:
           import village_animals
           assert village_animals.VERSION.endswith('_semantic_guard_v1')
           PY
+      - name: Check publisher compatibility before expensive rendering
+        if: steps.choose.outputs.id != ''
+        run: |
+          python - <<'PY'
+          import ast,pathlib
+          p=pathlib.Path('tools/real_cartoon_auto_publish.py')
+          tree=ast.parse(p.read_text())
+          expected={'heritage_v2','original_articulated_animals','live_human_v3_pose_adapter'}
+          checks=[n for n in ast.walk(tree) if isinstance(n,ast.Compare) and isinstance(n.left,ast.Subscript) and isinstance(n.left.slice,ast.Constant) and n.left.slice.value=='character_renderer' and isinstance(n.ops[0],ast.In)]
+          assert len(checks)==1, 'Publisher renderer contract missing'
+          supported=set(ast.literal_eval(checks[0].comparators[0]))
+          assert expected<=supported, 'Publisher incompatible with current engine: '+str(expected-supported)
+          print('Publisher contract verified:',sorted(supported))
+          PY
       - name: Render and validate existing engine
         if: steps.choose.outputs.id != ''
         env:
