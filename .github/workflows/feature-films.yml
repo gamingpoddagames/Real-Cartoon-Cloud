@@ -2,7 +2,7 @@ name: Two New Sinhala Feature Films 2160p
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/feature-films.yml']
+    paths: ['feature_films/stories.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -59,7 +59,7 @@ jobs:
         timeout-minutes: 8
         run: |
           set -euo pipefail
-          python -m pip install --retries 3 --timeout 20 cairocffi cairosvg pillow numpy edge-tts imageio-ffmpeg
+          python -m pip install --retries 3 --timeout 20 cairocffi cairosvg pillow numpy edge-tts imageio-ffmpeg av
           # Use the hosted runner's existing Cairo shared library. Build pycairo
           # only when the development headers already exist; no apt upgrades.
           if command -v pkg-config >/dev/null && pkg-config --exists cairo; then
@@ -166,7 +166,7 @@ jobs:
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
           cp ../../studio/feature_films/stories.json feature_stories.json
-          cp ../../studio/feature_films/render_feature.py .
+          cp ../../studio/feature_films/{render_feature,finalize_feature}.py .
           python -m py_compile render_feature.py jungle_animals.py animal_rigs.py wildlife_rigs.py
           python render_feature.py
       - uses: actions/upload-artifact@v4
