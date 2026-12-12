@@ -20,10 +20,11 @@ def skin(c,path,hi,mid,lo,axis,seed=1,n=85):
   c.set_source_rgba(.19,.11,.06,.13);c.set_line_width(.45);c.move_to(x,y);c.curve_to(x+dx*.2,y+dy*.2,x+dx*.7,y+dy*.7,x+dx,y+dy);c.stroke()
  c.restore()
 def eye(c,x,y,t,r,iris='#8e5729'):
- blink=min(1,max(.07,abs(t%4.3-3.95)/.14))
+ blink=min(1,max(.04,abs(t%2.8-1.35)/.14))
+ gaze=math.sin(t*2.4)*r*.22
  ell(c,x,y,r,r*.87*blink,'#fff3dc','#5d4031',.9)
  if blink>.25:
-  ell(c,x+1,y,r*.57,r*.72*blink,iris);ell(c,x+1.5,y,r*.31,r*.49*blink,'#251d19');ell(c,x-1,y-2,r*.19,r*.19,'#ffffff')
+  ell(c,x+1+gaze,y,r*.57,r*.72*blink,iris);ell(c,x+1.5+gaze,y,r*.31,r*.49*blink,'#251d19');ell(c,x-1+gaze,y-2,r*.19,r*.19,'#ffffff')
 def mouth(c,x,y,m,w=13):
  if m>.055:
   ell(c,x,y,w,2+7*m,'#593027','#704332',.9);ell(c,x,y+3*m,w*.52,1.7*m,'#d4867a')
@@ -59,7 +60,7 @@ def lion(c,x,y,t,z,v,m,view):
   fur(c,-48,-77,28,31,p,11)
  for k,xx in enumerate((-53,47) if not depth else (-22,22)):
   dx,dy=stride(t,v,k*math.pi,depth);limb(c,xx,-70,xx+dx,dy,12,p,k+4)
- hx=0 if depth else 58;hy=-111
+ hx=0 if depth else 58;hy=-111+2*math.sin(t*2.5)+2*m
  mane=('#b97b3d','#8c5026','#4a291a')
  if rear:
   fur(c,0,-79,42,46,p,2);fur(c,0,-114,43,48,mane,5)
@@ -122,7 +123,7 @@ def monkey(c,x,y,t,z,v,m,view):
   xx=sg*27 if depth else 15+sg*13;dx,dy=stride(t,v,-sg*math.pi*.5,depth)
   limb(c,xx,-97,xx+dx,dy-13,8,p,sg+9);fur(c,xx+dx,dy-14,9,8,facep,sg+4)
   for k in range(4):ell(c,xx+dx-6+k*4,dy-7,2.6,6,facep[1])
- hx=0 if depth else 13;hy=-122
+ hx=0 if depth else 13;hy=-122+2.5*math.sin(t*2.3)+2*m
  for sg in (-1,1):
   fur(c,hx+sg*29,hy,13,17,facep,sg+7);ell(c,hx+sg*29,hy,7,10,'#b87d59')
  fur(c,hx,hy,30,35,p,10)
