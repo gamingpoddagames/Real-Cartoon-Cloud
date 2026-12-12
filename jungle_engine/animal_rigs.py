@@ -110,6 +110,7 @@ def snake_rig(c,x,y,t,z,v,m,view):
   if m>.1:ell(c,px,py,6,2+3*m,'#713c38')
  c.restore()
 from reference_drawn_rigs import RIGS
+from rabbit_rig import rabbit as dedicated_rabbit
 
 def draw_animal(c,species,x,y,t,z,v,m,view):
  assert view in ('left','right','front','rear')
@@ -118,6 +119,7 @@ def draw_animal(c,species,x,y,t,z,v,m,view):
   else:elephant_reference(c,x,y,t,-1 if view=='left' else 1,z,v,m)
  elif species=='hare':rabbit_live(c,x,y,t,z,v,m,view)
  elif species=='monkey':monkey_live(c,x,y,t,z,v,m,view)
+ elif species=='hare':dedicated_rabbit(c,x,y,t,z,v,m,view)
  elif species in RIGS:RIGS[species](c,x,y,t,z,v,m,view)
  elif species in SPEC:mammal(c,species,x,y,t,z,v,m,view)
  elif species in ('parrot','peacock'):bird_rig(c,species,x,y,t,z,v,m,view)
