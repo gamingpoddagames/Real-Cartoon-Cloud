@@ -109,19 +109,5 @@ for i,(_,lo,hi) in enumerate(bounds):
 # Existing drawing engine is 720p. Encode an explicitly labelled 2160p upscale.
 video=OUT/(STORY['id']+'.mp4')
 subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'concat.txt'),'-i',str(OUT/'dialogue.wav'),'-vf','scale=3840:2160:flags=lanczos','-c:v','libx264','-threads','4','-preset','veryfast','-crf','21','-maxrate','13M','-bufsize','26M','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-map','0:v','-map','1:a','-movflags','+faststart',str(video)],check=True)
-probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(video)]))
-vs=next(s for s in probe['streams'] if s['codec_type']=='video');aud=next(s for s in probe['streams'] if s['codec_type']=='audio')
-assert (vs['width'],vs['height'])==(3840,2160) and int(vs['nb_frames'])==duration*FPS
-assert float(probe['format']['duration'])>300 and abs(float(aud['duration'])-duration)<.5
-subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(video),'-map','0:v','-map','0:a','-f','null','-'],check=True)
-# Thumbnail from an actual scene, not a fabricated image.
-thumb=OUT/'thumbnail.jpg';im=Image.open(OUT/'scene_05.png').convert('RGB')
-d=ImageDraw.Draw(im);font=ImageFont.truetype(os.environ['CARTOON_SINHALA_FONT'],44,layout_engine=ImageFont.Layout.RAQM)
-d.rounded_rectangle((35,30,1245,115),radius=18,fill='#1e2635')
-d.text((640,73),STORY['title'],font=font,fill='#fff1be',anchor='mm',language='si')
-im.save(thumb,quality=91)
-digest=hashlib.sha256(json.dumps(STORY,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
-(OUT/'thumbnail_manifest.json').write_text(json.dumps(dict(story_id=STORY['id'],style='actual_scene_title_only',version='story_frame_title_v3',sha256=hashlib.sha256(thumb.read_bytes()).hexdigest())))
-(OUT/'youtube_metadata.json').write_text(json.dumps(dict(story_id=STORY['id'],title=STORY['title']+' | Real Cartoon',description=STORY['title']+' — මුල් සිංහල කාටූන් කතාවක්.\n\n#RealCartoon #SinhalaCartoon #CartoonWorld',tags=['Sinhala cartoon','Real Cartoon','සිංහල කාටූන්'],audience='kids',script_sha256=digest,genre_kind='andare' if MODE=='andare' else 'animal'),ensure_ascii=False))
-(OUT/'verification.json').write_text(json.dumps(dict(id=STORY['id'],duration=duration,scenes=len(scenes),lines=len(cues),video=video.name,dialogue_language='si-LK',subtitle_style='verified_sinhala_unicode_v3',character_renderer='heritage_v2' if MODE=='andare' else 'original_articulated_animals',speaker_acting_checks=checks,stream_verification=dict(audio=True,frames=int(vs['nb_frames']),width=3840,height=2160),resolution='2160p upscale from 720p',visual_review_required=True,script_sha256=digest),ensure_ascii=False,indent=2))
-print('Verified 2160p video',duration,'seconds',len(scenes),'scenes',flush=True)
+from finalize_feature import finish
+finish(OUT,STORY,MODE)
