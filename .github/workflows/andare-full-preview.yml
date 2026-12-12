@@ -1,4 +1,4 @@
-name: Royal Question Short Preview
+name: Female Village Action V5 Preview
 on:
   workflow_dispatch:
   push:
@@ -48,7 +48,7 @@ jobs:
       - name: Select royal question story
         id: choose
         run: |
-          echo 'id=royal-wisdom' >> "$GITHUB_OUTPUT"
+          echo 'id=woman-village-short-action-test' >> "$GITHUB_OUTPUT"
           echo 'renderer=daily' >> "$GITHUB_OUTPUT"
           echo 'audience=kids' >> "$GITHUB_OUTPUT"
       - if: steps.choose.outputs.id != ''
@@ -279,30 +279,23 @@ jobs:
           import village_animals
           assert village_animals.VERSION.endswith('_semantic_guard_v1')
           PY
-      - name: Install cinematic direction and short rock story
+      - name: Install reviewed female village action story
         run: |
-          cp cloud-inventory/human/sugar_choreography.py cloud-inventory/human/sugar_scene_direction.py cartoon/forest2d/
-          python cloud-inventory/human/install_sugar_acting.py cartoon/forest2d
           python - <<'PY'
-          import pathlib,json
+          import pathlib,json,sys
+          sys.path.insert(0,'cloud-inventory/engine')
+          from story_action_review import review
           p=pathlib.Path('cartoon/forest2d/daily_stories.json')
           bank=json.loads(p.read_text())
-          story=next(x for x in bank if x['id']=='royal-wisdom')
-          for sc in story['scenes']:
-              sc.update(positions=[440,830],facing={'andare':'right','king':'left'},sugar_directed=True,speaker_acting_v2=True,ambient_extras=False)
-              sc['dialogue_targets']={r['en']:('king' if r['n']=='andare' else 'andare') for r in sc['rows'] if r['n']!='narrator'}
-              sc['gestures']={r['en']:'open' for r in sc['rows'] if r['n']!='narrator'}
-              for r in sc['rows']:
-                  r['laugh']=[]
-                  if r['en']=='A rumor, Your Majesty.':r['si']='කටකතාවක්, මහරජතුමනි!'
-                  if r['en']=='Your question reached the kitchen before I did.':r['si']='මහරජතුමනි, මට කලින් ඒ ආරංචිය කුස්සියටත් ගිහින්!'
-          story['scenes'][2]['rows'][0]['si']='රජතුමා සිනාසී අන්දරේට දවල් කෑමට යන්න කිව්වා.'
-          p.write_text(json.dumps(bank,ensure_ascii=False,indent=2))
+          story=json.loads(pathlib.Path('cloud-inventory/engine/woman-action-preview.json').read_text())
+          report=review(story)
+          assert report['status']=='plan_checks_passed',report
+          p.write_text(json.dumps(bank+[story],ensure_ascii=False,indent=2))
           PY
           cd cartoon/forest2d
           python - <<'PY'
           import json,daily_comedy as d
-          story=next(x for x in json.loads(d.BANK.read_text()) if x['id']=='royal-wisdom')
+          story=next(x for x in json.loads(d.BANK.read_text()) if x['id']=='woman-village-short-action-test')
           d.validate(story);d.configure(story)
           d.cta.selftest()
           for i,sc in enumerate(story['scenes']):
@@ -346,8 +339,8 @@ jobs:
           cues=json.loads((p/'cues.json').read_text())
           spoken=[q for q in cues if q.get('kind')!='laugh']
           assert spoken and all(q['backend']=='voice-studio-v4-piper' and q['si'].strip() for q in spoken)
-          assert sum(q['speaker']=='narrator' for q in spoken)==2, 'Only two narrative transitions'
-          assert v['id']=='royal-wisdom' and v['scenes']==3
+          assert sum(q['speaker']=='narrator' for q in spoken)==3, 'Only three narrative transitions'
+          assert v['id']=='woman-village-short-action-test' and v['scenes']==3
           print('V4 verified:',len(spoken),'Sinhala lines')
           PY
       - name: Review encoded preview and preserve engine provenance
@@ -356,6 +349,6 @@ jobs:
           python cloud-inventory/jungle/post_render_review.py cartoon/forest2d/daily_output
       - uses: actions/upload-artifact@v4
         with:
-          name: Royal-Question-Short
+          name: Female-Village-Action-V5
           path: cartoon/forest2d/daily_output/
           if-no-files-found: error
