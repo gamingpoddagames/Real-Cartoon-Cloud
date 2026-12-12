@@ -18,7 +18,7 @@ duration,cues,bounds=asyncio.run(sinhala_dub.audio(a))
 assert len(cues)==len(animals) and all(q['backend']=='voice-studio-v4-piper' for q in cues)
 # Four separate directional shots and a dedicated spoken line per animal.
 for i,(species,(_,lo,hi)) in enumerate(zip(animals,bounds)):
- length=max(1,hi-lo);lead=14 if species=='hare' else 8;frames=round((lead+length)*30)
+ length=max(1,hi-lo);lead=14 if species=='hare' else 10;frames=round((lead+length)*30)
  dest=out/(species+'.mp4')
  proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pixel_format','bgr0','-video_size','1280x720','-framerate','30','-i','-','-ss',str(lo),'-t',str(length),'-i',str(out/'dialogue.wav'),'-filter_complex',f'[1:a]adelay={lead*1000}:all=1,apad[a]','-map','0:v','-map','[a]','-t',str(frames/30),'-c:v','libx264','-preset','veryfast','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',str(dest)],stdin=subprocess.PIPE)
  local=[dict(q,start=q['start']-lo,end=q['end']-lo) for q in cues if q['scene']==bounds[i][0]]
@@ -26,22 +26,23 @@ for i,(species,(_,lo,hi)) in enumerate(zip(animals,bounds)):
   t=j/30;shot=min(4,int(t/2));u=t-shot*2
   view=['right','left','front','rear','front'][shot]
   x=640;y=620;z=2.5;v=0;m=0;q=None;action='auto'
+  if species in ('crocodile','tiger','lion'):z=2.0
   if shot<4:
    if shot<2:
-    xa,xb=(390,890) if shot==0 else (890,390)
+    xa,xb=(450,830) if shot==0 else (830,450)
     if species=='hare':x,v,q=hop_travel(u,0,2,xa,xb)
     else:x,v=h.travel(u,0,2,xa,xb)
    else:
     if species=='hare':y,v,q=hop_travel(u,0,2,470 if shot==2 else 650,650 if shot==2 else 470)
     else:y,v=h.travel(u,0,2,470 if shot==2 else 650,650 if shot==2 else 470)
     z=1.6+(y-470)/180
+    if species in ('crocodile','tiger','lion'):z*=.8
   else:
    if species=='hare' and t<lead:
     action='sniff' if t<10 else ('groom' if t<12 else 'stand')
     view='right' if action=='sniff' else 'front'
-   else:m=h.say(local,'farmer',t-lead)
-  if species=='parrot':y-=210
-  if species=='peacock':y-=50
+   else:m=h.say(local,'farmer',t-lead) if t>=lead else 0
+  if species=='parrot':y-=210+15*__import__('math').sin(t*4)
   s,c=jungle_world(0,t)
   if species=='hare':dedicated_rabbit(c,x,y,t,z,v,m,view,q=q,action=action)
   else:draw_animal(c,species,x,y,t,z,v,m,view)
