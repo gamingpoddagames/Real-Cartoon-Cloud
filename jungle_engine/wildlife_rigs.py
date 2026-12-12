@@ -19,14 +19,20 @@ def gait(t,v,phase,rate=1.5,depth=False):
  else:
   u=(q-.65)/.35;dx=-19+38*(u*u*(3-2*u));dy=-17*math.sin(math.pi*u)**2
  return (0 if depth else dx*k,dy*k)
-def paw(c,x,y,dx,dy,w,pal,hoof=False):
- fx=x+dx
- p(c,[('M',x-w,y),('C',x-w*1.25,y*.65,fx-w*.65,dy-18,fx-w,dy-7),('C',fx-w*1.3,dy,fx+w,dy+1,fx+w*1.3,dy-4),('C',fx+w,dy-17,fx+w*.55,y*.5,x+w,y),('Z',)],pal,10,100)
+def paw(c,x,y,dx,dy,w,pal,hoof=False,hind=False,depth=False):
+ # Hip/shoulder, knee/hock and foot: deform a single continuous silhouette.
+ fx=x+dx;kx=x+dx*.40+(-w*.95 if hind and not depth else w*.6 if not depth else 0)
+ ky=y*.48+dy*.22;kw=w*.66 if hoof else w*.83;fw=w*.63 if hoof else w*.98
+ p(c,[('M',x-w,y),('C',x-w*1.15,y*.82,kx-kw*1.15,ky-7,kx-kw,ky),
+ ('C',kx-kw*.75,ky+7,fx-fw,dy-16,fx-fw,dy-6),
+ ('C',fx-fw*1.3,dy,fx+fw*1.3,dy,fx+fw*1.3,dy-4),
+ ('C',fx+fw,dy-15,kx+kw*.75,ky+8,kx+kw,ky),
+ ('C',kx+kw*1.15,ky-8,x+w*1.12,y*.83,x+w,y),('Z',)],pal,10,150)
  if hoof:
-  p(c,[('M',fx-w,dy-8),('L',fx+w,dy-8),('L',fx+w*1.25,dy),('L',fx-w*1.25,dy),('Z',)],('#83786b','#494137','#302d29'),2,20)
+  p(c,[('M',fx-fw,dy-8),('L',fx+fw,dy-8),('L',fx+fw*1.25,dy),('L',fx-fw*1.25,dy),('Z',)],('#83786b','#494137','#302d29'),2,20)
   stroke(c,[('M',fx,dy-7),('L',fx,dy)],'#2b2927',.8)
  else:
-  for k in (-1,0,1):stroke(c,[('M',fx+k*w*.52,dy-5),('L',fx+k*w*.52,dy-1)],pal[2],.8)
+  for k in (-1,0,1):stroke(c,[('M',fx+k*fw*.52,dy-5),('L',fx+k*fw*.52,dy-1)],pal[2],.8)
 def ears(c,x,y,pal,t,kind='round',rear=False):
  for sg in (-1,1):
   c.save();c.translate(x+sg*19,y);c.rotate(sg*(.26+.065*math.sin(t*6+sg)))
@@ -45,12 +51,12 @@ def eyes(c,x,y,t,depth,iris='#805227',r=7):
 def deer(c,x,y,t,z,v,m,view):
  d=view in ('front','rear');rear=view=='rear';pal=('#d9a476','#ac734a','#71452e');cream=('#fff0d4','#d9b795','#a47c57')
  begin(c,x,y,z,view,70);hx=0 if d else 51
- for k,xx in enumerate((-50,42) if not d else (-24,24)):
-  dx,dy=gait(t,v,k*math.pi+math.pi,1.55,d);paw(c,xx,-73,dx,dy-8,5,('#a57d57','#825332','#583924'),True)
+ for k,xx in enumerate((-39,29) if not d else (-24,24)):
+  dx,dy=gait(t,v,k*math.pi+math.pi,1.55,d);paw(c,xx,-73,dx,dy-8,5,('#a57d57','#825332','#583924'),True,k==0,d)
  if d:blob(c,0,-81,31,45,pal,7,250)
  else:p(c,[('M',-74,-91),('C',-71,-117,-42,-116,-16,-105),('C',14,-95,44,-110,58,-94),('C',70,-77,44,-62,18,-64),('C',-18,-56,-67,-60,-74,-91),('Z',)],pal,8,420)
  for k,xx in enumerate((-56,40) if not d else (-17,17)):
-  dx,dy=gait(t,v,k*math.pi,1.55,d);paw(c,xx,-74,dx,dy,6,pal,True)
+  dx,dy=gait(t,v,k*math.pi,1.55,d);paw(c,xx,-74,dx,dy,6,pal,True,k==0,d)
  if not rear:
   p(c,[('M',hx-18,-79),('C',hx-7,-94,hx-14,-130,hx-8,-142),('C',hx+5,-153,hx+23,-131,hx+20,-113),('C',hx+19,-96,hx+25,-88,hx+12,-76),('Z',)],cream,5,220)
  else:blob(c,0,-119,21,27,pal,8)
@@ -58,7 +64,7 @@ def deer(c,x,y,t,z,v,m,view):
   xx=(-49+k%7*12) if not d else (k%5-2)*8;yy=-98+(k//7)*10
   ell(c,xx,yy,2.5,1.8,'#e9d3b0')
  if not d:blob(c,-69,-90,11,8,cream,6)
- hy=-145;ears(c,hx,hy-9,pal,t,'point',rear)
+ hy=-145+2*math.sin(t*4)+2*m;ears(c,hx,hy-9,pal,t,'point',rear)
  for sg in (-1,1):
   bx=hx+sg*12
   stroke(c,[('M',bx,hy-17),('C',bx+sg*11,hy-37,bx+sg*24,hy-46,bx+sg*22,hy-64)],'#a18669',4)
@@ -71,13 +77,13 @@ def deer(c,x,y,t,z,v,m,view):
 def boar(c,x,y,t,z,v,m,view):
  d=view in ('front','rear');rear=view=='rear';pal=('#a69c8b','#736d62','#3a3835');dark=('#746b5f','#4e4942','#292827')
  begin(c,x,y,z,view,66)
- for k,xx in enumerate((-43,40) if not d else (-27,27)):
-  dx,dy=gait(t,v,k*math.pi+math.pi,1.6,d);paw(c,xx,-52,dx,dy-8,8,dark,True)
+ for k,xx in enumerate((-32,29) if not d else (-27,27)):
+  dx,dy=gait(t,v,k*math.pi+math.pi,1.6,d);paw(c,xx,-52,dx,dy-8,8,dark,True,k==0,d)
  if d:blob(c,0,-69,39,45,pal,6,500)
  else:p(c,[('M',-73,-62),('C',-78,-114,-36,-128,1,-117),('C',48,-122,70,-96,65,-67),('C',60,-42,-52,-36,-73,-62),('Z',)],pal,7,680)
  for k,xx in enumerate((-49,38) if not d else (-21,21)):
-  dx,dy=gait(t,v,k*math.pi,1.6,d);paw(c,xx,-55,dx,dy,9,dark,True)
- hx=0 if d else 50;hy=-82
+  dx,dy=gait(t,v,k*math.pi,1.6,d);paw(c,xx,-55,dx,dy,9,dark,True,k==0,d)
+ hx=0 if d else 50;hy=-82+2.5*math.sin(t*3)+2*m
  for k in range(12):
   xx=(-58+k*9 if not d else -28+k*5)
   stroke(c,[('M',xx,-110),('L',xx-5,-122-4*math.sin(k+t))],'#393934',1.8)
@@ -127,13 +133,13 @@ def tiger(c,x,y,t,z,v,m,view):
 def bear(c,x,y,t,z,v,m,view):
  d=view in ('front','rear');rear=view=='rear';pal=('#b18b62','#795333','#483023');cream=('#d8b78b','#a77a50','#715034')
  begin(c,x,y,z,view,75)
- for k,xx in enumerate((-48,47) if not d else (-32,32)):
-  dx,dy=gait(t,v,k*math.pi+math.pi,1.05,d);paw(c,xx,-71,dx,dy-8,12,('#947355','#62452f','#3a2a20'))
+ for k,xx in enumerate((-36,33) if not d else (-32,32)):
+  dx,dy=gait(t,v,k*math.pi+math.pi,1.05,d);paw(c,xx,-71,dx,dy-8,12,('#947355','#62452f','#3a2a20'),False,k==0,d)
  if d:blob(c,0,-83,49,58,pal,3,640)
  else:p(c,[('M',-81,-83),('C',-86,-117,-61,-132,-25,-125),('C',14,-140,55,-126,78,-95),('C',99,-60,55,-44,9,-49),('C',-24,-47,-75,-48,-81,-83),('Z',)],pal,2,950)
  for k,xx in enumerate((-53,40) if not d else (-23,23)):
-  dx,dy=gait(t,v,k*math.pi,1.05,d);paw(c,xx,-73,dx,dy,14,pal)
- hx=0 if d else 55;hy=-115
+  dx,dy=gait(t,v,k*math.pi,1.05,d);paw(c,xx,-73,dx,dy,14,pal,False,k==0,d)
+ hx=0 if d else 55;hy=-115+3*math.sin(t*3)*min(1,v/60)+1.5*math.sin(t*2)
  ears(c,hx,hy-19,pal,t,rear=rear);blob(c,hx,hy,36,36,pal,9,500)
  if not rear:
   mx=hx+(0 if d else 14);blob(c,mx,hy+14,22,18,cream,6,220);eyes(c,hx,hy-8,t,d,r=5.7);ell(c,mx,hy+8,11,7,'#332824');mouth(c,mx,hy+24,m,11)
@@ -146,16 +152,16 @@ def crocodile(c,x,y,t,z,v,m,view):
  if not d:
   p(c,[('M',-48,-43),('C',-101,-56,-142,-30+sway,-174,-31+sway),('C',-139,-12+sway,-90,-18,-48,-18),('Z',)],pal,2,100)
  else:stroke(c,[('M',0,-32),('C',sway,-27,-sway,-12,0,0)],pal[1],18)
- for j,xx in enumerate((-47,40) if not d else (-27,27)):
-  dx,dy=gait(t,v,j*math.pi,1.45,d);paw(c,xx,-30,dx,dy-6,9,pal)
+ for j,xx in enumerate((-36,29) if not d else (-27,27)):
+  dx,dy=gait(t,v,j*math.pi,1.45,d);paw(c,xx,-30,dx,dy-6,9,pal,False,j==0,d)
  if d:blob(c,0,-42,36,35,pal,3)
  else:p(c,[('M',-67,-40),('C',-51,-74,43,-77,65,-42),('C',75,-18,23,-14,-27,-17),('C',-52,-13,-72,-24,-67,-40),('Z',)],pal,2,240)
  for j,xx in enumerate((-49,36) if not d else (-19,19)):
-  dx,dy=gait(t,v,j*math.pi+math.pi,1.45,d);paw(c,xx,-32,dx,dy,11,pal)
+  dx,dy=gait(t,v,j*math.pi+math.pi,1.45,d);paw(c,xx,-32,dx,dy,11,pal,False,j==0,d)
  for j in range(10):
   xx=(-58+j*12 if not d else -26+j*5)
   shape(c,[('M',xx,-57),('L',xx+5,-68),('L',xx+12,-57),('Z',)],'#435e3b')
- hx=0 if d else 53;hy=-54;blob(c,hx,hy,33,31,pal,8,150)
+ hx=0 if d else 53;hy=-54+1.5*math.sin(t*3);blob(c,hx,hy,33,31,pal,8,150)
  if not rear:
   mx=hx+(0 if d else 40);w=36 if d else 45
   blob(c,mx,hy+23+9*m,w,13,cream,4,120)
@@ -213,18 +219,23 @@ def snake(c,x,y,t,z,v,m,view):
 def parrot(c,x,y,t,z,v,m,view):
  d=view in ('front','rear');rear=view=='rear';pal=('#b4cf66','#6b963d','#365d36');blue=('#75c7bb','#3d8c86','#285365')
  c.save();c.translate(x,y);c.scale(-z if view=='left' else z,z)
- k=min(1,v/50);flap=math.sin(t*math.tau*3.4)*k
+ k=min(1,max(0,v)/50);flap=math.sin(t*math.tau*3.4)*k
+ # Toes grip when perched, tuck behind the body during flight.
+ for sg in (-1,1):
+  fx=sg*8;fy=39-15*k
+  stroke(c,[('M',fx,24),('C',fx,30,fx-3,fy-5,fx,fy)],'#79654b',3)
+  for j in (-1,0,1):stroke(c,[('M',fx,fy),('L',fx+j*4+4,fy+2)],'#79654b',1.5)
  for j in range(5):
   p(c,[('M',-10+j*3,4),('C',-25+j*5,20,-42+j*6,43,-47+j*6,54),('C',-31+j*5,48,-8+j*5,30,2+j*3,5),('Z',)],blue,j,50)
  blob(c,0,0,25,37,pal,1,280)
  if not rear:blob(c,9,6,16,26,('#f7d886','#dcb04b','#ad7034'),2,190)
  for sg in ((-1,1) if d else (-1,)):
-  c.save();c.translate(sg*13,-9);c.rotate(sg*flap*.95)
+  c.save();c.translate(sg*13,-9);c.rotate(sg*(flap*1.05+(1-k)*1.15))
   p(c,[('M',0,-8),('C',sg*21,-22,sg*48,-17,sg*62,1),('C',sg*38,15,sg*20,31,0,23),('Z',)],pal,3,180)
   for j in range(7):
    blob(c,sg*(17+j*5),12+j*.6,5,16,blue,j,35)
   c.restore()
- hx=0 if d else 17;hy=-39+2*math.sin(t*3);blob(c,hx,hy,23,25,pal,5,220)
+ hx=(0 if d else 17)+2*math.sin(t*2.7);hy=-39+2*math.sin(t*3);blob(c,hx,hy,23,25,pal,5,220)
  if not rear:
   eyes(c,hx,hy-4,t,d,iris='#ae8a35',r=7);bx=hx+(0 if d else 18)
   p(c,[('M',bx-6,hy-3),('C',bx+24,hy-16,bx+28,hy+10,bx+9,hy+21),('C',bx+15,hy+5,bx+1,hy+6,bx-6,hy-3),('Z',)],('#f4d17c','#d09b36','#956128'),8,35)
