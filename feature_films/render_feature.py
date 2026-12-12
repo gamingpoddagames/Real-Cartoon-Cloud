@@ -72,6 +72,17 @@ def render(i,t):
 # Before expensive render, test every scene and every dialogue speaker at actual cue midpoint.
 checks=0
 if MODE=='jungle':print('Verified story motion events:',direction.verify_jungle(scenes,local),flush=True)
+else:
+ motion_checks=0
+ for i,actors in direction.HUMAN.items():
+  for role,(origin,events) in actors.items():
+   for j,target in events:
+    lo,hi=direction.window(local[i][j])
+    before=daily.people(scenes[i],lo,local[i])[role]
+    after=daily.people(scenes[i],hi+.01,local[i])[role]
+    assert math.dist((before['x'],before['y']),(after['x'],after['y']))>15,(i,role,j,'human movement missing')
+    motion_checks+=1
+ print('Verified human movement events:',motion_checks,flush=True)
 for i,qs in enumerate(local):
  for q in qs:
   t=(q['start']+q['end'])/2
