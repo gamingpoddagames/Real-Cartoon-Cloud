@@ -1,8 +1,8 @@
-name: Two New Sinhala Feature Films 2160p
+name: Sinhala Feature Films V2 Story Directed Motion
 on:
   push:
     branches: [main]
-    paths: ['feature_films/stories.json']
+    paths: ['.github/workflows/feature-films.yml']
   workflow_dispatch:
 permissions:
   contents: read
@@ -166,7 +166,7 @@ jobs:
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
           cp ../../studio/feature_films/stories.json feature_stories.json
-          cp ../../studio/feature_films/{render_feature,finalize_feature}.py .
+          cp ../../studio/feature_films/{render_feature,finalize_feature,cue_direction}.py .
           python -m py_compile render_feature.py jungle_animals.py animal_rigs.py wildlife_rigs.py
           python render_feature.py
       - uses: actions/upload-artifact@v4
@@ -177,10 +177,19 @@ jobs:
             cartoon/forest2d/feature_output/andare-village-water-fair-share.mp4
             cartoon/forest2d/feature_output/jungle-friends-lost-deer.mp4
             cartoon/forest2d/feature_output/scene_*.png
+            cartoon/forest2d/feature_output/action_*.png
             cartoon/forest2d/feature_output/thumbnail.jpg
             cartoon/forest2d/feature_output/thumbnail_manifest.json
             cartoon/forest2d/feature_output/verification.json
             cartoon/forest2d/feature_output/youtube_metadata.json
             cartoon/forest2d/feature_output/cues.json
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: ${{ matrix.kind }}-v2-small-mp4
+          path: cartoon/forest2d/feature_output/*-mobile.mp4
+          compression-level: 0
           if-no-files-found: error
           retention-days: 14
