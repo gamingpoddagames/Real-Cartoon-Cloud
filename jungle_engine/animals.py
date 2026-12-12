@@ -169,6 +169,8 @@ def hop_paw(c,x,top,phase,v,z,col,dark,w=8,hind=False):
  line(c,[(x,top),(x+dx*.4,top*.45),(x+dx,-lift-3)],col,w)
  ell(c,x+dx+3,-lift-2,w*.8,3.8,col,dark,1)
 def directional_view(c,role,x,y,t,z,v,m,front):
+ if role=='farmer':
+  elephant_depth(c,x,y,t,z,v,m,front);return
  # Dedicated front/rear silhouette with symmetric ears and paired limbs.
  col,light,dark={'son':('#b99a73','#e7c9a0','#806346'),'wife':('#d7c8b3','#f2e5d2','#9c8c79'),'farmer':('#929fa5','#c9d1d0','#62747d'),'andare':('#a47650','#d7ad7c','#67472f'),'villager':('#ae8452','#e8c58b','#765337')}[role]
  h.animals.shadow(c,x,y,43*z,6*z);c.save();c.translate(x,y);c.scale(z,z)
@@ -310,4 +312,54 @@ def elephant_reference(c,x,y,t,face,z,v,m=0):
   yy=-136+k*7;xx=112+max(0,k-6)*2
   shape(c,[('M',xx-7,yy),('C',xx,yy+3,xx+8,yy+3,xx+13,yy)],None,'#77695d',.8)
  ell(c,177,-92-lift,4.5,3.5,'#504238')
+ c.restore()
+
+def elephant_depth(c,x,y,t,z,v,m,front=True):
+ # Matching warm gray skin and pink ears; fixed anatomical attachment points.
+ h.animals.shadow(c,x,y,65*z,9*z)
+ c.save();c.translate(x,y);c.scale(z,z)
+ edge='#554941';mid='#9b8b7e';light='#cdbeb0';dark='#65594e'
+ strength=min(1,max(0,v)/55)
+ def leg(xx,phase,far):
+  q=t/1.05+phase
+  lift=9*strength*max(0,math.sin(math.tau*q))
+  fy=(-15 if far else 0)-lift
+  coat='#807267' if far else mid
+  shape(c,[('M',xx-15,-86),('C',xx-20,-60,xx-13,fy-25,xx-17,fy-9),('Q',xx-19,fy,xx,fy),('Q',xx+19,fy,xx+17,fy-9),('C',xx+13,fy-25,xx+20,-60,xx+15,-86),('Z',)],coat,edge,1.2)
+  for k in range(3):ell(c,xx-9+k*9,fy-4,4,3.5,'#c8b7a4',edge,.6)
+  for k in range(3):
+   yy=fy-13-k*5;shape(c,[('M',xx-11,yy),('Q',xx,yy+4,xx+11,yy)],None,'#77695d',.8)
+ for k,xx in enumerate((-38,38)):leg(xx,k*.5+.5,True)
+ shaded(c,0,-93,60,73,light,mid,dark,edge)
+ for k,xx in enumerate((-29,29)):leg(xx,k*.5,False)
+ if front:
+  for sg in (-1,1):
+   c.save();c.translate(sg*35,-143);c.rotate(sg*(.10+.07*math.sin(t*2)))
+   shaded(c,sg*22,7,35,51,light,mid,dark,edge,sg*.14)
+   shaded(c,sg*24,9,25,40,'#d6b6a5','#b58c7f','#7a6258',edge,sg*.14)
+   for k in range(6):
+    yy=-20+k*10;shape(c,[('M',sg*9,yy),('Q',sg*24,yy-6,sg*39,yy+4)],None,'#967267',.8)
+   c.restore()
+  shaded(c,0,-139,44,49,light,mid,dark,edge)
+  blink=min(1,max(.07,abs(t%4.7-4.45)/.12))
+  for sg in (-1,1):
+   xx=sg*23;ell(c,xx,-146,10,8*blink,'#f6e7d2',edge,1)
+   if blink>.25:
+    ell(c,xx,-146,5,6*blink,'#74492e');ell(c,xx,-146,2.8,4*blink,'#29221e');ell(c,xx-2,-148,1.6,1.6,'#ffffff')
+   shape(c,[('M',xx-9,-157),('Q',xx,-164,xx+9,-157)],None,edge,2)
+   shape(c,[('M',sg*22,-110),('Q',sg*34,-84,sg*43,-89),('Q',sg*31,-96,sg*31,-115),('Z',)],'#f5e7ca','#ad9880',1)
+  if m>.06:ell(c,0,-109,20,3+7*m,'#68433e',edge,1)
+  else:shape(c,[('M',-20,-111),('Q',0,-101,20,-111)],None,edge,1.5)
+  sway=6*math.sin(t*1.8)
+  shape(c,[('M',-15,-136),('C',-21,-104,-14,-69,-9+sway,-52),('C',-4+sway,-37,19+sway,-39,23+sway,-53),('C',26+sway,-66,12+sway,-69,10+sway,-57),('C',5+sway,-51,3,-78,11,-104),('Q',18,-122,15,-136),('Z',)],mid,edge,1.4)
+  for k in range(8):
+   yy=-130+k*9;shape(c,[('M',-10,yy),('Q',0,yy+4,10,yy)],None,'#77695d',.8)
+ else:
+  # Rear view: rump, ear backs and tail; never draw eyes or trunk.
+  for sg in (-1,1):shaded(c,sg*42,-143,23,36,light,mid,dark,edge,sg*.15)
+  shaded(c,0,-147,39,35,light,mid,dark,edge)
+  shaded(c,0,-96,57,60,light,mid,dark,edge)
+  sway=12*math.sin(t*2)
+  shape(c,[('M',0,-107),('C',-4,-88,sway,-63,sway,-44)],None,dark,5)
+  shaded(c,sway,-39,5,11,'#8a7560','#54443a','#392e27',edge)
  c.restore()
