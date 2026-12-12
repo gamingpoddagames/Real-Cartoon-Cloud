@@ -1,4 +1,4 @@
-name: Dedicated Wildlife Character Review
+name: All Twelve Animal Rig Validation
 on:
   push:
     branches: [main]
@@ -9,7 +9,7 @@ permissions:
   actions: read
 concurrency:
   group: animal-batch
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   produce:
     runs-on: ubuntu-24.04
@@ -160,14 +160,17 @@ jobs:
           cp ../../studio/jungle_engine/rabbit_rig.py .
           cp ../../studio/jungle_engine/wildlife_rigs.py .
           cp ../../studio/jungle_engine/animal_batch.py .
+          cp ../../studio/jungle_engine/rig_preflight.py .
           python -m py_compile jungle_animals.py reference_drawn_rigs.py rabbit_rig.py wildlife_rigs.py animal_rigs.py animal_batch.py
-          ANIMAL_REVIEW_SET=lion,monkey,deer,boar,snake,parrot,tiger,bear,crocodile,peacock python animal_batch.py
+          python rig_preflight.py
+          ANIMAL_REVIEW_SET=lion,hare,monkey,deer,boar,snake,parrot,tiger,bear,crocodile,peacock,elephant python animal_batch.py
       - uses: actions/upload-artifact@v4
         if: always()
         with:
-          name: Dedicated-Wildlife-Walk-Talk
+          name: All-Twelve-Animal-Validation
           path: |
             cartoon/forest2d/animal_batch/*.mp4
             cartoon/forest2d/animal_batch/*.png
             cartoon/forest2d/animal_batch/verification.json
+            cartoon/forest2d/rig_preflight/
           if-no-files-found: error
