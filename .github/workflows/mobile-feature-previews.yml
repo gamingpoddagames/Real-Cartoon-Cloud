@@ -1,0 +1,67 @@
+name: Mobile Small Sinhala Movie Previews
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/mobile-feature-previews.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: mobile-feature-previews
+  cancel-in-progress: false
+jobs:
+  compress:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [andare, jungle]
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install portable FFmpeg and media inspector
+        run: python -m pip install --retries 3 imageio-ffmpeg av
+      - uses: actions/download-artifact@v4
+        with:
+          name: feature-${{ matrix.kind }}
+          path: original
+          run-id: '49017000023'
+          github-token: ${{ github.token }}
+      - name: Compress complete movie for phone review
+        env:
+          KIND: ${{ matrix.kind }}
+        run: |
+          python - <<'PY'
+          import av,subprocess,pathlib,os,shutil,imageio_ffmpeg
+          ff=shutil.which('ffmpeg') or imageio_ffmpeg.get_ffmpeg_exe()
+          kind=os.environ['KIND']
+          name={'andare':'andare-village-water-fair-share','jungle':'jungle-friends-lost-deer'}[kind]
+          matches=list(pathlib.Path('original').rglob(name+'.mp4'))
+          assert len(matches)==1,matches
+          src=matches[0]
+          with av.open(str(src)) as c:
+              duration=c.duration/av.time_base
+              assert duration>300 and len(c.streams.audio)>0
+          out=pathlib.Path('mobile');out.mkdir(exist_ok=True)
+          dst=out/(kind+'-mobile.mp4')
+          # Fit the full film within about 20 MB, retaining every scene and Sinhala audio.
+          video_kbps=max(90,min(400,int(19_000_000*8/duration/1000)-52))
+          cmd=[ff,'-v','error','-y','-i',str(src),'-map','0:v:0','-map','0:a:0','-vf','scale=640:360:flags=lanczos','-r','24','-c:v','libx264','-preset','fast','-b:v',str(video_kbps)+'k','-maxrate',str(video_kbps)+'k','-bufsize',str(video_kbps*2)+'k','-pix_fmt','yuv420p','-c:a','aac','-b:a','48k','-ac','1','-movflags','+faststart',str(dst)]
+          subprocess.run(cmd,check=True)
+          with av.open(str(dst)) as c:
+              assert c.streams.video[0].width==640 and c.streams.video[0].height==360
+              assert len(c.streams.audio)>0 and abs(c.duration/av.time_base-duration)<1
+          subprocess.run([ff,'-v','error','-xerror','-i',str(dst),'-f','null','-'],check=True)
+          assert dst.stat().st_size<=21_000_000,dst.stat().st_size
+          print('Mobile preview verified:',dst.name,dst.stat().st_size,'bytes',duration,'seconds',flush=True)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.kind }}-small-mp4
+          path: mobile/*.mp4
+          compression-level: 0
+          if-no-files-found: error
+          retention-days: 14
