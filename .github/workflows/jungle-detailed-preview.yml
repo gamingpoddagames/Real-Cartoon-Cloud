@@ -1,0 +1,284 @@
+name: Jungle Lost Hare - Detailed Forest V4 Preview
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/jungle-detailed-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jungle-detailed-preview
+  cancel-in-progress: false
+jobs:
+  produce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CARTOON_PREVIEW: '1'
+      CARTOON_LANGUAGE: si-LK
+      CARTOON_REAL_RECORDINGS_ONLY: '0'
+      CARTOON_VOICE_STUDIO_V4: '1'
+      CARTOON_VOICE_STUDIO_RATE: '1.08'
+      CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/voice-models
+      CARTOON_TIGHT_SCENES: '1'
+      CARTOON_EXACT_VOICES: '0'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Check setup
+        env:
+          SOURCE_TOKEN: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+        run: |
+          test -n "$SOURCE_TOKEN" || { echo 'Missing CARTOON_SOURCE_TOKEN'; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: c16e57f16e2e69ca075199f81ce20ca507348b05
+          path: cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Choose preview episode without publishing
+        id: choose
+        run: |
+          echo 'id=jungle-lost-hare' >> "$GITHUB_OUTPUT"
+          echo 'audience=kids' >> "$GITHUB_OUTPUT"
+          echo 'renderer=daily' >> "$GITHUB_OUTPUT"
+      - if: steps.choose.outputs.id != ''
+        name: Install Python drawing tools without Ubuntu apt
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          python -m pip install --retries 3 --timeout 20 cairocffi cairosvg pillow numpy edge-tts imageio-ffmpeg
+          # Use the hosted runner's existing Cairo shared library. Build pycairo
+          # only when the development headers already exist; no apt upgrades.
+          if command -v pkg-config >/dev/null && pkg-config --exists cairo; then
+            python -m pip install --retries 2 --timeout 20 pycairo || true
+          fi
+          if ! python -c 'import cairo' 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/cairo-compat"
+            printf 'from cairocffi import *\n' > "$RUNNER_TEMP/cairo-compat/cairo.py"
+            export PYTHONPATH="$RUNNER_TEMP/cairo-compat:${PYTHONPATH:-}"
+            echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          fi
+          python -c 'import cairo,cairosvg; s=cairo.ImageSurface(cairo.FORMAT_RGB24,16,16); print("Cairo drawing ready",len(s.get_data()))'
+          if ! command -v ffmpeg >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/city-bin"
+            ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/city-bin/ffmpeg"
+            echo "$RUNNER_TEMP/city-bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/city-bin:$PATH"
+          fi
+          ffmpeg -version | sed -n '1p'
+      - if: steps.choose.outputs.id != ''
+        name: Install verified Sinhala Unicode font without apt
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/cartoon-fonts"
+          mkdir -p "$ROOT"
+          FONT="$ROOT/NotoSansSinhala-Regular.ttf"
+          EXPECTED=31f83eec724a27779d1434afc84beabee239c0ff77dc8d04bee9f49c60b23fdd
+          SYSTEM=/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf
+          if [ -f "$SYSTEM" ] && echo "$EXPECTED  $SYSTEM" | sha256sum -c --status; then
+            cp "$SYSTEM" "$FONT"
+          else
+            # Exact Debian 2020 Noto static font, locally checked with RAQM.
+            PKG="$ROOT/fonts-noto-core.deb"
+            curl -fL --retry 2 --connect-timeout 10 --max-time 60 'https://deb.debian.org/debian/pool/main/f/fonts-noto/fonts-noto-core_20201225-2_all.deb' -o "$PKG"
+            dpkg-deb -x "$PKG" "$ROOT/extract"
+            cp "$ROOT/extract/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf" "$FONT"
+          fi
+          echo "$EXPECTED  $FONT" | sha256sum -c
+          export CARTOON_SINHALA_FONT="$FONT"
+          echo "CARTOON_SINHALA_FONT=$FONT" >> "$GITHUB_ENV"
+          python -c 'import os; from PIL import ImageFont,features; assert features.check_feature("raqm"); f=ImageFont.truetype(os.environ["CARTOON_SINHALA_FONT"],27,layout_engine=ImageFont.Layout.RAQM); print("Verified Sinhala",f.getname(),"RAQM",features.version_feature("raqm"),"HarfBuzz",features.version_feature("harfbuzz"))'
+      - name: Restore cached models and pip downloads
+        id: voice-cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: |
+            voice-models
+            ~/.cache/pip
+          key: ${{ runner.os }}-voice-studio-v4-ashoka-dilu-piper170-v1
+      - name: Install the original Voice Studio runtime
+        run: |
+          python -m pip install --retries 3 --timeout 45 'piper-tts==1.7.0' numpy imageio-ffmpeg
+          python -c 'import piper,onnxruntime;print("Piper and ONNX runtime available")'
+      - name: Download only missing or invalid Voice Studio models
+        run: |
+          python - <<'PY'
+          import pathlib,json,os,subprocess,hashlib
+          root=pathlib.Path(os.environ['CARTOON_VOICE_STUDIO_MODELS']);root.mkdir(exist_ok=True)
+          sources=[('unicef/piper-si_LK-ashoka-medium','si_LK-ashoka-medium'),('chaturadilan/dilu-tts','onnx/si_LK-dilu-medium')]
+          manifest=root/'checksums.json'
+          try: known=json.loads(manifest.read_text())
+          except (OSError,ValueError):known={}
+          result={}
+          for repo,stem in sources:
+              for ext in ('.onnx.json','.onnx'):
+                  p=root/(pathlib.Path(stem).name+ext)
+                  def valid():
+                      try:
+                          if ext=='.onnx.json':json.loads(p.read_text(encoding='utf-8'))
+                          elif p.stat().st_size<1000000:return False
+                          return known.get(p.name)==hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+                      except (OSError,ValueError):return False
+                  if not valid():
+                      tmp=p.with_suffix(p.suffix+'.part')
+                      try:
+                          subprocess.run(['curl','-fL','--retry','3','--retry-all-errors','--connect-timeout','20','--max-time','300','https://huggingface.co/'+repo+'/resolve/main/'+stem+ext,'-o',str(tmp)],check=True)
+                          if ext=='.onnx.json':json.loads(tmp.read_text(encoding='utf-8'))
+                          elif tmp.stat().st_size<1000000:raise ValueError('Incomplete ONNX model')
+                          tmp.replace(p)
+                      finally:tmp.unlink(missing_ok=True)
+                  else:print('Verified cache hit:',p.name)
+                  result[p.name]=hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+          manifest.write_text(json.dumps(result,indent=2))
+          PY
+      - name: Save verified downloads before inference
+        if: steps.voice-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            voice-models
+            ~/.cache/pip
+          key: ${{ runner.os }}-voice-studio-v4-ashoka-dilu-piper170-v1
+      - name: Render new animal-only story with original Forest2D and V4
+        working-directory: cartoon/forest2d
+        run: |
+          cat > jungle_lost_hare.py <<'PY'
+          import os, asyncio, math, json, wave, subprocess
+          import numpy as np
+          import cairo
+          import world_tumbling_hare as h
+          import sinhala_dub
+          from animate import ell
+          h.ID='jungle-lost-hare'
+          h.TITLE='කැලේ අතරමං වූ පුංචි හාවා'
+          h.ROWS=[
+           [('narrator','morning','උදෑසන පුංචි හාවා කැලේ පාර දිගේ ඇවිදගෙන ගියා.'),
+           ('son','lost','අයියෝ! ගෙදර යන පාර මට හොයාගන්න බෑ.'),
+           ('andare','help','බය වෙන්න එපා යාළුවේ. අපි එකතු වෙලා පාර හොයමු.')],
+           [('villager','river','ගඟ ළඟට යන්න එපා. ගල් තියෙන පාරෙන් යමු.'),
+           ('farmer','guide','මම ඒ පාර දන්නවා. මාත් එක්ක එන්න.'),
+           ('son','thanks','ගොඩක් ස්තුතියි යාළුවනේ!')],
+           [('wife','home','පුතේ! මම හැම තැනම ඔයාව හෙව්වා.'),
+           ('son','mother','අම්මේ! යාළුවෝ මට පාර හොයා දුන්නා.'),
+           ('narrator','ending','හැමෝම සතුටින් ගෙදර ගියා.')]]
+          h.OUT=h.ROOT/'jungle_lost_output';h.OUT.mkdir(exist_ok=True)
+          a=h.a;a.OUT=h.OUT;a.STORY=[(str(i),r) for i,r in enumerate(h.ROWS)];a.LAUGH_BEATS={}
+          duration,cues,bounds=asyncio.run(sinhala_dub.audio(a))
+          assert len(cues)==9 and all(q['backend']=='voice-studio-v4-piper' for q in cues)
+          assert [(q['speaker'],q['si']) for q in cues]==[(n,si) for rows in h.ROWS for n,_,si in rows]
+          # Original vector finishing pass: dappled canopy, layered foliage and forest floor.
+          from animate import shape, line, ell, src
+          import random
+          def forest_detail(c,i,t):
+           r=random.Random(220+i)
+           # Framing trees and vines remain behind the actors.
+           for x,sg in [(28,1),(1250,-1)]:
+            shape(c,[('M',x-35,565),('C',x+sg*12,420,x-sg*24,190,x-25,0),('L',x+35,0),('C',x+sg*12,220,x+sg*55,430,x+52,565),('Q',x,550,x-35,565),('Z',)],'#65513b','#493c2d',2)
+            for j in range(9):
+             xx=x+r.uniform(-19,24); yy=r.uniform(25,490)
+             shape(c,[('M',xx,yy),('Q',xx+sg*7,yy+23,xx+sg*3,yy+51)],None,'#8d7150',1.4)
+            for j in range(24):
+             xx=x+sg*r.uniform(0,245); yy=r.uniform(-25,102)
+             ell(c,xx,yy,r.uniform(28,65),r.uniform(12,28),r.choice(['#254b35','#376244','#4d7847','#62894c']),rot=r.uniform(-.5,.5))
+           for j in range(32):
+            x=r.uniform(55,1225); y=r.uniform(515,550)
+            ell(c,x,y,r.uniform(3,11),r.uniform(1,3),r.choice(['#81965a','#b1ad72','#887950']))
+           for j in range(5):
+            x=95+j*245+10*math.sin(t*.5+j);y=125+36*math.sin(j*1.7+t*.35)
+            ell(c,x,y,2.1,1.5,'#e5dfae')
+          def polished_actor(c,fn,role,x,y,t,face,z,v,m):
+           # Draw the unchanged articulated base first; add anatomy-specific surface detail in its own coordinate space.
+           if role in ('son','wife'):fn(c,x,y,t,face,z,v,m,0,role=='wife')
+           else:fn(c,x,y,t,face,z,v,m)
+           c.save();c.translate(x,y);c.scale(z*face,z)
+           if role in ('son','wife'):
+            bob=12*math.sin(math.pi*((t*(2.55 if v>110 else 1.65))%1))**2 if v>1 else 0
+            c.translate(0,-bob)
+            for k in range(5):
+             xx=-27+k*5; yy=-45+2*math.sin(k)
+             shape(c,[('M',xx,yy),('Q',xx-2,yy+2,xx-1,yy+5)],None,'#a48b72' if role=='son' else '#c3b6a0',.65)
+            ell(c,13,-59,4,1.5,'#d8c3a6',rot=-.25)
+           elif role=='farmer':
+            for k in range(5):
+             yy=-107+k*5
+             shape(c,[('M',37,yy),('Q',44,yy+3,49,yy)],None,'#788990',.8)
+            for k in range(4):
+             xx=-55+k*18
+             shape(c,[('M',xx,-123),('Q',xx+6,-127,xx+13,-125)],None,'#a8b7ba',.8)
+           elif role=='andare':
+            for k in range(5):
+             xx=-24+k*6
+             shape(c,[('M',xx,-57),('Q',xx+3,-59,xx+5,-56)],None,'#b78050',.8)
+           c.restore()
+          def render(i,t,span,local):
+           s=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720);c=cairo.Context(s)
+           env,variant=[('jungle',2),('jungle',9),('sand_path',11)][i]
+           h.village.render(c,env,variant,'day',t,'clear');h.nature.motion(c,env,t,'day','clear')
+           forest_detail(c,i,t)
+           entries=[]
+           def actor(role,xa,xb,y,face,begin=0,end=2):
+            x,v=h.travel(t,begin,end,xa,xb);fn,z=h.CAST[role];m=h.say(local,role,t)
+            def paint():
+             polished_actor(c,fn,role,x,y,t,face,z,v,m)
+            entries.append((y,paint))
+           if i==0:
+            actor('son',160,520,646,1,0,2.5);actor('andare',1100,850,615,-1,2,4.5)
+           elif i==1:
+            actor('son',330,510,657,1,0,2);actor('villager',120,280,600,1,0,2);actor('farmer',1110,890,610,-1,0,2)
+           else:
+            actor('son',260,665,660,1,0,2.5);actor('wife',1020,870,650,-1,0,2);actor('farmer',140,290,590,1,0,2)
+           for _,paint in sorted(entries,key=lambda q:q[0]):paint()
+           s.flush();return h.sub.compose(s,t,local)
+          local=[[dict(q,start=q['start']-lo,end=q['end']-lo) for q in cues if q['scene']==name] for name,lo,hi in bounds]
+          for i,(_,lo,hi) in enumerate(bounds):render(i,min(3,hi-lo),hi-lo,local[i]).write_to_png(str(h.OUT/f'scene_{i+1}.png'))
+          # Preserve original narration with quiet original footstep effects; no English fallback.
+          with wave.open(str(h.OUT/'dialogue.wav'),'rb') as w:
+           sr=w.getframerate();assert sr==24000;pcm=np.frombuffer(w.readframes(w.getnframes()),dtype='<i2').astype(np.float32)/32768
+          rng=np.random.default_rng(88)
+          for _,lo,hi in bounds:
+           for at in np.arange(lo+.2,min(lo+2,hi),.5):
+            j=int(at*sr);n=min(int(.12*sr),len(pcm)-j)
+            if n>0:
+             t=np.arange(n)/sr;pcm[j:j+n]+=.025*rng.normal(0,1,n)*np.exp(-t*40)
+          a.old.write_wav(h.OUT/'mixed.wav',pcm/max(1,float(np.max(np.abs(pcm)))/.96))
+          proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pixel_format','bgr0','-video_size','1280x720','-framerate','30','-i','-','-an','-c:v','libx264','-threads','4','-preset','veryfast','-crf','21','-pix_fmt','yuv420p',str(h.OUT/'silent.mp4')],stdin=subprocess.PIPE)
+          i=0
+          for j in range(duration*30):
+           t=j/30
+           while i+1<len(bounds) and t>=bounds[i+1][1]:i+=1
+           _,lo,hi=bounds[i]
+           surface=render(i,max(0,t-lo),hi-lo,local[i])
+           surface.flush()
+           assert surface.get_width()==1280 and surface.get_height()==720
+           assert surface.get_stride()==1280*4
+           frame=bytes(surface.get_data())
+           assert len(frame)==1280*720*4
+           written=proc.stdin.write(frame)
+           assert written==len(frame), (j,written,len(frame))
+           if j%150==0: print('Rendered',j,'/',duration*30,flush=True)
+          proc.stdin.close();assert proc.wait()==0
+          dst=h.OUT/'Jungle-Lost-Hare.mp4'
+          subprocess.run(['ffmpeg','-v','error','-y','-i',str(h.OUT/'silent.mp4'),'-i',str(h.OUT/'mixed.wav'),'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-movflags','+faststart',str(dst)],check=True)
+          subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(dst),'-f','null','-'],check=True)
+          (h.OUT/'verification.json').write_text(json.dumps(dict(id=h.ID,scenes=3,lines=9,language='si-LK',animals_only=True,preview=True,manual_review_required=True,duration=duration),ensure_ascii=False))
+          PY
+          python -m py_compile jungle_lost_hare.py
+          python jungle_lost_hare.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jungle-Detailed-Forest-Sinhala
+          path: |
+            cartoon/forest2d/jungle_lost_output/Jungle-Lost-Hare.mp4
+            cartoon/forest2d/jungle_lost_output/cues.json
+            cartoon/forest2d/jungle_lost_output/verification.json
+            cartoon/forest2d/jungle_lost_output/scene_*.png
+          if-no-files-found: error
+          retention-days: 14
