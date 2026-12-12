@@ -1,0 +1,82 @@
+name: Sinhala Voice V4 Profiles
+on:
+  workflow_dispatch:
+    inputs:
+      dialogue:
+        description: Sinhala dialogue (blank uses role-specific samples)
+        required: false
+  push:
+    paths:
+      - '.github/workflows/sinhala-voice-v4.yml'
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/cache@v4
+        with:
+          path: models
+          key: sinhala-ashoka-dilu-v4-1
+      - run: |
+          pip install piper-tts==1.3.0
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg
+      - name: Download exact voice models
+        run: |
+          set -euo pipefail
+          mkdir -p models
+          for role in ashoka dilu; do
+            base="https://huggingface.co/unicef/piper-si_LK-ashoka-medium/resolve/main"
+            if [ "$role" = dilu ]; then base="https://huggingface.co/chaturadilan/dilu-tts/resolve/main/onnx"; fi
+            for ext in onnx onnx.json; do
+              f="si_LK-${role}-medium.$ext"
+              if [ ! -s "models/$f" ]; then
+                curl -fL --retry 3 "$base/$f" -o "models/$f.tmp"
+                mv "models/$f.tmp" "models/$f"
+              fi
+            done
+          done
+      - name: Generate role-specific previews
+        env:
+          DIALOGUE: ${{ inputs.dialogue }}
+        run: |
+          python - <<'PY'
+          import os, pathlib, subprocess, wave, math, json, array, unicodedata
+          profiles = {
+            'andare': ('ashoka',1.06,1.4,'හාමිනේ, අද පොළට ගිහින් එමුද?'),
+            'wife': ('dilu',1.02,1.1,'ඒයි, ඉස්සෙල්ලා මේ වැඩේ ඉවර කරන්නකෝ.'),
+            'king': ('ashoka',1.02,-3.2,'අන්දරේ, මේ මොකද කරන්නේ?'),
+            'boy': ('ashoka',1.05,4.5,'තාත්තේ, මමත් එන්නද?'),
+            'farmer': ('ashoka',1.0,-2.0,'අද කුඹුරට වතුර හරවන්න ඕනෑ.'),
+            'narrator': ('dilu',1.06,-1.8,'එක දවසක් අන්දරේ ගමට ගියා.')
+          }
+          out=pathlib.Path('output'); out.mkdir(exist_ok=True)
+          report={}
+          for role,(model,speed,pitch,default) in profiles.items():
+              text=unicodedata.normalize('NFC',os.environ.get('DIALOGUE','').strip() or default)
+              raw=out/(role+'.raw.wav')
+              dest=out/(role+'.wav')
+              subprocess.run(['python','-m','piper','-m',f'models/si_LK-{model}-medium.onnx','-f',str(raw)],input=text+'\n',text=True,check=True)
+              with wave.open(str(raw)) as w: rate=w.getframerate()
+              factor=2**(pitch/12)
+              subprocess.run(['ffmpeg','-v','error','-y','-i',str(raw),'-af',f'asetrate={round(rate*factor)},aresample={rate},atempo={speed/factor:.6f}',str(dest)],check=True)
+              with wave.open(str(dest)) as w:
+                  samples=array.array('h',w.readframes(w.getnframes()))
+                  rms=math.sqrt(sum(x*x for x in samples)/max(1,len(samples)))
+                  duration=w.getnframes()/w.getframerate()
+                  assert duration>.3 and rms>10
+              raw.unlink()
+              report[role]=dict(model=model,speed=speed,pitch=pitch,text=text,duration=duration,rms=rms)
+          (out/'report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
+          print(json.dumps(report,ensure_ascii=False))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sinhala-v4-role-previews
+          path: output/
+          if-no-files-found: error
