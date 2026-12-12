@@ -1,0 +1,461 @@
+name: Jungle Cinematic Forest V4
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/jungle-cinematic-forest.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jungle-cinematic-forest
+  cancel-in-progress: false
+jobs:
+  produce:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 180
+    env:
+      CARTOON_PREVIEW: '1'
+      CARTOON_LANGUAGE: si-LK
+      CARTOON_REAL_RECORDINGS_ONLY: '0'
+      CARTOON_VOICE_STUDIO_V4: '1'
+      CARTOON_VOICE_STUDIO_RATE: '1.08'
+      CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/voice-models
+      CARTOON_TIGHT_SCENES: '1'
+      CARTOON_EXACT_VOICES: '0'
+      PYTHONUNBUFFERED: '1'
+    steps:
+      - name: Check setup
+        env:
+          SOURCE_TOKEN: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+        run: |
+          test -n "$SOURCE_TOKEN" || { echo 'Missing CARTOON_SOURCE_TOKEN'; exit 1; }
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: c16e57f16e2e69ca075199f81ce20ca507348b05
+          path: cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Choose preview episode without publishing
+        id: choose
+        run: |
+          echo 'id=jungle-lost-hare' >> "$GITHUB_OUTPUT"
+          echo 'audience=kids' >> "$GITHUB_OUTPUT"
+          echo 'renderer=daily' >> "$GITHUB_OUTPUT"
+      - if: steps.choose.outputs.id != ''
+        name: Install Python drawing tools without Ubuntu apt
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          python -m pip install --retries 3 --timeout 20 cairocffi cairosvg pillow numpy edge-tts imageio-ffmpeg
+          # Use the hosted runner's existing Cairo shared library. Build pycairo
+          # only when the development headers already exist; no apt upgrades.
+          if command -v pkg-config >/dev/null && pkg-config --exists cairo; then
+            python -m pip install --retries 2 --timeout 20 pycairo || true
+          fi
+          if ! python -c 'import cairo' 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/cairo-compat"
+            printf 'from cairocffi import *\n' > "$RUNNER_TEMP/cairo-compat/cairo.py"
+            export PYTHONPATH="$RUNNER_TEMP/cairo-compat:${PYTHONPATH:-}"
+            echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          fi
+          python -c 'import cairo,cairosvg; s=cairo.ImageSurface(cairo.FORMAT_RGB24,16,16); print("Cairo drawing ready",len(s.get_data()))'
+          if ! command -v ffmpeg >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/city-bin"
+            ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/city-bin/ffmpeg"
+            echo "$RUNNER_TEMP/city-bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/city-bin:$PATH"
+          fi
+          ffmpeg -version | sed -n '1p'
+      - if: steps.choose.outputs.id != ''
+        name: Install verified Sinhala Unicode font without apt
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/cartoon-fonts"
+          mkdir -p "$ROOT"
+          FONT="$ROOT/NotoSansSinhala-Regular.ttf"
+          EXPECTED=31f83eec724a27779d1434afc84beabee239c0ff77dc8d04bee9f49c60b23fdd
+          SYSTEM=/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf
+          if [ -f "$SYSTEM" ] && echo "$EXPECTED  $SYSTEM" | sha256sum -c --status; then
+            cp "$SYSTEM" "$FONT"
+          else
+            # Exact Debian 2020 Noto static font, locally checked with RAQM.
+            PKG="$ROOT/fonts-noto-core.deb"
+            curl -fL --retry 2 --connect-timeout 10 --max-time 60 'https://deb.debian.org/debian/pool/main/f/fonts-noto/fonts-noto-core_20201225-2_all.deb' -o "$PKG"
+            dpkg-deb -x "$PKG" "$ROOT/extract"
+            cp "$ROOT/extract/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf" "$FONT"
+          fi
+          echo "$EXPECTED  $FONT" | sha256sum -c
+          export CARTOON_SINHALA_FONT="$FONT"
+          echo "CARTOON_SINHALA_FONT=$FONT" >> "$GITHUB_ENV"
+          python -c 'import os; from PIL import ImageFont,features; assert features.check_feature("raqm"); f=ImageFont.truetype(os.environ["CARTOON_SINHALA_FONT"],27,layout_engine=ImageFont.Layout.RAQM); print("Verified Sinhala",f.getname(),"RAQM",features.version_feature("raqm"),"HarfBuzz",features.version_feature("harfbuzz"))'
+      - name: Restore cached models and pip downloads
+        id: voice-cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: |
+            voice-models
+            ~/.cache/pip
+          key: ${{ runner.os }}-voice-studio-v4-ashoka-dilu-piper170-v1
+      - name: Install the original Voice Studio runtime
+        run: |
+          python -m pip install --retries 3 --timeout 45 'piper-tts==1.7.0' numpy imageio-ffmpeg
+          python -c 'import piper,onnxruntime;print("Piper and ONNX runtime available")'
+      - name: Download only missing or invalid Voice Studio models
+        run: |
+          python - <<'PY'
+          import pathlib,json,os,subprocess,hashlib
+          root=pathlib.Path(os.environ['CARTOON_VOICE_STUDIO_MODELS']);root.mkdir(exist_ok=True)
+          sources=[('unicef/piper-si_LK-ashoka-medium','si_LK-ashoka-medium'),('chaturadilan/dilu-tts','onnx/si_LK-dilu-medium')]
+          manifest=root/'checksums.json'
+          try: known=json.loads(manifest.read_text())
+          except (OSError,ValueError):known={}
+          result={}
+          for repo,stem in sources:
+              for ext in ('.onnx.json','.onnx'):
+                  p=root/(pathlib.Path(stem).name+ext)
+                  def valid():
+                      try:
+                          if ext=='.onnx.json':json.loads(p.read_text(encoding='utf-8'))
+                          elif p.stat().st_size<1000000:return False
+                          return known.get(p.name)==hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+                      except (OSError,ValueError):return False
+                  if not valid():
+                      tmp=p.with_suffix(p.suffix+'.part')
+                      try:
+                          subprocess.run(['curl','-fL','--retry','3','--retry-all-errors','--connect-timeout','20','--max-time','300','https://huggingface.co/'+repo+'/resolve/main/'+stem+ext,'-o',str(tmp)],check=True)
+                          if ext=='.onnx.json':json.loads(tmp.read_text(encoding='utf-8'))
+                          elif tmp.stat().st_size<1000000:raise ValueError('Incomplete ONNX model')
+                          tmp.replace(p)
+                      finally:tmp.unlink(missing_ok=True)
+                  else:print('Verified cache hit:',p.name)
+                  result[p.name]=hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+          manifest.write_text(json.dumps(result,indent=2))
+          PY
+      - name: Save verified downloads before inference
+        if: steps.voice-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            voice-models
+            ~/.cache/pip
+          key: ${{ runner.os }}-voice-studio-v4-ashoka-dilu-piper170-v1
+      - name: Render new animal-only story with original Forest2D and V4
+        working-directory: cartoon/forest2d
+        run: |
+          cat > jungle_lost_hare.py <<'PY'
+          import os, asyncio, math, json, wave, subprocess
+          import numpy as np
+          import cairo
+          import world_tumbling_hare as h
+          import sinhala_dub
+          from animate import ell
+          h.ID='jungle-lost-hare'
+          h.TITLE='කැලේ අතරමං වූ පුංචි හාවා'
+          h.ROWS=[
+           [('narrator','morning','උදෑසන පුංචි හාවා කැලේ පාර දිගේ පැන පැන ගියා.'),
+           ('son','lost','අයියෝ! ගෙදර යන පාර මට හොයාගන්න බෑ.'),
+           ('andare','help','බය වෙන්න එපා යාළුවේ. අපි එකතු වෙලා පාර හොයමු.')],
+           [('villager','river','ගඟ ළඟට යන්න එපා. ගල් තියෙන පාරෙන් යමු.'),
+           ('farmer','guide','මම ඒ පාර දන්නවා. මාත් එක්ක එන්න.'),
+           ('son','thanks','ගොඩක් ස්තුතියි යාළුවනේ!')],
+           [('wife','home','පුතේ! මම හැම තැනම ඔයාව හෙව්වා.'),
+           ('son','mother','අම්මේ! යාළුවෝ මට පාර හොයා දුන්නා.'),
+           ('narrator','ending','හැමෝම සතුටින් ගෙදර ගියා.')]]
+          h.OUT=h.ROOT/'jungle_lost_output';h.OUT.mkdir(exist_ok=True)
+          a=h.a;a.OUT=h.OUT;a.STORY=[(str(i),r) for i,r in enumerate(h.ROWS)];a.LAUGH_BEATS={}
+          duration,cues,bounds=asyncio.run(sinhala_dub.audio(a))
+          assert len(cues)==9 and all(q['backend']=='voice-studio-v4-piper' for q in cues)
+          assert [(q['speaker'],q['si']) for q in cues]==[(n,si) for rows in h.ROWS for n,_,si in rows]
+          # Original vector finishing pass: dappled canopy, layered foliage and forest floor.
+          from animate import shape, line, ell, src
+          import random
+          def forest_detail(c,i,t):
+           r=random.Random(220+i)
+           # Framing trees and vines remain behind the actors.
+           for x,sg in [(28,1),(1250,-1)]:
+            shape(c,[('M',x-35,565),('C',x+sg*12,420,x-sg*24,190,x-25,0),('L',x+35,0),('C',x+sg*12,220,x+sg*55,430,x+52,565),('Q',x,550,x-35,565),('Z',)],'#65513b','#493c2d',2)
+            for j in range(9):
+             xx=x+r.uniform(-19,24); yy=r.uniform(25,490)
+             shape(c,[('M',xx,yy),('Q',xx+sg*7,yy+23,xx+sg*3,yy+51)],None,'#8d7150',1.4)
+            for j in range(24):
+             xx=x+sg*r.uniform(0,245); yy=r.uniform(-25,102)
+             ell(c,xx,yy,r.uniform(28,65),r.uniform(12,28),r.choice(['#254b35','#376244','#4d7847','#62894c']),rot=r.uniform(-.5,.5))
+           for j in range(32):
+            x=r.uniform(55,1225); y=r.uniform(515,550)
+            ell(c,x,y,r.uniform(3,11),r.uniform(1,3),r.choice(['#81965a','#b1ad72','#887950']))
+           for j in range(5):
+            x=95+j*245+10*math.sin(t*.5+j);y=125+36*math.sin(j*1.7+t*.35)
+            ell(c,x,y,2.1,1.5,'#e5dfae')
+          def shaded(c,x,y,rx,ry,light,mid,dark,edge,rot=0):
+           c.save();c.translate(x,y);c.rotate(rot);c.scale(rx,ry)
+           g=cairo.RadialGradient(-.30,-.38,.04,0,0,1.12)
+           for p,col in [(0,light),(.57,mid),(1,dark)]:
+            g.add_color_stop_rgb(p,*[int(col[k:k+2],16)/255 for k in (1,3,5)])
+           c.arc(0,0,1,0,math.tau);c.set_source(g);c.fill_preserve();c.restore()
+           c.set_source_rgb(*[int(edge[k:k+2],16)/255 for k in (1,3,5)]);c.set_line_width(1.1);c.stroke()
+          def polished_actor(c,fn,role,x,y,t,face,z,v,m):
+           if role=='villager':
+            fn(c,x,y,t,face,z,v,m);return
+           h.start(c,x,y,face,z);c.set_line_cap(cairo.LINE_CAP_ROUND);c.set_line_join(cairo.LINE_JOIN_ROUND)
+           phase=t/(.82 if v<100 else .58)
+           if role in ('son','wife'):
+            pale=role=='wife';mid='#d7c8b3' if pale else '#b99a73';light='#f2e5d2' if pale else '#e7c9a0';dark='#9c8c79' if pale else '#806346';edge='#65513c'
+            phase=t*2.2
+            if v>0:
+             q=phase%1;strength=min(1,v/45);c.translate(0,-24*strength*math.sin(math.pi*q)**2);c.scale(1+.10*strength*math.sin(math.tau*q),1-.12*strength*math.sin(math.tau*q))
+            for k,xx in enumerate((-26,20)):hop_paw(c,xx,-25,phase+(.10 if k else 0),v,z,dark,dark,7,True)
+            shaded(c,-39,-27,12,12,'#fff9ed','#e9dfcd','#b8ac98',edge)
+            shaded(c,-12,-32,34,28,light,mid,dark,edge,-.10)
+            for k in range(7):
+             xx=-32+k*5;yy=-40+3*math.cos(k);shape(c,[('M',xx,yy),('Q',xx-3,yy+3,xx-1,yy+6)],None,dark,.55)
+            shaded(c,-24,-20,21,18,light,mid,dark,edge,.25)
+            for k,xx in enumerate((-24,20)):hop_paw(c,xx,-22,phase+.28+(.10 if k else 0),v,z,mid,dark,8)
+            for k,(xx,yy) in enumerate([(13,-78),(31,-80)]):
+             tilt=-.30+.16*k+.12*math.sin(t*5+k)*float(v>1)
+             shaded(c,xx,yy,8,30,light,mid,dark,edge,tilt)
+             shaded(c,xx+1,yy,4,23,'#ffe1d6','#d99d9a','#a96d72',edge,tilt)
+            shaded(c,24,-52,25,23,light,mid,dark,edge)
+            ell(c,38,-41,16,12,'#f6e8d3');ell(c,47,-46,5,3.5,'#815451')
+            h.animals.eye(c,31,-57,t,size=5.2)
+            if m>.12:ell(c,40,-34,7,2+5*m,'#783f40',edge,1)
+            else:shape(c,[('M',47,-42),('Q',44,-34,35,-36)],None,edge,1)
+            for k in range(3):line(c,[(40,-41+k*3),(57,-44+k*5)],'#8d7359',.65)
+           elif role=='farmer':
+            mid='#929fa5';dark='#62747d';edge='#46565e';light='#c9d1d0'
+            for k,xx in enumerate((-52,42)):h.paw(c,xx,-70,phase+k*.5+.5,v,z,dark,dark,20)
+            shape(c,[('M',-79,-94),('C',-111,-69,-105,-43,-99,-38)],None,dark,4)
+            ell(c,-99,-37,5,8,edge)
+            shaded(c,-13,-91,85,55,light,mid,dark,edge)
+            for k in range(5):
+             xx=-67+k*18;shape(c,[('M',xx,-119),('Q',xx+7,-124,xx+13,-121)],None,'#a9b2b0',.75)
+            for k,xx in enumerate((-48,42)):
+             h.paw(c,xx,-66,phase+k*.5,v,z,mid,dark,21)
+            shaded(c,77,-108,43,38,light,mid,dark,edge)
+            c.save();c.translate(43,-108);c.rotate(.11*math.sin(t*2));shaded(c,0,0,34,47,'#d2c1bd','#a5959a','#65737d',edge,-.2)
+            shape(c,[('M',-12,-30),('Q',-29,0,-8,31)],None,'#847e83',1.4);c.restore()
+            lift=7*math.sin(t*2.1)+6*min(1,v/45)
+            shape(c,[('M',104,-117),('C',131,-109,128,-80,123,-62),('Q',116,-34,139,-34-lift),('Q',151,-37-lift,153,-49-lift),('L',165,-47-lift),('Q',164,-22-lift,143,-19-lift),('C',110,-16,99,-40,103,-67),('L',91,-89),('Z',)],mid,edge,1.4)
+            for k in range(5):
+             yy=-94+k*8;shape(c,[('M',108,yy),('Q',117,yy+4,123,yy)],None,'#73858d',.8)
+            shape(c,[('M',98,-87),('Q',123,-73,137,-91),('Q',127,-77,100,-98),('Z',)],'#f5ebd6',edge,.9)
+            h.animals.eye(c,94,-117,t,size=4.8)
+            if m>.1:ell(c,97,-81,7,2+4*m,'#65474a')
+           elif role=='andare':
+            mid='#a47650';light='#d7ad7c';dark='#67472f';edge='#513c2b'
+            shape(c,[('M',-32,-43),('C',-90,-62,-88,-122,-60,-109),('Q',-40,-99,-57,-87)],None,dark,7)
+            for k,xx in enumerate((-26,18)):h.paw(c,xx,-38,phase+k*.5+.5,v,z,dark,dark,8)
+            shaded(c,-10,-47,36,28,light,mid,dark,edge,-.13)
+            for k in range(8):
+             xx=-32+k*5;yy=-53+4*math.sin(k*.5);shape(c,[('M',xx,yy),('Q',xx-3,yy+4,xx,yy+7)],None,dark,.65)
+            for k,xx in enumerate((-24,22)):h.paw(c,xx,-38,phase+k*.5,v,z,mid,dark,9)
+            shaded(c,19,-74,12,14,light,mid,dark,edge)
+            ell(c,19,-74,6,8,'#ceaaa1')
+            shaded(c,38,-71,27,25,light,mid,dark,edge)
+            shaded(c,45,-67,19,18,'#ffe3bd','#dfb58d','#ad7857',edge)
+            h.animals.eye(c,51,-76,t,size=4.5)
+            ell(c,60,-64,4,3,edge)
+            if m>.1:ell(c,54,-54,8,2+5*m,'#783e3c',edge,1)
+            else:shape(c,[('M',48,-55),('Q',54,-51,61,-56)],None,edge,1.2)
+           else:
+            c.restore();fn(c,x,y,t,face,z,v,m);return
+           c.restore()
+          def rock_y(x):return 641-0.047*x+8*math.sin(x/210)
+          def jungle_world(i,t):
+           s=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720);c=cairo.Context(s)
+           r=random.Random(800+i)
+           from animate import gradient
+           gradient(c,0,0,0,720,[(0,'#c4d9b7'),(.55,'#547952'),(1,'#334b32')]);c.paint()
+           for layer in range(3):
+            for j in range(18):
+             x=j*80+r.randint(-35,35);base=365+layer*66+r.randint(-15,15);height=r.randint(200,410);w=8+layer*9
+             col=['#729779','#426b4a','#34543b'][layer]
+             shape(c,[('M',x-w,base),('Q',x-w*.2,base-height*.55,x-w*.35,base-height),('L',x+w*.5,base-height),('Q',x+w*.2,base-height*.5,x+w,base),('Z',)],col)
+             for k in range(9):
+              xx=x+r.uniform(-65,65);yy=base-height+r.uniform(-45,30)
+              ell(c,xx,yy,36+layer*12,23+layer*7,r.choice(['#315c3b','#487b46','#658e50','#789e5b']),rot=.08*math.sin(t*.8+k))
+           gradient(c,0,470,0,720,[(0,'#88a362'),(1,'#49653a')]);c.rectangle(0,470,1280,250);c.fill()
+           if i==1:
+            shape(c,[('M',0,395),('C',380,380,840,450,1280,375),('L',1280,510),('C',840,550,380,465,0,515),('Z',)],'#619b99','#365f60',3)
+            for k in range(28):
+             x=(k*63+t*19)%1280;yy=426+(k%5)*15+18*math.sin(x/220)
+             shape(c,[('M',x,yy),('Q',x+12,yy-3,x+35,yy)],None,'#a9d3bc',1.5)
+           shape(c,[('M',0,620),('C',280,525,780,595,1280,545),('L',1280,720),('L',0,720),('Z',)],'#9f8a5d')
+           shape(c,[('M',0,641),('C',280,550,780,614,1280,568),('L',1280,690),('C',700,730,250,665,0,720),('Z',)],'#c4ac77')
+           for k in range(120):
+            x=r.uniform(0,1280);yy=r.uniform(550,715)
+            ell(c,x,yy,r.uniform(1,5),r.uniform(.6,2),r.choice(['#a18a61','#d7bd86','#897a57']))
+           if i==1:
+            # A continuous rocky trail; all actors use the same centerline below.
+            for k in range(34):
+             x=k*40; yy=rock_y(x)
+             for row in (-1,0,1):
+              xx=x+r.uniform(-13,13);cy=yy+row*22+r.uniform(-5,5)
+              shaded(c,xx,cy,r.uniform(14,26),r.uniform(8,13),'#d8cabb','#a49e89','#706f62','#64675b',r.uniform(-.2,.2))
+            for k in range(22):
+             x=r.uniform(0,1280);yy=rock_y(x)+r.choice([-1,1])*r.uniform(39,55)
+             ell(c,x,yy,9,4,'#777c65')
+           if i==2:
+            # A natural rabbit burrow beneath roots, never a human building.
+            shape(c,[('M',890,550),('Q',925,400,1020,412),('Q',1130,415,1180,550),('Z',)],'#86754b','#504c30',3)
+            shaded(c,1020,522,50,43,'#514637','#352f28','#221e1a','#52472f')
+            for k in range(8):
+             x=890+k*37
+             shape(c,[('M',x,480),('Q',x-20,512,x-37,558)],None,'#5a4930',7)
+           for k in range(35):
+            x=r.uniform(0,1280);yy=r.choice([r.uniform(485,535),r.uniform(706,735)])
+            for j in range(5):
+             dx=(j-2)*8;dy=18+6*math.sin(j+k);w=2*math.sin(t*1.4+k+j)
+             shape(c,[('M',x,yy),('Q',x+dx*.5+w,yy-dy,x+dx+w,yy-dy*1.4)],None,r.choice(['#527d3e','#86a85a','#345b35']),2.5)
+           forest_detail(c,i,t)
+           # Warm translucent sunlight and varied tropical foliage, behind actors.
+           for k in range(4):
+            x=210+k*255
+            c.move_to(x,0);c.line_to(x+34,0);c.line_to(x+290,540);c.line_to(x+120,540);c.close_path()
+            c.set_source_rgba(.98,.91,.65,.045);c.fill()
+           for k in range(18):
+            x=r.uniform(20,1260);yy=r.uniform(465,522)
+            for j in range(5):
+             sg=-1 if j%2 else 1;dx=sg*(12+j*5);dy=18+j*5
+             shape(c,[('M',x,yy),('Q',x+dx,yy-dy*.4,x+dx,yy-dy),('Q',x+dx*.25,yy-dy*.7,x,yy),('Z',)],r.choice(['#477c43','#63964f','#8bad61','#35643c']))
+           # foreground foliage with rooted stems and a softer warm light pool
+           for side in (0,1):
+            for k in range(8):
+             x=(18+k*9) if side==0 else (1262-k*9);yy=713
+             dx=(1 if side==0 else -1)*(22+k*4);dy=35+k*5
+             shape(c,[('M',x,yy),('Q',x+dx*.3,yy-dy,x+dx,yy-dy),('Q',x+dx*.7,yy-9,x,yy),('Z',)],['#31583c','#487444','#72924f'][k%3])
+           return s,c
+          def hop_paw(c,x,top,phase,v,z,col,dark,w=8,hind=False):
+           q=phase%1
+           strength=min(1,max(0,v)/45)
+           dx=12*strength*math.sin(math.tau*(q+(.18 if hind else -.08)))
+           lift=(10 if hind else 7)*strength*max(0,math.sin(math.pi*q))
+           line(c,[(x,top),(x+dx*.4,top*.45),(x+dx,-lift-3)],dark,w+2)
+           line(c,[(x,top),(x+dx*.4,top*.45),(x+dx,-lift-3)],col,w)
+           ell(c,x+dx+3,-lift-2,w*.8,3.8,col,dark,1)
+          def directional_view(c,role,x,y,t,z,v,m,front):
+           # Dedicated front/rear silhouette with symmetric ears and paired limbs.
+           col,light,dark={'son':('#b99a73','#e7c9a0','#806346'),'wife':('#d7c8b3','#f2e5d2','#9c8c79'),'farmer':('#929fa5','#c9d1d0','#62747d'),'andare':('#a47650','#d7ad7c','#67472f'),'villager':('#ae8452','#e8c58b','#765337')}[role]
+           h.animals.shadow(c,x,y,43*z,6*z);c.save();c.translate(x,y);c.scale(z,z)
+           rabbit=role in ('son','wife');ele=role=='farmer';monkey=role=='andare'
+           w=39 if ele else 24;head_y=-100 if ele else -55;body_y=-65 if ele else -34
+           if rabbit:c.translate(0,-22*min(1,v/45)*math.sin(math.pi*((t*2.2)%1))**2)
+           # Depth-facing feet move vertically, not sideways across the silhouette.
+           for k,xx in enumerate((-w*.63,w*.63)):
+            q=(t*(2.2 if rabbit else 1.35)+(0 if rabbit else k*.5))%1
+            lift=min(1,v/45)*max(0,math.sin(math.tau*q))* (9 if rabbit else 5)
+            width=11 if ele else 6
+            line(c,[(xx,body_y*.65),(xx, -12),(xx,-3-lift)],dark,width*2+2)
+            line(c,[(xx,body_y*.65),(xx,-12),(xx,-3-lift)],col,width*2)
+            ell(c,xx,-3-lift,width,5,col,dark,1)
+           shaded(c,0,body_y,w,45 if ele else 28,light,col,dark,dark)
+           if ele:
+            for sg in (-1,1):shaded(c,sg*35,-103,23,35,light,col,dark,dark,sg*.17)
+           elif rabbit:
+            for sg in (-1,1):shaded(c,sg*13,-79,7,28,light,col,dark,dark,sg*.15)
+           elif monkey:
+            for sg in (-1,1):shaded(c,sg*23,-58,10,12,light,col,dark,dark)
+           else:
+            for sg in (-1,1):shaded(c,sg*18,-73,7,15,light,col,dark,dark,sg*.6)
+           shaded(c,0,head_y,34 if ele else 24,30 if ele else 23,light,col,dark,dark)
+           if front:
+            for sg in (-1,1):h.animals.eye(c,sg*(13 if ele else 10),head_y-4,t,size=4.5)
+            if ele:
+             shape(c,[('M',-10,-94),('Q',-14,-58,-5,-35),('Q',8,-25,12,-38),('Q',4,-65,10,-94),('Z',)],col,dark,1.4)
+            else:
+             ell(c,0,head_y+10,13,9,light);ell(c,0,head_y+5,4,3,dark)
+             if m>.1:ell(c,0,head_y+15,6,2+4*m,'#783f40')
+           elif rabbit:shaded(c,0,-25,10,10,'#fff7e8',light,col,dark)
+           else:shape(c,[('M',0,body_y),('Q',12+4*math.sin(t*3),-25,5,-12)],None,dark,4)
+           c.restore()
+          def render(i,t,span,local):
+           s,c=jungle_world(i,t)
+           entries=[]
+           def actor(role,xa,xb,y,face,begin=0,end=2,ya=None,view=None):
+            x,v=h.travel(t,begin,end,xa,xb);fn,z=h.CAST[role];m=h.say(local,role,t)
+            yy=y if ya is None else h.travel(t,begin,end,ya,y)[0]
+            if ya is not None:v=math.hypot(v,h.travel(t,begin,end,ya,y)[1]);z*=.78+.22*(yy-500)/160
+            if i==1:yy=rock_y(x);z*=.85+.15*(yy-570)/75
+            def paint():
+             if view is not None:directional_view(c,role,x,yy,t,z,v,m,view=='front')
+             else:polished_actor(c,fn,role,x,yy,t,face,z,v,m)
+            entries.append((yy,paint))
+           if i==0:
+            actor('son',340,520,646,1,0,2.5,ya=535,view='front');actor('andare',1100,850,615,-1,2,4.5,ya=540)
+           elif i==1:
+            actor('son',130,480,657,1,0,span*.85);actor('villager',430,760,600,1,0,span*.85);actor('farmer',850,1100,610,1,0,span*.85)
+           else:
+            actor('son',260,665,660,1,0,2.5,ya=570);actor('wife',1020,870,650,-1,0,2,ya=565);actor('farmer',140,290,590,1,0,2,ya=650,view='rear')
+           for _,paint in sorted(entries,key=lambda q:q[0]):paint()
+           # Continuous, modest camera push-in; subtitle layer remains screen-fixed.
+           s.flush()
+           zoom=1+.035*(.5-.5*math.cos(math.pi*min(1,t/max(.1,span))))
+           framed=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720);fc=cairo.Context(framed)
+           fc.translate(640,360);fc.scale(zoom,zoom);fc.translate(-640,-360)
+           fc.set_source_surface(s,0,0);fc.paint();framed.flush()
+           return h.sub.compose(framed,t,local)
+          local=[[dict(q,start=q['start']-lo,end=q['end']-lo) for q in cues if q['scene']==name] for name,lo,hi in bounds]
+          for i,(_,lo,hi) in enumerate(bounds):render(i,min(3,hi-lo),hi-lo,local[i]).write_to_png(str(h.OUT/f'scene_{i+1}.png'))
+          # Preserve original narration with quiet original footstep effects; no English fallback.
+          with wave.open(str(h.OUT/'dialogue.wav'),'rb') as w:
+           sr=w.getframerate();assert sr==24000;pcm=np.frombuffer(w.readframes(w.getnframes()),dtype='<i2').astype(np.float32)/32768
+          rng=np.random.default_rng(88)
+          for _,lo,hi in bounds:
+           for at in np.arange(lo+.2,min(lo+2,hi),.5):
+            j=int(at*sr);n=min(int(.12*sr),len(pcm)-j)
+            if n>0:
+             t=np.arange(n)/sr;pcm[j:j+n]+=.025*rng.normal(0,1,n)*np.exp(-t*40)
+          # Quiet original synthesized forest ambience, with stream only in river shot.
+          for i,(_,lo,hi) in enumerate(bounds):
+           j=max(0,int(lo*sr));n=min(len(pcm)-j,int((hi-lo)*sr))
+           if n<=0:continue
+           tt=np.arange(n)/sr;noise=rng.normal(0,1,n)
+           breeze=np.convolve(noise,np.ones(32)/32,mode='same')*.012
+           fade=np.minimum(1,np.minimum(tt*4,(n/sr-tt)*4))
+           bed=breeze
+           if i==1:bed=bed+np.convolve(noise,np.ones(9)/9,mode='same')*.018
+           for at in np.arange(.7,n/sr-.3,3.1):
+            k=int(at*sr);length=min(int(.24*sr),n-k);u=np.arange(length)/sr
+            bed[k:k+length]+=.012*np.sin(2*np.pi*(2100*u+450*u*u))*np.sin(np.pi*u/.24)**2
+           pcm[j:j+n]+=bed*fade
+          a.old.write_wav(h.OUT/'mixed.wav',pcm/max(1,float(np.max(np.abs(pcm)))/.96))
+          proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pixel_format','bgr0','-video_size','1280x720','-framerate','30','-i','-','-an','-c:v','libx264','-threads','4','-preset','veryfast','-crf','21','-pix_fmt','yuv420p',str(h.OUT/'silent.mp4')],stdin=subprocess.PIPE)
+          i=0
+          for j in range(duration*30):
+           t=j/30
+           while i+1<len(bounds) and t>=bounds[i+1][1]:i+=1
+           _,lo,hi=bounds[i]
+           surface=render(i,max(0,t-lo),hi-lo,local[i])
+           surface.flush()
+           assert surface.get_width()==1280 and surface.get_height()==720
+           assert surface.get_stride()==1280*4
+           frame=bytes(surface.get_data())
+           assert len(frame)==1280*720*4
+           written=proc.stdin.write(frame)
+           assert written==len(frame), (j,written,len(frame))
+           if j%150==0: print('Rendered',j,'/',duration*30,flush=True)
+          proc.stdin.close();assert proc.wait()==0
+          dst=h.OUT/'Jungle-Lost-Hare.mp4'
+          subprocess.run(['ffmpeg','-v','error','-y','-i',str(h.OUT/'silent.mp4'),'-i',str(h.OUT/'mixed.wav'),'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-movflags','+faststart',str(dst)],check=True)
+          subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(dst),'-f','null','-'],check=True)
+          (h.OUT/'verification.json').write_text(json.dumps(dict(id=h.ID,scenes=3,lines=9,language='si-LK',animals_only=True,preview=True,manual_review_required=True,duration=duration),ensure_ascii=False))
+          PY
+          python -m py_compile jungle_lost_hare.py
+          python jungle_lost_hare.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Jungle-Cinematic-Forest-Sinhala
+          path: |
+            cartoon/forest2d/jungle_lost_output/Jungle-Lost-Hare.mp4
+            cartoon/forest2d/jungle_lost_output/cues.json
+            cartoon/forest2d/jungle_lost_output/verification.json
+            cartoon/forest2d/jungle_lost_output/scene_*.png
+          if-no-files-found: error
+          retention-days: 14
