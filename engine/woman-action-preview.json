@@ -1,0 +1,217 @@
+{
+  "id": "woman-village-short-action-test",
+  "title": "අලුත් මඟ",
+  "category": "rasakatha",
+  "genre": "village drama",
+  "story_type": "original_comedy",
+  "country": "Sri Lanka",
+  "sources": [],
+  "dialogue_style": "native-sinhala-v3",
+  "scenes": [
+    {
+      "env": "road_side",
+      "cast": [
+        "wife",
+        "elderwoman"
+      ],
+      "positions": [
+        540,
+        780
+      ],
+      "facing": {
+        "wife": "right",
+        "elderwoman": "left"
+      },
+      "rows": [
+        {
+          "n": "narrator",
+          "en": "Morning arrival",
+          "si": "උදෑසන මාලා ගමේ පාර දිගේ ඇවිදගෙන ආවා.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "elderwoman",
+          "en": "Call daughter",
+          "si": "දුවේ, පොඩ්ඩක් මෙහාට එන්නකෝ.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "wife",
+          "en": "Coming now",
+          "si": "ආ අත්තම්මේ, මොකද වුණේ?",
+          "act": "surprised",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {
+        "wife": {
+          "from": [
+            160,
+            625
+          ],
+          "cue": "Morning arrival",
+          "kind": "walk"
+        }
+      },
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": true,
+      "speaker_acting_v2": true,
+      "v5_directed": true,
+      "dialogue_targets": {
+        "Call daughter": "wife",
+        "Coming now": "elderwoman"
+      },
+      "gestures": {}
+    },
+    {
+      "env": "road_side",
+      "cast": [
+        "wife",
+        "villager"
+      ],
+      "positions": [
+        500,
+        760
+      ],
+      "facing": {
+        "wife": "right",
+        "villager": "left"
+      },
+      "rows": [
+        {
+          "n": "narrator",
+          "en": "Walk to junction",
+          "si": "මාලා පාර දිගේ ඉස්සරහට ගියා. හන්දියේදී ඇයට ගමේ තරුණයෙක් හමු වුණා.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "wife",
+          "en": "Ask directions",
+          "si": "මල්ලි, අත්තම්මගේ ගෙදරට යන පාර කොහෙද?",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "villager",
+          "en": "Point way",
+          "si": "අර ගහ ළඟින් දකුණට හැරෙන්න අක්කේ.",
+          "act": "point",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "wife",
+          "en": "Thanks",
+          "si": "හරි මල්ලි, බොහොම ස්තුතියි.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {
+        "wife": {
+          "from": [
+            140,
+            625
+          ],
+          "cue": "Walk to junction",
+          "kind": "walk"
+        }
+      },
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": true,
+      "speaker_acting_v2": true,
+      "v5_directed": true,
+      "dialogue_targets": {
+        "Ask directions": "villager",
+        "Point way": "wife",
+        "Thanks": "villager"
+      },
+      "gestures": {
+        "Point way": "point"
+      }
+    },
+    {
+      "env": "mud_house",
+      "cast": [
+        "wife",
+        "elderwoman"
+      ],
+      "positions": [
+        520,
+        760
+      ],
+      "facing": {
+        "wife": "right",
+        "elderwoman": "left"
+      },
+      "rows": [
+        {
+          "n": "narrator",
+          "en": "Return home",
+          "si": "මාලා අත්තම්මා එක්ක ගෙදරටම ගියා.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "wife",
+          "en": "Arrived",
+          "si": "අත්තම්මේ, අපි ගෙදරට ආවා.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "elderwoman",
+          "en": "Thank daughter",
+          "si": "අනේ දුවේ, උඹට ගොඩක් පින්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {
+        "wife": {
+          "from": [
+            180,
+            625
+          ],
+          "cue": "Return home",
+          "kind": "walk"
+        },
+        "elderwoman": {
+          "from": [
+            420,
+            625
+          ],
+          "cue": "Return home",
+          "kind": "walk"
+        }
+      },
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": false,
+      "speaker_acting_v2": true,
+      "v5_directed": true,
+      "dialogue_targets": {
+        "Arrived": "elderwoman",
+        "Thank daughter": "wife"
+      },
+      "gestures": {}
+    }
+  ]
+}
