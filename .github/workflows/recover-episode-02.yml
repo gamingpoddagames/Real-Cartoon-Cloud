@@ -1,0 +1,68 @@
+name: Recover verified Episode 02 publication
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recover-episode-02.yml']
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: real-cartoon-cloud
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: main
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - uses: actions/download-artifact@v4
+        with:
+          run-id: 48933435656
+          artifact-ids: 16599651506
+          github-token: ${{ github.token }}
+          path: publish_episode
+      - name: Verify preserved master and story
+        run: |
+          python -m pip install --retries 3 pillow google-api-python-client google-auth
+          python - <<'PY'
+          import json,pathlib,hashlib
+          p=pathlib.Path('publish_episode')
+          v=json.loads((p/'verification.json').read_text())
+          q=json.loads((p/'quality_gate.json').read_text())
+          r=json.loads((p/'post_render_review/report.json').read_text())
+          assert v['id']==q['story_id']=='local-andare-adventures-s01e02-20261212'
+          assert q['status']==r['technical_status']=='passed'
+          assert v['character_renderer']=='live_human_v3_pose_adapter'
+          assert hashlib.file_digest((p/v['video']).open('rb'),'sha256').hexdigest()==r['video_sha256']
+          assert 'live_human_v3_pose_adapter' in pathlib.Path('tools/real_cartoon_auto_publish.py').read_text()
+          PY
+      - name: Publish verified episode without re-render
+        env:
+          STORY_ID: local-andare-adventures-s01e02-20261212
+          REAL_CARTOON_AUTO: '1'
+          REAL_CARTOON_IMMEDIATE: 'false'
+          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+        run: python tools/real_cartoon_auto_publish.py publish_episode kids
+      - name: Promote verified episode
+        env:
+          CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
+          CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          python -m pip install requests requests-toolbelt
+          python tools/cartoon_world_youtube_promo.py publish_episode
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() && hashFiles('publish_episode/youtube_publication.json') != '' }}
+        with:
+          name: Episode-02-publication-receipts
+          path: |
+            publish_episode/youtube_publication.json
+            publish_episode/facebook_promotion.json
