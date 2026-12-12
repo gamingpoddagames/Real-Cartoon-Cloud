@@ -1,0 +1,309 @@
+{
+  "id": "local-andare-adventures-s01e02-20261212",
+  "title": "අන්දරේගේ අලුත් ගමන 02 - ගමේ ඉල්ලීම",
+  "category": "andare",
+  "genre": "royal comedy",
+  "genre_kind": "series",
+  "story_type": "original_comedy",
+  "country": "Sri Lanka",
+  "sources": [],
+  "dialogue_style": "native-sinhala-v3",
+  "generation": {
+    "engine": "reviewed-sinhala-script",
+    "script_method": "native-sinhala-v3",
+    "scene_plan_reviewed": true,
+    "fiction": true,
+    "series": "Andare Adventures",
+    "episode": 2,
+    "sinhala_words": 157
+  },
+  "youtube": {
+    "title": "අන්දරේගේ අලුත් ගමන 02 - ගමේ ඉල්ලීම",
+    "headline": "ගමේ ඉල්ලීම",
+    "hook": "අන්දරේ ගමේ මිනිසුන්ගේ ඉල්ලීම් රජතුමාට කියයි.",
+    "audience": "kids",
+    "thumbnail_scene": 5,
+    "tags": [
+      "සිංහල කාටූන්",
+      "අන්දරේ",
+      "Real Cartoon"
+    ]
+  },
+  "scenes": [
+    {
+      "env": "road_side",
+      "cast": [
+        "andare",
+        "farmer"
+      ],
+      "positions": [
+        430,
+        830
+      ],
+      "facing": {
+        "andare": "right",
+        "farmer": "left"
+      },
+      "rows": [
+        {
+          "n": "farmer",
+          "si": "අන්දරේ, අද රජ වාසලට යන ගමන්ද?",
+          "en": "අන්දරේ, අද රජ වාසලට යන ගමන්ද?",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "andare",
+          "si": "ඔව් මාමේ, රජතුමා අද මට අලුත් වැඩක් බාර දෙන්න ඉන්නවා.",
+          "en": "ඔව් මාමේ, රජතුමා අද මට අලුත් වැඩක් බාර දෙන්න ඉන්නවා.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "farmer",
+          "si": "එහෙනම් මේ පාරෙන් යන්න. ඉස්සරහ පාරේ ගහක් වැටිලා.",
+          "en": "එහෙනම් මේ පාරෙන් යන්න. ඉස්සරහ පාරේ ගහක් වැටිලා.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "andare",
+          "si": "බොහොම ස්තුතියි මාමේ. මම එහෙනම් මේ පාරෙන් යන්නම්.",
+          "en": "බොහොම ස්තුතියි මාමේ. මම එහෙනම් මේ පාරෙන් යන්නම්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {},
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": true,
+      "speaker_acting_v2": true
+    },
+    {
+      "env": "court",
+      "cast": [
+        "andare",
+        "king"
+      ],
+      "positions": [
+        430,
+        850
+      ],
+      "facing": {
+        "andare": "right",
+        "king": "left"
+      },
+      "rows": [
+        {
+          "n": "king",
+          "si": "අන්දරේ, අද ගමේ වෙළෙඳපොළේ මිනිස්සුන්ට මොනවද අඩු කියලා හොයාගෙන එන්න.",
+          "en": "අන්දරේ, අද ගමේ වෙළෙඳපොළේ මිනිස්සුන්ට මොනවද අඩු කියලා හොයාගෙන එන්න.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "andare",
+          "si": "මහරජතුමනි, මම ගිහින් මිනිස්සු එක්ක කතා කරලා බලන්නම්.",
+          "en": "මහරජතුමනි, මම ගිහින් මිනිස්සු එක්ක කතා කරලා බලන්නම්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "king",
+          "si": "කාටවත් කරදර නොකර හොඳින් අහලා බලන්න.",
+          "en": "කාටවත් කරදර නොකර හොඳින් අහලා බලන්න.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "andare",
+          "si": "හොඳමයි මහරජතුමනි, හවසට මම ආපහු එන්නම්.",
+          "en": "හොඳමයි මහරජතුමනි, හවසට මම ආපහු එන්නම්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {},
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": false,
+      "speaker_acting_v2": true
+    },
+    {
+      "env": "road_side",
+      "cast": [
+        "andare",
+        "villager"
+      ],
+      "positions": [
+        420,
+        830
+      ],
+      "facing": {
+        "andare": "right",
+        "villager": "left"
+      },
+      "rows": [
+        {
+          "n": "villager",
+          "si": "අන්දරේ, අද අපේ ගමේ වෙළෙඳපොළට යන අයට හරිම මහන්සියි.",
+          "en": "අන්දරේ, අද අපේ ගමේ වෙළෙඳපොළට යන අයට හරිම මහන්සියි.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "andare",
+          "si": "ඇයි මල්ලි, පාරේ මොකක් හරි කරදරයක් තියෙනවද?",
+          "en": "ඇයි මල්ලි, පාරේ මොකක් හරි කරදරයක් තියෙනවද?",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "villager",
+          "si": "නෑ අයියේ, වතුර ටිකක් බොන්නවත් තැනක් නැහැ.",
+          "en": "නෑ අයියේ, වතුර ටිකක් බොන්නවත් තැනක් නැහැ.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "andare",
+          "si": "ඒක නම් රජතුමාට කියන්න ඕනෑ වැදගත් දෙයක්.",
+          "en": "ඒක නම් රජතුමාට කියන්න ඕනෑ වැදගත් දෙයක්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {},
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": true,
+      "speaker_acting_v2": true
+    },
+    {
+      "env": "road_front",
+      "cast": [
+        "andare",
+        "elderwoman"
+      ],
+      "positions": [
+        490,
+        790
+      ],
+      "facing": {
+        "andare": "right",
+        "elderwoman": "left"
+      },
+      "rows": [
+        {
+          "n": "elderwoman",
+          "si": "පුතේ, මට මේ බඩු ටික ගෙනියන්න හරිම අමාරුයි.",
+          "en": "පුතේ, මට මේ බඩු ටික ගෙනියන්න හරිම අමාරුයි.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "andare",
+          "si": "අත්තම්මේ, මම ඔයා එක්ක හෙමින් ඉස්සරහට යන්නම්.",
+          "en": "අත්තම්මේ, මම ඔයා එක්ක හෙමින් ඉස්සරහට යන්නම්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "elderwoman",
+          "si": "අනේ පුතේ, පාර අයිනේ වාඩි වෙන්න තැනක් තිබුණා නම් හොඳයි.",
+          "en": "අනේ පුතේ, පාර අයිනේ වාඩි වෙන්න තැනක් තිබුණා නම් හොඳයි.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "andare",
+          "si": "අත්තම්මේ, මම ඒ ගැනත් රජතුමාට කියන්නම්.",
+          "en": "අත්තම්මේ, මම ඒ ගැනත් රජතුමාට කියන්නම්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {},
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": true,
+      "speaker_acting_v2": true
+    },
+    {
+      "env": "court",
+      "cast": [
+        "andare",
+        "king"
+      ],
+      "positions": [
+        430,
+        850
+      ],
+      "facing": {
+        "andare": "right",
+        "king": "left"
+      },
+      "rows": [
+        {
+          "n": "king",
+          "si": "අන්දරේ, ගමේ මිනිස්සු මොනවද ඉල්ලන්නේ?",
+          "en": "අන්දරේ, ගමේ මිනිස්සු මොනවද ඉල්ලන්නේ?",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "andare",
+          "si": "මහරජතුමනි, මිනිස්සුන්ට රත්තරන් ඕනෑ නැහැ. වතුර බොන්න තැනකුයි විවේක ගන්න සෙවණකුයි ඕනෑ.",
+          "en": "මහරජතුමනි, මිනිස්සුන්ට රත්තරන් ඕනෑ නැහැ. වතුර බොන්න තැනකුයි විවේක ගන්න සෙවණකුයි ඕනෑ.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "king",
+          "si": "හොඳයි අන්දරේ, ඒ දෙකම සකස් කරන්න මම කියන්නම්.",
+          "en": "හොඳයි අන්දරේ, ඒ දෙකම සකස් කරන්න මම කියන්නම්.",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        },
+        {
+          "n": "andare",
+          "si": "එහෙනම් මහරජතුමනි, මටත් හෙට ඒ සෙවණේ ටිකක් නිදාගන්න පුළුවන්නේ!",
+          "en": "එහෙනම් මහරජතුමනි, මටත් හෙට ඒ සෙවණේ ටිකක් නිදාගන්න පුළුවන්නේ!",
+          "act": "talk",
+          "laugh": [],
+          "reactions": {}
+        }
+      ],
+      "blocking": {},
+      "visual": {},
+      "weather": "clear",
+      "time_of_day": "day",
+      "ambient_extras": false,
+      "speaker_acting_v2": true
+    }
+  ]
+}
