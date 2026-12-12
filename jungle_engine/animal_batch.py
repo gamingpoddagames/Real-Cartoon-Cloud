@@ -5,6 +5,7 @@ import sinhala_dub
 from jungle_animals import jungle_world,hop_travel
 from animal_rigs import draw_animal
 from rabbit_rig import rabbit as dedicated_rabbit
+from wildlife_rigs import draw_rear
 out=Path('animal_batch');out.mkdir(exist_ok=True)
 animals=['lion','hare','monkey','deer','boar','snake','parrot','tiger','bear','crocodile','peacock','elephant']
 names=['සිංහයා','හාවා','වඳුරා','මුවා','වල් ඌරා','සර්පයා','ගිරවා','කොටියා','වලසා','කිඹුලා','මොනරා','අලියා']
@@ -27,6 +28,7 @@ for i,(species,(_,lo,hi)) in enumerate(zip(animals,bounds)):
   view=['right','left','front','rear','front'][shot]
   x=640;y=620;z=2.5;v=0;m=0;q=None;action='auto'
   if species in ('crocodile','tiger','lion'):z=2.0
+  if species=='tiger':z=1.8
   if species=='elephant':z=1.65
   if species=='deer':z=1.9
   if species=='hare':z=1.8
@@ -42,6 +44,7 @@ for i,(species,(_,lo,hi)) in enumerate(zip(animals,bounds)):
     if species in ('crocodile','tiger','lion','deer'):z*=.8
     if species=='elephant':z*=.65
     if species=='hare':z*=.70
+    if species=='tiger':z*=.9
   else:
    if species=='hare' and t<lead:
     action='sniff' if t<14 else ('groom' if t<16 else 'stand')
@@ -53,7 +56,8 @@ for i,(species,(_,lo,hi)) in enumerate(zip(animals,bounds)):
    y-=42*z+flight*(170+10*math.sin(t*4))
    if 12<=t<13.5:v=45*flight
   s,c=jungle_world(0,t)
-  if species=='hare':dedicated_rabbit(c,x,y,t,z,v,m,view,q=q,action=action)
+  if species=='hare' and view=='rear':draw_rear(c,species,x,y,t,z,v,q)
+  elif species=='hare':dedicated_rabbit(c,x,y,t,z,v,m,view,q=q,action=action)
   else:draw_animal(c,species,x,y,t,z,v,m,view)
   s.flush()
   if j%90==45:s.write_to_png(str(out/f'{species}_{j//90}.png'))
