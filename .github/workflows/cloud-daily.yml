@@ -77,7 +77,15 @@ jobs:
                       for row in scene['rows']: check_dialogue(row['si'])
               except AssertionError:
                   print('Skipping script with disallowed expressions:',story['id'])
-              else: accepted.append(story)
+              else:
+                  if story['id'].startswith('local-'):
+                      sys.path.insert(0,'cloud-inventory/engine')
+                      from story_action_review import review
+                      report=review(story)
+                      if report['status']!='plan_checks_passed':
+                          print('Action plan requires revision:',json.dumps(report,ensure_ascii=False))
+                          continue
+                  accepted.append(story)
           stories=accepted
           bank.write_text(json.dumps(stories,ensure_ascii=False,indent=2),encoding='utf-8')
           print('Merged story bank:',len(stories))
