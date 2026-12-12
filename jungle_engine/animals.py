@@ -28,6 +28,8 @@ def shaded(c,x,y,rx,ry,light,mid,dark,edge,rot=0):
  c.arc(0,0,1,0,math.tau);c.set_source(g);c.fill_preserve();c.restore()
  c.set_source_rgb(*[int(edge[k:k+2],16)/255 for k in (1,3,5)]);c.set_line_width(1.1);c.stroke()
 def polished_actor(c,fn,role,x,y,t,face,z,v,m):
+ if role=='farmer':
+  elephant_reference(c,x,y,t,face,z,v,m);return
  if role=='villager':
   fn(c,x,y,t,face,z,v,m);return
  h.start(c,x,y,face,z);c.set_line_cap(cairo.LINE_CAP_ROUND);c.set_line_join(cairo.LINE_JOIN_ROUND)
@@ -241,4 +243,67 @@ def draw_snake(c,x,y,t,face,z,v,m=0):
  shaded(c,9,-11,17,10,'#c4cf83','#8ca35e','#4f6940','#35462b')
  h.animals.eye(c,15,-14,t,size=3)
  if m>.1:line(c,[(24,-10),(33,-10)],'#ad665c',1.4)
+ c.restore()
+
+def elephant_reference(c,x,y,t,face,z,v,m=0):
+ # Original procedural art, no raster images or AI inference.
+ h.start(c,x,y,face,z)
+ c.set_line_cap(cairo.LINE_CAP_ROUND);c.set_line_join(cairo.LINE_JOIN_ROUND)
+ edge='#554941';mid='#9b8b7e';light='#cdbeb0';dark='#65594e'
+ def skin(cmd,bounds,hi=light,base=mid,lo=dark):
+  shape(c,cmd,None,edge,1.1)
+  # shape() clears or strokes the path, so rebuild it explicitly for clipping.
+  c.new_path()
+  for op,*p in cmd:
+   if op=='M':c.move_to(*p)
+   elif op=='C':c.curve_to(*p)
+   elif op=='L':c.line_to(*p)
+   else:c.close_path()
+  c.save();c.clip()
+  ax,ay,bx,by=bounds
+  g=cairo.LinearGradient(ax,ay,bx,by)
+  for q,col in [(0,hi),(.48,base),(1,lo)]:g.add_color_stop_rgb(q,*[int(col[k:k+2],16)/255 for k in (1,3,5)])
+  c.set_source(g);c.paint()
+  rng=random.Random(71)
+  for k in range(115):
+   xx=rng.uniform(-115,185);yy=rng.uniform(-180,4)
+   c.set_source_rgba(.24,.18,.14,.14);c.set_line_width(.45)
+   c.move_to(xx,yy);c.curve_to(xx+3,yy-2,xx+6,yy+2,xx+9,yy);c.stroke()
+  c.restore()
+ def leg(xx,phase,far):
+  q=(t/1.05+phase)%1;strength=min(1,max(0,v)/55)
+  dx=16*strength*math.sin(math.tau*q);lift=9*strength*max(0,math.sin(math.tau*q))
+  foot=xx+dx;fy=-lift
+  skin([('M',xx-16,-91),('C',xx-21,-66,foot-15,-32,foot-17,fy-12),('C',foot-22,fy-1,foot-9,fy+1,foot+14,fy),('C',foot+21,fy-2,foot+17,fy-13,foot+16,fy-24),('C',foot+11,-54,xx+24,-75,xx+19,-91),('Z',)],(xx-20,-80,xx+25,0), '#9c8d80' if far else light,'#786b60' if far else mid,dark)
+  for k in range(3):ell(c,foot-10+k*9,fy-4,4,4,'#c8b7a4',edge,.65)
+  for k in range(4):
+   yy=fy-15-k*5;shape(c,[('M',foot-12,yy),('C',foot-5,yy+3,foot+7,yy+3,foot+12,yy)],None,'#77695d',.75)
+ # Tail attaches behind the rump and follows the body.
+ sway=8*math.sin(t*2)
+ shape(c,[('M',-87,-112),('C',-116,-97,-109+sway,-61,-108+sway,-40)],None,dark,4)
+ shaded(c,-108+sway,-36,5,12,'#8a7560','#54443a','#392e27',edge,.15)
+ leg(-48,.5,True);leg(37,0,True)
+ skin([('M',-92,-98),('C',-106,-133,-77,-167,-37,-164),('C',8,-174,53,-150,67,-118),('C',83,-75,37,-61,-12,-65),('C',-61,-58,-96,-67,-92,-98),('Z',)],(-50,-170,10,-59))
+ leg(-66,0,False);leg(30,.5,False)
+ # Far ear, head and near ear are individually attached.
+ skin([('M',64,-160),('C',110,-184,141,-149,125,-111),('C',110,-91,88,-107,71,-132),('Z',)],(75,-168,125,-100),'#c0a095','#a77f72','#705950')
+ skin([('M',34,-145),('C',36,-177,80,-186,104,-164),('C',127,-147,126,-111,103,-96),('C',80,-80,46,-96,34,-119),('Z',)],(55,-176,112,-92))
+ c.save();c.translate(44,-145);c.rotate(.065*math.sin(t*2.1))
+ skin([('M',12,-15),('C',-26,-45,-60,-34,-61,-4),('C',-66,29,-37,59,-9,55),('C',15,50,30,13,12,-15),('Z',)],(-50,-28,15,48),'#d6b6a5','#b58c7f','#7a6258')
+ for k in range(7):
+  yy=-17+k*8;shape(c,[('M',-45,yy),('C',-25,yy-7,-14,yy+4,-5,yy+12)],None,'#967267',.8)
+ c.restore()
+ # Expressive eye, brow, smile and ivory tusk.
+ ell(c,88,-145,11,9,'#f6e7d2',edge,1.2)
+ ell(c,91,-145,5.8,7,'#74492e');ell(c,92,-145,3,4.8,'#29221e');ell(c,89,-148,2,2,'#ffffff')
+ if t%4.7>4.55:shape(c,[('M',77,-145),('C',83,-142,93,-142,100,-145)],None,edge,2)
+ shape(c,[('M',76,-157),('C',84,-163,93,-161,100,-156)],None,edge,2.4)
+ ell(c,99,-112,12,4+5*m,'#68433e',edge,1)
+ shape(c,[('M',96,-119),('C',101,-95,115,-86,129,-92),('C',115,-91,111,-107,107,-121),('Z',)],'#f5e7ca','#ad9880',1)
+ lift=7*math.sin(t*1.8)
+ skin([('M',105,-150),('C',127,-150,130,-119,126,-96),('C',122,-61,149,-51-lift,161,-70-lift),('C',165,-81-lift,164,-94-lift,177,-96-lift),('C',190,-96-lift,183,-77-lift,180,-64-lift),('C',169,-27-lift,119,-33,108,-65),('C',99,-93,106,-113,97,-129),('Z',)],(105,-148,155,-45))
+ for k in range(10):
+  yy=-136+k*7;xx=112+max(0,k-6)*2
+  shape(c,[('M',xx-7,yy),('C',xx,yy+3,xx+8,yy+3,xx+13,yy)],None,'#77695d',.8)
+ ell(c,177,-92-lift,4.5,3.5,'#504238')
  c.restore()
