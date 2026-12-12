@@ -38,13 +38,17 @@ def fur(c,x,y,rx,ry,p,seed=0):
   xx=x+r.uniform(-rx,rx);yy=y+r.uniform(-ry,ry)
   c.set_source_rgba(.23,.12,.065,.15);c.set_line_width(.46);c.move_to(xx,yy);c.curve_to(xx+2,yy+2,xx+3,yy+5,xx+5,yy+7);c.stroke()
  c.restore()
-def limb(c,x,top,foot,fy,w,p,seed=1):
+def limb(c,x,top,foot,fy,w,p,seed=1,bend=0):
  hi,mid,lo=p
- skin(c,[('M',x-w,top),('C',x-w*1.5,top*.65,foot-w,fy-22,foot-w,fy-8),('C',foot-w*1.4,fy,foot+w,fy+2,foot+w*1.35,fy-4),('C',foot+w*1.3,fy-13,foot+w*.65,fy-30,x+w,top),('Z',)],hi,mid,lo,(x-w,top,foot+w,fy),seed,45)
+ kx=x+(foot-x)*.40+bend;ky=(top+fy)*.5;kw=w*.82
+ skin(c,[('M',x-w,top),('C',x-w*1.15,top*.8,kx-kw,ky-8,kx-kw,ky),('C',kx-kw,ky+8,foot-w,fy-22,foot-w,fy-8),('C',foot-w*1.4,fy,foot+w,fy+2,foot+w*1.35,fy-4),('C',foot+w*1.3,fy-13,kx+kw,ky+8,kx+kw,ky),('C',kx+kw,ky-8,x+w,top*.8,x+w,top),('Z',)],hi,mid,lo,(x-w,top,foot+w,fy),seed,90)
  for k in (-1,0,1):shape(c,[('M',foot+k*w*.5,fy-7),('Q',foot+k*w*.5+1,fy-4,foot+k*w*.5,fy-1)],None,lo,.65)
 def stride(t,v,p,depth=False,rate=1.25):
- q=t*math.tau*rate+p;strength=min(1,max(0,v)/70)
- return (0 if depth else 15*strength*math.cos(q),-11*strength*max(0,math.sin(q)))
+ q=(t*rate+p/math.tau)%1;k=min(1,max(0,v)/70)
+ if q<.64:dx=19*(1-2*q/.64);dy=0
+ else:
+  u=(q-.64)/.36;dx=-19+38*u*u*(3-2*u);dy=-15*math.sin(math.pi*u)**2
+ return (0 if depth else dx*k,dy*k)
 def lion(c,x,y,t,z,v,m,view):
  depth=view in ('front','rear');rear=view=='rear';p=('#edc482','#be853f','#875325')
  h.animals.shadow(c,x,y,76*z,7*z);pose(c,x,y,z,view)
@@ -52,14 +56,14 @@ def lion(c,x,y,t,z,v,m,view):
   tail=8*math.sin(t*2.5)
   shape(c,[('M',-62,-69),('C',-100,-52,-112,-40-tail,-131,-62-tail)],None,'#a96f35',8)
   fur(c,-133,-65-tail,10,15,('#b47738','#845023','#59361f'),8)
- for k,xx in enumerate((-49,49) if not depth else (-32,32)):
-  dx,dy=stride(t,v,k*math.pi+math.pi,depth);limb(c,xx,-70,xx+dx,dy-(11 if depth else 0),10,('#b88e59','#94632e','#65401f'),k)
+ for k,xx in enumerate((-38,36) if not depth else (-32,32)):
+  dx,dy=stride(t,v,k*math.pi+math.pi,depth);limb(c,xx,-70,xx+dx,dy-(11 if depth else 0),10,('#b88e59','#94632e','#65401f'),k,(-9 if k==0 else 4) if not depth else 0)
  if depth:fur(c,0,-75,43,52,p,3)
  else:
   skin(c,[('M',-74,-82),('C',-73,-113,-38,-116,-4,-107),('C',32,-100,65,-111,76,-88),('C',90,-58,44,-48,6,-49),('C',-35,-46,-82,-53,-74,-82),('Z',)],*p,(-27,-116,10,-45),9,180)
   fur(c,-48,-77,28,31,p,11)
  for k,xx in enumerate((-53,47) if not depth else (-22,22)):
-  dx,dy=stride(t,v,k*math.pi,depth);limb(c,xx,-70,xx+dx,dy,12,p,k+4)
+  dx,dy=stride(t,v,k*math.pi,depth);limb(c,xx,-70,xx+dx,dy,12,p,k+4,(-9 if k==0 else 4) if not depth else 0)
  hx=0 if depth else 58;hy=-111+2*math.sin(t*2.5)+2*m
  mane=('#b97b3d','#8c5026','#4a291a')
  if rear:
@@ -67,7 +71,7 @@ def lion(c,x,y,t,z,v,m,view):
   shape(c,[('M',0,-80),('C',8,-63,12*math.sin(t*3),-43,8*math.sin(t*3),-27)],None,'#9a632e',6);fur(c,8*math.sin(t*3),-25,8,11,mane,4)
  else:
   for k in range(15):
-   a=k*math.tau/15;fur(c,hx+math.cos(a)*32,hy+math.sin(a)*38,17,25,mane,k+20)
+   a=k*math.tau/15;fur(c,hx+math.cos(a)*32+1.6*math.sin(t*4+a),hy+math.sin(a)*38,17,25,mane,k+20)
   skin(c,[('M',hx-39,hy-23),('C',hx-55,hy-53,hx-9,hy-58,hx,hy-38),('C',hx+35,hy-65,hx+51,hy-25,hx+43,hy+1),('C',hx+35,hy+52,hx+9,hy+58,hx-2,hy+64),('C',hx-27,hy+48,hx-54,hy+15,hx-39,hy-23),('Z',)],*mane,(hx-25,hy-50,hx+25,hy+60),7,180)
   for sg in (-1,1):
    fur(c,hx+sg*30,hy-24,11,13,p,sg+2);ell(c,hx+sg*30,hy-24,6,7,'#c28a66')
@@ -116,13 +120,14 @@ def monkey(c,x,y,t,z,v,m,view):
  shape(c,[('M',-19 if not depth else 0,-30),('C',-70,-12,-83,-35-tail,-99,-23-tail)],None,'#65442e',7)
  for sg in (-1,1):
   xx=sg*16 if depth else -8+sg*15;dx,dy=stride(t,v,sg*math.pi*.5,depth)
-  limb(c,xx,-55,xx+dx,dy,10,p,sg+2);fur(c,xx+dx+4,dy-3,13,5,facep,3)
+  limb(c,xx,-55,xx+dx,dy,10,p,sg+2,-7 if not depth else 0);fur(c,xx+dx+4,dy-3,13,5,facep,3)
  fur(c,0,-67,30,47,p,7)
  if not rear:fur(c,5,-65,22,38,facep,8)
  for sg in (-1,1):
   xx=sg*27 if depth else 15+sg*13;dx,dy=stride(t,v,-sg*math.pi*.5,depth)
-  limb(c,xx,-97,xx+dx,dy-13,8,p,sg+9);fur(c,xx+dx,dy-14,9,8,facep,sg+4)
-  for k in range(4):ell(c,xx+dx-6+k*4,dy-7,2.6,6,facep[1])
+  lift=(12+9*math.sin(t*4))*m if not rear else 0
+  limb(c,xx,-97,xx+dx,dy-13-lift,8,p,sg+9,7 if not depth else sg*3);fur(c,xx+dx,dy-14-lift,9,8,facep,sg+4)
+  for k in range(4):ell(c,xx+dx-6+k*4,dy-7-lift,2.6,6,facep[1])
  hx=0 if depth else 13;hy=-122+2.5*math.sin(t*2.3)+2*m
  for sg in (-1,1):
   fur(c,hx+sg*29,hy,13,17,facep,sg+7);ell(c,hx+sg*29,hy,7,10,'#b87d59')
