@@ -99,7 +99,7 @@ jobs:
           python - <<'PY'
           import json,pathlib
           root=pathlib.Path('cartoon/forest2d')
-          story=json.loads("{\"id\":\"andare-borrowed-umbrella\",\"title\":\"අන්දරේගේ ණයට ගත් කුඩය\",\"genre\":\"andare village comedy\",\"category\":\"andare\",\"country\":\"Sri Lanka\",\"story_type\":\"original\",\"sources\":[],\"fact_checked\":false,\"scenes\":[{\"env\":\"hut_inside\",\"cast\":[\"andare\",\"wife\"],\"positions\":[420,910],\"facing\":{\"andare\":\"right\",\"wife\":\"left\"},\"rows\":[{\"n\":\"wife\",\"en\":\"ඒයි, අද වැස්සක් එයි වගේ.\",\"si\":\"ඒයි, අද වැස්සක් එයි වගේ.\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"andare\",\"en\":\"හාමිනේ, ගමරාලගෙන් කුඩයක් ඉල්ලගෙන එන්නම්.\",\"si\":\"හාමිනේ, ගමරාලගෙන් කුඩයක් ඉල්ලගෙන එන්නම්.\",\"act\":\"talk\",\"laugh\":[]}]},{\"env\":\"field\",\"cast\":[\"farmer\",\"andare\"],\"positions\":[360,830],\"facing\":{\"farmer\":\"right\",\"andare\":\"left\"},\"rows\":[{\"n\":\"andare\",\"en\":\"ගමරාලේ, අදට කුඩයක් දෙන්න බැරිද?\",\"si\":\"ගමරාලේ, අදට කුඩයක් දෙන්න බැරිද?\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"farmer\",\"en\":\"පුළුවන්. හැබැයි හෙට ආපහු දෙන්න ඕනෑ.\",\"si\":\"පුළුවන්. හැබැයි හෙට ආපහු දෙන්න ඕනෑ.\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"andare\",\"en\":\"හරි. හෙට වැස්ස නැත්නම් දෙන්නම්!\",\"si\":\"හරි. හෙට වැස්ස නැත්නම් දෙන්නම්!\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"farmer\",\"en\":\"ඈ බොල, හෙටත් වැස්සොත්?\",\"si\":\"ඈ බොල, හෙටත් වැස්සොත්?\",\"act\":\"surprised\",\"laugh\":[]},{\"n\":\"andare\",\"en\":\"එහෙනම් අනිද්දා දෙන්නම්!\",\"si\":\"එහෙනම් අනිද්දා දෙන්නම්!\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"farmer\",\"en\":\"අනේ අන්දරේ, එහෙනම් මටත් කුඩයක් ණයට ගන්න වෙයිනේ!\",\"si\":\"අනේ අන්දරේ, එහෙනම් මටත් කුඩයක් ණයට ගන්න වෙයිනේ!\",\"act\":\"talk\",\"laugh\":[]}]}]}")
+          story=json.loads("{\"id\":\"andare-borrowed-umbrella\",\"title\":\"අන්දරේගේ ණයට ගත් කුඩය\",\"genre\":\"andare village comedy\",\"category\":\"andare\",\"country\":\"Sri Lanka\",\"story_type\":\"original_comedy\",\"sources\":[],\"fact_checked\":false,\"scenes\":[{\"env\":\"hut_inside\",\"cast\":[\"andare\",\"wife\"],\"positions\":[420,910],\"facing\":{\"andare\":\"right\",\"wife\":\"left\"},\"rows\":[{\"n\":\"wife\",\"en\":\"ඒයි, අද වැස්සක් එයි වගේ.\",\"si\":\"ඒයි, අද වැස්සක් එයි වගේ.\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"andare\",\"en\":\"හාමිනේ, ගමරාලගෙන් කුඩයක් ඉල්ලගෙන එන්නම්.\",\"si\":\"හාමිනේ, ගමරාලගෙන් කුඩයක් ඉල්ලගෙන එන්නම්.\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"wife\",\"en\":\"හරි, හැබැයි ණයට ගත්තු එක ආපහු දෙන්න ඕනෑ.\",\"si\":\"හරි, හැබැයි ණයට ගත්තු එක ආපහු දෙන්න ඕනෑ.\",\"act\":\"talk\",\"laugh\":[]}]},{\"env\":\"field\",\"cast\":[\"farmer\",\"andare\"],\"positions\":[360,830],\"facing\":{\"farmer\":\"right\",\"andare\":\"left\"},\"rows\":[{\"n\":\"andare\",\"en\":\"ගමරාලේ, අදට කුඩයක් දෙන්න බැරිද?\",\"si\":\"ගමරාලේ, අදට කුඩයක් දෙන්න බැරිද?\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"farmer\",\"en\":\"පුළුවන්. හැබැයි හෙට ආපහු දෙන්න ඕනෑ.\",\"si\":\"පුළුවන්. හැබැයි හෙට ආපහු දෙන්න ඕනෑ.\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"andare\",\"en\":\"හරි. හෙට වැස්ස නැත්නම් දෙන්නම්!\",\"si\":\"හරි. හෙට වැස්ස නැත්නම් දෙන්නම්!\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"farmer\",\"en\":\"ඈ බොල, හෙටත් වැස්සොත්?\",\"si\":\"ඈ බොල, හෙටත් වැස්සොත්?\",\"act\":\"surprised\",\"laugh\":[]},{\"n\":\"andare\",\"en\":\"එහෙනම් අනිද්දා දෙන්නම්!\",\"si\":\"එහෙනම් අනිද්දා දෙන්නම්!\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"farmer\",\"en\":\"අනේ අන්දරේ, එහෙනම් මටත් කුඩයක් ණයට ගන්න වෙයිනේ!\",\"si\":\"අනේ අන්දරේ, එහෙනම් මටත් කුඩයක් ණයට ගන්න වෙයිනේ!\",\"act\":\"talk\",\"laugh\":[]}]},{\"env\":\"mud_house\",\"cast\":[\"andare\",\"wife\"],\"positions\":[420,910],\"facing\":{\"andare\":\"right\",\"wife\":\"left\"},\"rows\":[{\"n\":\"wife\",\"en\":\"කෝ ඒ කුඩය?\",\"si\":\"කෝ ඒ කුඩය?\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"andare\",\"en\":\"ගමරාලටම තියාගන්න කිව්වා හාමිනේ.\",\"si\":\"ගමරාලටම තියාගන්න කිව්වා හාමිනේ.\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"wife\",\"en\":\"ඒ මොකද?\",\"si\":\"ඒ මොකද?\",\"act\":\"talk\",\"laugh\":[]},{\"n\":\"andare\",\"en\":\"හෙට වැස්සොත් එයාටත් කුඩයක් ඕනෑ නේ!\",\"si\":\"හෙට වැස්සොත් එයාටත් කුඩයක් ඕනෑ නේ!\",\"act\":\"talk\",\"laugh\":[]}]}]}")
           (root/'daily_stories.json').write_text(json.dumps([story],ensure_ascii=False),encoding='utf-8')
           PY
       - name: Restore cached models and pip downloads
@@ -162,6 +162,7 @@ jobs:
         run: |
           set -euo pipefail
           python -m py_compile voice_studio_v4.py sinhala_dub.py daily_comedy.py
+          python -c "import json,daily_comedy as d; [d.validate(s) for s in json.loads(d.BANK.read_text(encoding='utf-8'))]; print('Story preflight passed')"
           python daily_comedy.py
       - name: Verify every spoken Sinhala line and playable MP4
         run: |
@@ -173,14 +174,14 @@ jobs:
           rows=[r for sc in story['scenes'] for r in sc['rows']]
           v=json.loads((p/'verification.json').read_text())
           cues=json.loads((p/'cues.json').read_text())
-          assert v['id']=='andare-borrowed-umbrella' and v['scenes']==2 and v['preview'] is True
-          assert len(cues)==8 and all(q['backend']=='voice-studio-v4-piper' for q in cues)
+          assert v['id']=='andare-borrowed-umbrella' and v['scenes']==3 and v['preview'] is True
+          assert len(cues)==13 and all(q['backend']=='voice-studio-v4-piper' for q in cues)
           assert [(q['speaker'],q['si']) for q in cues]==[(r['n'],r['si']) for r in rows]
           assert all(q['end']>q['start'] for q in cues)
           assert {q['voice'] for q in cues if q['speaker']=='wife'}=={'si-LK-si_LK-dilu-medium'}
           assert {q['voice'] for q in cues if q['speaker']!='wife'}=={'si-LK-si_LK-ashoka-medium'}
           reports=sorted(p.glob('si_line_*.json'))
-          assert len(reports)==8, ('Voice reports missing',len(reports))
+          assert len(reports)==13, ('Voice reports missing',len(reports))
           profiles={'andare':1.12,'wife':.98,'king':.88,'farmer':.96}
           for report in reports:
               item=json.loads(report.read_text())
@@ -193,7 +194,7 @@ jobs:
           for n in ['verification.json','cues.json','dialogue.wav']:shutil.copy2(p/n,out/n)
           (out/'script.json').write_text(json.dumps(story,ensure_ascii=False,indent=2),encoding='utf-8')
           (out/'VOICE-NOTE.txt').write_text('Original fictional comedy in conversational Sinhala. Synthetic Ashoka and Dilu Piper base voices with role-specific rate/pitch approximations, not distinct human actors. Review pronunciation, emotion and model commercial rights before publishing. No automatic publication.')
-          print('Verified complete MP4 and 8 exact Sinhala cues. Human listening review required.')
+          print('Verified complete MP4 and 13 exact Sinhala cues. Human listening review required.')
           PY
       - uses: actions/upload-artifact@v4
         with:
