@@ -11,8 +11,9 @@ def run(name):
 run('human/apply_live_human.py')
 run('human/install_shared_assets.py')
 run('human/apply_compact_cta.py')
+run('engine/apply_action_direction.py')
 # Runtime provenance: copying an experimental module is not evidence of dispatch.
-active=['human/live_cast_v3.py','human/apply_live_human.py','human/install_shared_assets.py','human/apply_compact_cta.py','human/scene_semantics.py','landscape/living_environment.py','landscape/village_scene.py','jungle/apply_shared_voice.py','jungle/post_render_review.py']
+active=['engine/apply_action_direction.py','engine/story_action_review.py','human/live_cast_v3.py','human/apply_live_human.py','human/install_shared_assets.py','human/apply_compact_cta.py','human/scene_semantics.py','landscape/living_environment.py','landscape/village_scene.py','jungle/apply_shared_voice.py','jungle/post_render_review.py']
 experimental=['human/human_walk_v2.py','human/palace_acting_preview.py','human/sugar_scene_direction.py','landscape/stream_scene.py','jungle/jungle_preview.py']
 def hashes(names):
  return {n:hashlib.sha256((cloud/n).read_bytes()).hexdigest() for n in names}
