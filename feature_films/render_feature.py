@@ -7,6 +7,10 @@ from PIL import Image,ImageDraw,ImageFont,features
 import world_tumbling_hare as h
 import sinhala_dub
 import daily_comedy as daily
+import andare_blocking
+import cue_direction as direction
+_original_plan=andare_blocking.plan
+andare_blocking.plan=lambda *args:direction.human_plan(_original_plan,*args)
 from jungle_animals import jungle_world,hop_travel,rock_y,shape,line,ell
 from animal_rigs import draw_animal
 from rabbit_rig import rabbit
@@ -19,7 +23,8 @@ FPS=30
 scenes=STORY['scenes']
 assert len(scenes)>=5
 if MODE=='andare':
- for sc in scenes:
+ for i,sc in enumerate(scenes):
+  sc['_feature_scene']=i
   if 'route' not in sc:
    sc['facing']={n:('right' if x<sum(sc['positions'])/len(sc['positions']) else 'left') for n,x in zip(sc['cast'],sc['positions'])}
    if sc['rows'][0]['n']=='narrator' and sc['env'] in ('road_side','well','field','mud_house'):
@@ -38,33 +43,21 @@ ENV={'clearing':0,'burrow':2,'river':1,'ridge':3,'grove':4}
 def jungle(i,t,span,qs):
  sc=scenes[i];env=ENV[sc['env']]
  s,c=jungle_world(env,t)
- # Different camera locations use the matching terrain and safe riverbank.
+ # Wide establishing composition: no digital zoom, smaller actors, more environment.
  active=next((q for q in qs if q['start']<=t<q['end']),None)
- narr=next((q for q in qs if q['speaker']=='narrator'),None)
- first_end=min(6.,narr['end']) if narr else 3.
  rows=sc['actors'];entries=[]
- for k,(role,species,x,y,z) in enumerate(rows):
-  assert role!='narrator'
-  # Approach during opening narration. Stop before dialogue; avoid crossing other actors.
+ poses={r[0]:direction.animal_pose(i,r,t,qs) for r in rows}
+ for actor in rows:
+  role,species,x,y,z=actor
+  xx,yy,v,q,face,moving=poses[role]
   other=[r for r in rows if r[0]!=role]
-  target=next((r[2] for r in other if active and r[0]==active['speaker']),sum(r[2] for r in other)/len(other))
-  face='right' if target>x else 'left'
-  offset=(-90 if x<640 else 90)
-  xa=max(140,min(1140,x+offset))
-  walk_end=max(.9,first_end-.1)
-  q=None
-  if species=='hare':xx,v,q=hop_travel(t,0,walk_end,xa,x)
-  else:xx,v=h.travel(t,0,walk_end,xa,x)
-  if v>.1:face='right' if x>xa else 'left'
-  yy=rock_y(xx) if env==1 and species!='parrot' else y
-  if species=='parrot':
-   # Approach by flight, then perch on a drawn branch beside the other actors.
-   flight=max(0,1-t/max(.9,walk_end))
-   yy=y-40*math.sin(math.pi*min(1,t/walk_end))
-   v=max(v,65*flight)
-   if t>=walk_end:
-    foot=yy+42*z
-    line(c,[(xx-55,foot+4),(xx+55,foot)],'#645039',12)
+  target=next((poses[r[0]][0] for r in other if active and r[0]==active['speaker']),sum(poses[r[0]][0] for r in other)/len(other))
+  if not moving:face='right' if target>xx else 'left'
+  if env==1 and species!='parrot':yy=rock_y(xx)
+  z*=.76
+  if species=='parrot' and not moving:
+   foot=yy+42*z
+   line(c,[(xx-55,foot+4),(xx+55,foot)],'#645039',9)
   m=h.say(qs,role,t)
   assert m==0 or (active and active['speaker']==role)
   entries.append((yy,role,species,xx,z,v,m,face,q))
@@ -78,6 +71,7 @@ def render(i,t):
  return daily.draw(scenes[i],t,local[i],STORY['genre']) if MODE=='andare' else jungle(i,t,hi-lo,local[i])
 # Before expensive render, test every scene and every dialogue speaker at actual cue midpoint.
 checks=0
+if MODE=='jungle':print('Verified story motion events:',direction.verify_jungle(scenes,local),flush=True)
 for i,qs in enumerate(local):
  for q in qs:
   t=(q['start']+q['end'])/2
@@ -86,6 +80,11 @@ for i,qs in enumerate(local):
   assert len(s.get_data())==1280*720*4
   checks+=1
  s=render(i,min(2,bounds[i][2]-bounds[i][1]));s.write_to_png(str(OUT/f'scene_{i+1:02}.png'))
+ # Save start/mid/end of a narrated departure for visible motion review.
+ for j in (0,len(qs)-1):
+  q=qs[j]
+  for k,f in enumerate((.12,.50,.88)):
+   render(i,q['start']+(q['end']-q['start'])*f).write_to_png(str(OUT/f'action_{i+1:02}_{j}_{k}.png'))
  print('Scene checks',i+1,len(qs),flush=True)
 # Render individual scene chunks with exact integer frame boundaries; no lost dialogue.
 clips=[]
@@ -108,6 +107,16 @@ for i,(_,lo,hi) in enumerate(bounds):
 (OUT/'concat.txt').write_text(''.join("file '"+p.name+"'\n" for p in clips))
 # Existing drawing engine is 720p. Encode an explicitly labelled 2160p upscale.
 video=OUT/(STORY['id']+'.mp4')
-subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'concat.txt'),'-i',str(OUT/'dialogue.wav'),'-vf','scale=3840:2160:flags=lanczos','-c:v','libx264','-threads','4','-preset','veryfast','-crf','21','-maxrate','13M','-bufsize','26M','-pix_fmt','yuv420p','-c:a','aac','-b:a','192k','-map','0:v','-map','1:a','-movflags','+faststart',str(video)],check=True)
+subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'concat.txt'),'-i',str(OUT/'dialogue.wav'),'-vf','scale=3840:2160:flags=lanczos,setsar=1,setdar=16/9','-c:v','libx264','-threads','4','-preset','veryfast','-crf','21','-maxrate','13M','-bufsize','26M','-pix_fmt','yuv420p','-aspect','16:9','-c:a','aac','-b:a','192k','-map','0:v','-map','1:a','-movflags','+faststart',str(video)],check=True)
 from finalize_feature import finish
 finish(OUT,STORY,MODE)
+# Separate small mobile MP4, same full story and explicit square pixels.
+mobile=OUT/(MODE+'-mobile.mp4')
+kbps=max(90,min(400,int(19_000_000*8/duration/1000)-52))
+subprocess.run(['ffmpeg','-v','error','-y','-i',str(video),'-vf','scale=640:360:flags=lanczos,setsar=1,setdar=16/9','-r','24','-c:v','libx264','-preset','fast','-b:v',str(kbps)+'k','-maxrate',str(kbps)+'k','-bufsize',str(kbps*2)+'k','-pix_fmt','yuv420p','-aspect','16:9','-c:a','aac','-b:a','48k','-ac','1','-movflags','+faststart',str(mobile)],check=True)
+import av
+with av.open(str(mobile)) as media:
+ assert media.streams.video[0].width==640 and media.streams.video[0].height==360
+ assert abs(media.duration/av.time_base-duration)<1 and len(media.streams.audio)>0
+ assert media.streams.video[0].sample_aspect_ratio==1
+subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(mobile),'-f','null','-'],check=True)
