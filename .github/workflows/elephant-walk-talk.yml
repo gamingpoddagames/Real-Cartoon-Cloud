@@ -1,4 +1,4 @@
-name: Elephant All Sides Walk and Talk
+name: Elephant All Sides Walk and Talk - Front Rear Fix
 on:
   push:
     branches: [main]
