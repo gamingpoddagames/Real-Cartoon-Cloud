@@ -114,7 +114,81 @@ def draw_animal(c,species,x,y,t,z,v,m,view):
  if species=='elephant':
   if view in ('front','rear'):elephant_depth(c,x,y,t,z,v,m,view=='front')
   else:elephant_reference(c,x,y,t,-1 if view=='left' else 1,z,v,m)
+ elif species=='hare':rabbit_live(c,x,y,t,z,v,m,view)
+ elif species=='monkey':monkey_live(c,x,y,t,z,v,m,view)
  elif species in SPEC:mammal(c,species,x,y,t,z,v,m,view)
  elif species in ('parrot','peacock'):bird_rig(c,species,x,y,t,z,v,m,view)
  elif species=='snake':snake_rig(c,x,y,t,z,v,m,view)
  else:raise ValueError(species)
+
+# Species-specific original vector anatomy, independent of uploaded raster references.
+def rabbit_live(c,x,y,t,z,v,m,view):
+ depth=view in ('front','rear');rear=view=='rear';face=-1 if view=='left' else 1
+ h.animals.shadow(c,x,y,41*z,7*z)
+ c.save();c.translate(x,y);c.scale(face*z,z)
+ q=t*2.2%1;k=min(1,v/40);c.translate(0,-24*k*math.sin(math.pi*q)**2)
+ hi='#e7c49d';mid='#b58458';lo='#795236';edge='#68482f'
+ def fur(xx,yy,rx,ry,rot=0):shaded(c,xx,yy,rx,ry,hi,mid,lo,edge,rot)
+ def tuft(xx,yy,sg):
+  shape(c,[('M',xx,yy),('Q',xx+sg*8,yy+6,xx+sg*3,yy+17),('Q',xx-sg*2,yy+7,xx-sg*5,yy-1),('Z',)],'#d5ae83')
+ if not depth:
+  fur(-24,-30,29,32);fur(11,-38,25,31)
+  for j,xx in enumerate((-22,21)):
+   lift=10*k*math.sin(math.pi*q);dx=14*k*math.sin(math.tau*q)
+   fur(xx+dx,-10-lift,17 if j==0 else 9,9,.1)
+  fur(-48,-29,12,12)
+ else:
+  fur(0,-33,33,36)
+  for sg in (-1,1):
+   lift=8*k*math.sin(math.pi*q)
+   fur(sg*22,-19,15,23,sg*.1);fur(sg*17,-5-lift,13,8)
+ hx=0 if depth else 23;hy=-63
+ for sg in (-1,1):
+  c.save();c.translate(hx+sg*12,hy-18);c.rotate(sg*(.18+.08*math.sin(t*5)*k))
+  fur(0,-26,9,34);shaded(c,0,-27,5,27,'#f9d7d4','#d99d9f','#a66e77',edge)
+  c.restore()
+ fur(hx,hy,30,29)
+ for j in range(9):tuft(hx-21+j*5,-41+4*math.cos(j),1 if j%2 else -1)
+ if rear:
+  shaded(c,0,-23,13,12,'#fff5dc','#e6d3b7','#aa9275',edge)
+ else:
+  for ex in ([hx-12,hx+12] if depth else [hx+9]):
+   ell(c,ex,hy-5,9,11,'#fff7e5',edge,1)
+   ell(c,ex+1,hy-5,6,8,'#438bd2');ell(c,ex+1,hy-5,3.5,6,'#183c6b');ell(c,ex-1,hy-8,2,2,'#ffffff')
+  mx=hx+(0 if depth else 13)
+  for sg in (-1,1):shaded(c,mx+sg*7,hy+10,11,8,'#fff1d7','#e9d1ad','#c5a481',edge)
+  ell(c,mx,hy+4,5,3,'#cf858d')
+  if m>.05:ell(c,mx,hy+18,7,2+6*m,'#633a35')
+  else:shape(c,[('M',mx-6,hy+15),('Q',mx,hy+19,mx+6,hy+15)],None,edge,1)
+  for sg in (-1,1):
+   for j in range(3):line(c,[(mx+sg*9,hy+10+j*2),(mx+sg*29,hy+5+j*6)],'#b99e80',.55)
+ c.restore()
+
+def monkey_live(c,x,y,t,z,v,m,view):
+ depth=view in ('front','rear');rear=view=='rear';face=-1 if view=='left' else 1
+ h.animals.shadow(c,x,y,32*z,6*z)
+ c.save();c.translate(x,y);c.scale(face*z,z)
+ k=min(1,v/45);q=t*math.tau*1.6;edge='#4c3528'
+ def fur(xx,yy,rx,ry,rot=0):shaded(c,xx,yy,rx,ry,'#a9815d','#795135','#4c3528',edge,rot)
+ def bare(xx,yy,rx,ry):shaded(c,xx,yy,rx,ry,'#f4ccab','#d5a07c','#a37154','#805a43')
+ shape(c,[('M',-15,-42),('C',-70,-32,-80,-7,-52,-6),('Q',-40,-7,-34,-17+8*math.sin(t*3))],None,'#795135',7)
+ fur(0,-50,25,34,-.15 if not depth else 0)
+ if not rear:bare(4 if not depth else 0,-48,16,25)
+ for sg in (-1,1):
+  dx=sg*13*k*math.sin(q);xx=sg*18
+  fur(xx,-26,13,20,sg*.25);line(c,[(xx,-21),(xx+dx,-12),(xx+dx,-5)],'#795135',12);bare(xx+dx,-3,11,5)
+  ax=sg*22;ay=-67;ex=ax+sg*8+dx
+  line(c,[(ax,ay),(ex,-43),(ex+dx*.6,-20)],'#4c3528',14)
+  line(c,[(ax,ay),(ex,-43),(ex+dx*.6,-20)],'#8e6243',10);bare(ex+dx*.6,-18,7,8)
+ hx=0 if depth else 9;hy=-99
+ for sg in (-1,1):fur(hx+sg*25,hy,11,14);bare(hx+sg*25,hy,7,9)
+ fur(hx,hy,29,30)
+ if not rear:
+  bare(hx,hy+1,23,23)
+  for ex in ([hx-10,hx+10] if depth else [hx+5]):
+   h.animals.eye(c,ex,hy-5,t,size=5.5)
+  bare(hx,hy+13,17,12)
+  for sg in (-1,1):ell(c,hx+sg*3,hy+7,1.7,2,'#694635')
+  if m>.05:ell(c,hx,hy+19,10,2+6*m,'#63382e')
+  else:shape(c,[('M',hx-12,hy+17),('Q',hx,hy+22,hx+12,hy+17)],None,edge,1)
+ c.restore()
