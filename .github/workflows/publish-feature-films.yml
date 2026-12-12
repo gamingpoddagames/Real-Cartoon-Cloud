@@ -1,0 +1,86 @@
+name: Publish Reviewed Sinhala Feature Films
+on:
+  workflow_dispatch:
+    inputs:
+      render_run_id:
+        description: Completed feature-films render run ID
+        required: true
+        type: string
+      reviewed:
+        description: Both complete movies visually and audibly reviewed and approved
+        required: true
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reviewed-feature-publishing
+  cancel-in-progress: false
+jobs:
+  publish:
+    if: inputs.reviewed == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      max-parallel: 1
+      matrix:
+        kind: [andare, jungle]
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: feature-${{ matrix.kind }}
+          path: movie
+          run-id: ${{ inputs.render_run_id }}
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          path: publishing
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify approved movie and both publisher dependencies
+        env:
+          FEATURE_KIND: ${{ matrix.kind }}
+        run: |
+          python -m pip install google-api-python-client google-auth google-auth-httplib2 pillow requests requests-toolbelt
+          python - <<'PY'
+          import json,os,pathlib,subprocess
+          root=pathlib.Path('movie')
+          v=json.loads((root/'verification.json').read_text())
+          expected={'andare':'andare-village-water-fair-share','jungle':'jungle-friends-lost-deer'}[os.environ['FEATURE_KIND']]
+          assert v['id']==expected and v['duration']>300 and v['scenes']>=5
+          assert v['dialogue_language']=='si-LK'
+          m=json.loads((root/'youtube_metadata.json').read_text());assert m['audience']=='kids' and m['story_id']==expected
+          assert pathlib.Path(v['video']).name==v['video']
+          p=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-of','json',str(root/v['video'])]))
+          video=next(s for s in p['streams'] if s['codec_type']=='video')
+          assert (video['width'],video['height'])==(3840,2160)
+          assert any(s['codec_type']=='audio' for s in p['streams'])
+          assert int(video['nb_frames'])==round(v['duration']*30)
+          with open(os.environ['GITHUB_ENV'],'a') as f:f.write('STORY_ID='+expected+'\n')
+          PY
+      - name: Verify and publish full film to Real Cartoon YouTube
+        env:
+          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+        run: python publishing/tools/real_cartoon_auto_publish.py movie kids
+      - name: Publish full film to authorized Cartoon World Page
+        if: ${{ !cancelled() && success() }}
+        env:
+          CARTOON_WORLD_FB_ENABLED: 'true'
+          CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
+          CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
+        run: python publishing/tools/cartoon_world_fb_publish.py movie
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: publication-receipts-${{ matrix.kind }}
+          path: |
+            movie/verification.json
+            movie/youtube_publication.json
+            movie/facebook_publication.json
+          if-no-files-found: warn
