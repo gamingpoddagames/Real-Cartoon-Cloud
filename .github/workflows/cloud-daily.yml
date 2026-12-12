@@ -1,7 +1,8 @@
 name: Real Cartoon Cloud Twice Daily
 on:
   schedule:
-    - cron: '30 2,5,8,11,14,17 * * *'
+    # Staggered hourly catch-up checks; the existing chooser enforces two unique uploads per Sri Lanka day.
+    - cron: '17 2-17 * * *'
   workflow_dispatch:
   push:
     branches: [main]
