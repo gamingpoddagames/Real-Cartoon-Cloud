@@ -32,7 +32,11 @@ jobs:
           path: publish_episode
       - name: Verify preserved master and story
         run: |
-          python -m pip install --retries 3 pillow google-api-python-client google-auth
+          python -m pip install --retries 3 pillow google-api-python-client google-auth imageio-ffmpeg
+          mkdir -p "$RUNNER_TEMP/recovery-bin"
+          ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/recovery-bin/ffmpeg"
+          echo "$RUNNER_TEMP/recovery-bin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/recovery-bin/ffmpeg" -version | head -n 1
           python - <<'PY'
           import pathlib,shutil
           root=pathlib.Path('publish_episode')
