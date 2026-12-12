@@ -111,10 +111,12 @@ def snake_rig(c,x,y,t,z,v,m,view):
  c.restore()
 from reference_drawn_rigs import RIGS
 from rabbit_rig import rabbit as dedicated_rabbit
-from wildlife_rigs import RIGS as WILDLIFE
+from wildlife_rigs import RIGS as WILDLIFE, draw_rear
 
 def draw_animal(c,species,x,y,t,z,v,m,view):
  assert view in ('left','right','front','rear')
+ if view=='rear' and species!='parrot':
+  draw_rear(c,species,x,y,t,z,v);return
  if species=='elephant':
   if view in ('front','rear'):elephant_depth(c,x,y,t,z,v,m,view=='front')
   else:elephant_reference(c,x,y,t,-1 if view=='left' else 1,z,v,m)
