@@ -265,10 +265,11 @@ def elephant_reference(c,x,y,t,face,z,v,m=0):
   for q,col in [(0,hi),(.48,base),(1,lo)]:g.add_color_stop_rgb(q,*[int(col[k:k+2],16)/255 for k in (1,3,5)])
   c.set_source(g);c.paint()
   rng=random.Random(71)
-  for k in range(115):
+  for k in range(240):
    xx=rng.uniform(-115,185);yy=rng.uniform(-180,4)
-   c.set_source_rgba(.24,.18,.14,.14);c.set_line_width(.45)
+   c.set_source_rgba(.24,.18,.14,.21);c.set_line_width(.42)
    c.move_to(xx,yy);c.curve_to(xx+3,yy-2,xx+6,yy+2,xx+9,yy);c.stroke()
+   c.set_source_rgba(.94,.87,.75,.12);c.move_to(xx,yy+1);c.curve_to(xx+3,yy-1,xx+6,yy+3,xx+9,yy+1);c.stroke()
   c.restore()
  def leg(xx,phase,far):
   q=(t/1.05+phase)%1;strength=min(1,max(0,v)/55)
@@ -282,9 +283,9 @@ def elephant_reference(c,x,y,t,face,z,v,m=0):
  sway=8*math.sin(t*2)
  shape(c,[('M',-87,-112),('C',-116,-97,-109+sway,-61,-108+sway,-40)],None,dark,4)
  shaded(c,-108+sway,-36,5,12,'#8a7560','#54443a','#392e27',edge,.15)
- leg(-48,.5,True);leg(37,0,True)
+ leg(-37,.5,True);leg(52,0,True)
  skin([('M',-92,-98),('C',-106,-133,-77,-167,-37,-164),('C',8,-174,53,-150,67,-118),('C',83,-75,37,-61,-12,-65),('C',-61,-58,-96,-67,-92,-98),('Z',)],(-50,-170,10,-59))
- leg(-66,0,False);leg(30,.5,False)
+ leg(-68,0,False);leg(18,.5,False)
  # Far ear, head and near ear are individually attached.
  skin([('M',64,-160),('C',110,-184,141,-149,125,-111),('C',110,-91,88,-107,71,-132),('Z',)],(75,-168,125,-100),'#c0a095','#a77f72','#705950')
  skin([('M',34,-145),('C',36,-177,80,-186,104,-164),('C',127,-147,126,-111,103,-96),('C',80,-80,46,-96,34,-119),('Z',)],(55,-176,112,-92))
@@ -294,11 +295,14 @@ def elephant_reference(c,x,y,t,face,z,v,m=0):
   yy=-17+k*8;shape(c,[('M',-45,yy),('C',-25,yy-7,-14,yy+4,-5,yy+12)],None,'#967267',.8)
  c.restore()
  # Expressive eye, brow, smile and ivory tusk.
- ell(c,88,-145,11,9,'#f6e7d2',edge,1.2)
- ell(c,91,-145,5.8,7,'#74492e');ell(c,92,-145,3,4.8,'#29221e');ell(c,89,-148,2,2,'#ffffff')
- if t%4.7>4.55:shape(c,[('M',77,-145),('C',83,-142,93,-142,100,-145)],None,edge,2)
+ blink=abs((t%4.7)-4.45)
+ opening=min(1,max(.07,blink/.12))
+ ell(c,88,-145,11,9*opening,'#f6e7d2',edge,1.2)
+ if opening>.25:
+  ell(c,91,-145,5.8,7*opening,'#74492e');ell(c,92,-145,3,4.8*opening,'#29221e');ell(c,89,-148,2,2*opening,'#ffffff')
  shape(c,[('M',76,-157),('C',84,-163,93,-161,100,-156)],None,edge,2.4)
- ell(c,99,-112,12,4+5*m,'#68433e',edge,1)
+ if m>.06:ell(c,99,-112,12,2+5*m,'#68433e',edge,1)
+ else:shape(c,[('M',89,-111),('C',94,-105,101,-105,108,-110)],None,edge,1.5)
  shape(c,[('M',96,-119),('C',101,-95,115,-86,129,-92),('C',115,-91,111,-107,107,-121),('Z',)],'#f5e7ca','#ad9880',1)
  lift=7*math.sin(t*1.8)
  skin([('M',105,-150),('C',127,-150,130,-119,126,-96),('C',122,-61,149,-51-lift,161,-70-lift),('C',165,-81-lift,164,-94-lift,177,-96-lift),('C',190,-96-lift,183,-77-lift,180,-64-lift),('C',169,-27-lift,119,-33,108,-65),('C',99,-93,106,-113,97,-129),('Z',)],(105,-148,155,-45))
