@@ -109,27 +109,54 @@ def tiger_leg(c,xx,dx,dy,pal,cream,hind=False,depth=False):
  blob(c,foot+2,dy-4,12,5.5,cream,12,50)
  for j in range(3):stroke(c,[('M',foot-5+j*5,dy-6),('L',foot-4+j*5,dy-1)],cream[2],.6)
 def tiger(c,x,y,t,z,v,m,view):
- d=view in ('front','rear');rear=view=='rear';pal=('#f4bd71','#cf8034','#8e4b23');cream=('#fff4dd','#d9bf9d','#a38d73')
- begin(c,x,y,z,view,76)
+ d=view=='front';pal=('#ffc478','#d38635','#81401f');cream=('#fff5e1','#e5ccaa','#b29a78')
+ begin(c,x,y,z,view,84)
+ motion=min(1,max(0,v)/65);bob=2*math.sin(t*math.tau*2.7)*motion
  if not d:
-  tail=9*math.sin(t*2.6);stroke(c,[('M',-68,-76),('C',-104,-62,-128,-43,-143,-65-tail)],'#ba7132',10)
-  for k in range(5):stroke(c,[('M',-85-k*10,-67+k*2),('L',-89-k*10,-76+k*2)],'#493426',4)
- for k,xx in enumerate((-47,45) if not d else (-30,30)):
-  dx,dy=gait(t,v,k*math.pi+math.pi,1.35,d);tiger_leg(c,xx,dx,dy-8,('#c08e58','#945c2c','#664024'),cream,k==0,d)
- if d:blob(c,0,-78,40,49,pal,3,330)
- else:p(c,[('M',-77,-84),('C',-71,-112,-28,-113,1,-106),('C',30,-108,65,-118,77,-88),('C',81,-64,55,-47,7,-51),('C',-28,-48,-79,-57,-77,-84),('Z',)],pal,2,540)
- for k in range(8):
-  xx=(-65+k*17 if not d else -30+k*8);p(c,[('M',xx,-102),('C',xx+11,-90,xx+4,-73,xx+8,-63),('C',xx+1,-73,xx+3,-89,xx-4,-102),('Z',)],('#5a4230','#372a23','#28221e'),k,12)
- for k,xx in enumerate((-53,44) if not d else (-21,21)):
+  tail=11*math.sin(t*2.6)
+  c.save()
+  stroke(c,[('M',-81,-80),('C',-111,-81,-130,-47,-154,-54+tail),('C',-168,-60+tail,-171,-76+tail,-165,-82+tail)],'#9b592a',13)
+  stroke(c,[('M',-81,-82),('C',-111,-83,-130,-49,-154,-56+tail),('C',-168,-62+tail,-171,-78+tail,-165,-84+tail)],'#e69a4a',8)
+  for j in range(5):
+   xx=-93-j*15;yy=-80+25*math.sin(j*.61)+tail*j/5
+   stroke(c,[('M',xx-3,yy-5),('L',xx+2,yy+5)],'#382a21',4)
+  c.restore()
+ for k,xx in enumerate((-56,49) if not d else (-29,29)):
+  dx,dy=gait(t,v,k*math.pi+math.pi,1.35,d);tiger_leg(c,xx,dx,dy-9,('#c38a50','#a15b2a','#6e3c22'),cream,k==0,d)
+ if d:body=[('M',-39,-86),('C',-43,-123,43,-123,39,-86),('C',49,-47,27,-40,0,-43),('C',-27,-40,-49,-47,-39,-86),('Z',)]
+ else:body=[('M',-88,-84),('C',-89,-109,-72,-122,-44,-114),('C',-12,-108,17,-112,39,-120),('C',64,-127,87,-111,86,-83),('C',82,-59,67,-49,46,-49),('C',25,-59,-9,-52,-24,-55),('C',-49,-43,-83,-55,-88,-84),('Z',)]
+ c.save();c.translate(0,bob);p(c,body,pal,7,620)
+ # Clip every stripe to the silhouette, so no detached marks appear.
+ from rabbit_rig import path as draw_path
+ draw_path(c,body);c.save();c.clip()
+ p(c,[('M',-90,-63),('C',-42,-69,19,-49,85,-62),('L',90,-40),('L',-90,-40),('Z',)],cream,9,160)
+ for j in range(10):
+  xx=(-82+j*18 if not d else -40+j*8)
+  p(c,[('M',xx,-123),('C',xx+19,-100,xx-5,-87,xx+11,-64),('C',xx-7,-83,xx+8,-100,xx-7,-123),('Z',)],('#66412a','#34261e','#201c19'),j,18)
+ c.restore();c.restore()
+ for k,xx in enumerate((-63,52) if not d else (-19,19)):
   dx,dy=gait(t,v,k*math.pi,1.35,d);tiger_leg(c,xx,dx,dy,pal,cream,k==0,d)
- hx=0 if d else 63;hy=-112+2*math.sin(t*math.tau*1.35)*min(1,v/65)
- ears(c,hx,hy-17,('#d99f61','#7c563c','#302a25'),t,rear=rear);blob(c,hx,hy,34,34,pal,8,450)
- for sg in (-1,1):
-  for j in range(3):stroke(c,[('M',hx+sg*(12+j*6),hy-29+j*9),('C',hx+sg*(19+j*5),hy-20+j*9,hx+sg*18,hy-13+j*9,hx+sg*26,hy-9+j*9)],'#312a26',3)
- if not rear:
-  mx=hx+(0 if d else 10);blob(c,mx,hy+14,26,17,cream,11,160);eyes(c,hx,hy-5,t,d,iris='#ad7e35',r=7);ell(c,mx,hy+8,9,6,'#754838');mouth(c,mx,hy+25,m,13)
- else:stroke(c,[('M',0,-80),('C',12,-66,15*math.sin(t*3),-43,16*math.sin(t*3),-34)],'#9f592c',8)
- c.restore()
+ hx=0 if d else 78;hy=-123+bob
+ c.save();c.translate(hx,hy)
+ ears(c,0,-12,('#e2a565','#8c5c37','#352820'),t)
+ if d:
+  skull=[('M',-32,-15),('C',-28,-38,28,-38,32,-15),('C',45,0,32,28,0,34),('C',-32,28,-45,0,-32,-15),('Z',)]
+ else:
+  skull=[('M',-32,-13),('C',-25,-34,7,-36,21,-22),('C',28,-15,28,-6,44,2),('C',49,12,38,22,25,24),('C',5,35,-26,22,-31,6),('Z',)]
+ p(c,skull,pal,6,560)
+ for sg in (-1,1) if d else (-1,):
+  for j in range(3):
+   stroke(c,[('M',sg*(10+j*4),-27+j*9),('C',sg*(22+j*3),-21+j*9,sg*18,-14+j*9,sg*27,-8+j*9)],'#32251e',3.6)
+ mx=0 if d else 27
+ for sg in (-1,1) if d else (-1,):
+  blob(c,mx+sg*10,13,17,12,cream,12,100)
+ blob(c,mx,23,19,10,cream,13,100)
+ eyes(c,0,-9,t,d,iris='#c8953b',r=6.8)
+ ell(c,mx+(0 if d else 8),7,8,4.5,'#744739')
+ mouth(c,mx,25,m,11)
+ for sg in (-1,1) if d else (1,):
+  for j in range(3):stroke(c,[('M',mx+sg*9,12+j*3),('C',mx+sg*19,10+j*3,mx+sg*30,9+j*5,mx+sg*37,10+j*5)],'#e9dcc4',.7)
+ c.restore();c.restore()
 def bear(c,x,y,t,z,v,m,view):
  d=view in ('front','rear');rear=view=='rear';pal=('#b18b62','#795333','#483023');cream=('#d8b78b','#a77a50','#715034')
  begin(c,x,y,z,view,75)
@@ -277,4 +304,132 @@ def peacock(c,x,y,t,z,v,m,view):
   eyes(c,hx,-115,t,d,r=5.5);bx=hx+(0 if d else 13)
   shape(c,[('M',bx-5,-107),('L',bx+19,-102),('L',bx-4,-97-4*m),('Z',)],'#d1a051','#8e692f',.8)
  c.restore()
+# Dedicated away-facing projection. Far head/shoulders first, then rump and near legs,
+# then tail. No facial anatomy on rear views. Parrot keeps its approved renderer.
+def rear_quadruped(c,species,x,y,t,z,v):
+ data={
+ 'lion':(('#edc482','#be853f','#875325'),43,52,72,10,1.25),
+ 'tiger':(('#ffc478','#d38635','#81401f'),44,48,73,11,1.35),
+ 'deer':(('#d9a476','#ac734a','#71452e'),30,44,83,5,1.55),
+ 'boar':(('#a69c8b','#736d62','#3a3835'),40,44,58,8,1.45),
+ 'bear':(('#b18b62','#795333','#483023'),48,56,77,14,1.05),
+ 'crocodile':(('#a9bb7f','#607e4b','#334e34'),37,22,37,10,1.3),
+ 'elephant':(('#cdbeb0','#9b8b7e','#65594e'),57,72,93,16,.95)}
+ pal,w,rh,hip,lw,rate=data[species];hoof=species in ('deer','boar')
+ begin(c,x,y,z,'rear',w);phase=t*math.tau*rate
+ # Back of distant head is smaller and high in screen perspective. Low heads are occluded.
+ if species=='deer':
+  stroke(c,[('M',0,-95),('C',-9,-113,-6,-134,0,-145)],pal[1],23)
+  for sg in (-1,1):
+   stroke(c,[('M',sg*7,-145),('C',sg*12,-158,sg*25,-173,sg*24,-193)],'#8e7458',4)
+   stroke(c,[('M',sg*18,-170),('L',sg*34,-181)],'#8e7458',3)
+  ears(c,0,-151,pal,t,'point',True);blob(c,0,-144,18,23,pal,8)
+ elif species=='elephant':
+  for sg in (-1,1):blob(c,sg*41,-146,22,37,pal,5,200)
+  blob(c,0,-150,33,34,pal,4,280)
+ elif species=='lion':
+  blob(c,0,-124,35,42,('#b97b3d','#8c5026','#4a291a'),9,350)
+ elif species in ('tiger','bear'):
+  hy=-115 if species=='tiger' else -127
+  ears(c,0,hy-12,pal,t,rear=True);blob(c,0,hy,28,30,pal,3,250)
+ elif species=='boar':
+  ears(c,0,-102,pal,t,'point',True)
+ # Front feet are far away; both hind feet have the foreground ground baseline.
+ for j,sg in enumerate((-1,1)):
+  dx,dy=gait(t,v,j*math.pi+math.pi*.5,rate,True)
+  paw(c,sg*w*.47,-hip,dx,dy-18,lw*.83,pal,hoof,False,True)
+ # Far back/shoulders overlap the front legs, rump covers the head's lower silhouette.
+ blob(c,0,-hip-18,w*.78,rh*.74,pal,2,320)
+ for j,sg in enumerate((-1,1)):
+  dx,dy=gait(t,v,j*math.pi,rate,True)
+  paw(c,sg*w*.57,-hip+8,dx,dy,lw,pal,hoof,True,True)
+ blob(c,0,-hip+7,w,rh*.76,pal,7,550)
+ if species=='deer':
+  blob(c,0,-hip+2,w*.61,rh*.52,('#fff0d4','#d9b795','#a47c57'),3,110)
+  blob(c,5*math.sin(t*4),-hip-3,8,16,pal,2)
+ elif species=='bear':blob(c,0,-hip+10,12,11,pal,4)
+ elif species=='boar':
+  stroke(c,[('M',0,-hip),('C',12,-hip+8,13,-hip+20,2,-hip+21)],pal[2],5)
+ elif species=='crocodile':
+  sway=15*math.sin(t*4)
+  p(c,[('M',-18,-hip+2),('C',-16,0,sway-4,22,sway,35),('C',sway+6,18,19,-5,18,-hip+2),('Z',)],pal,5,160)
+  for j in range(5):stroke(c,[('M',-9+j*sway/5,-hip+7+j*9),('L',9+j*sway/5,-hip+7+j*9)],pal[2],1.4)
+ else:
+  sway=13*math.sin(t*2.7);length=46 if species=='elephant' else 58
+  stroke(c,[('M',0,-hip),('C',-7,-hip+18,sway,-hip+length*.7,sway,-hip+length)],pal[2],7 if species=='tiger' else 5)
+  if species in ('lion','elephant'):blob(c,sway,-hip+length,6,11,('#a07b50','#6e5038','#403027'),6,70)
+  if species=='tiger':
+   for j in range(5):
+    xx=sway*j/5;yy=-hip+j*10
+    stroke(c,[('M',xx-3,yy),('L',xx+3,yy+2)],'#33251e',3)
+   for sg in (-1,1):
+    for j in range(4):stroke(c,[('M',sg*w*.82,-hip-22+j*11),('C',sg*w*.62,-hip-20+j*11,sg*w*.40,-hip-13+j*11,sg*w*.28,-hip-10+j*11)],'#38291f',3)
+ c.restore()
+def rear_hare(c,x,y,t,z,v,q=None):
+ pal=('#eac7a3','#b8865d','#765035');cream=('#fff2dc','#e4c5a2','#b28d68')
+ from rabbit_rig import ear
+ k=min(1,max(0,v)/65);q=t*1.8%1 if q is None else q
+ air=math.sin(math.pi*q)**2*k
+ h.animals.shadow(c,x,y,43*z,6*z);c.save();c.translate(x,y-40*z*air);c.scale(z,z)
+ # Ears and back of head sit in the distance, before the rounded rump.
+ for sg in (-1,1):ear(c,sg*14,-106,sg*.2+.14*math.sin(t*8+sg),False,sg+10)
+ blob(c,0,-88,29,29,pal,5,450)
+ for sg in (-1,1):
+  dx,dy=gait(t,v,0,1.8,True);blob(c,sg*13,-12+dy-13,9,16,pal,5)
+ blob(c,0,-47,36,42,pal,6,550)
+ for sg in (-1,1):
+  blob(c,sg*22,-17,17,23,pal,sg+9,250);blob(c,sg*20,-5-9*air,13,7,pal,9)
+ blob(c,0,-37,14,13,cream,12,230)
+ c.restore()
+def rear_monkey(c,x,y,t,z,v):
+ pal=('#a67750','#795034','#4a3022');begin(c,x,y,z,'rear',35)
+ blob(c,0,-122,28,31,pal,4,250)
+ for sg in (-1,1):blob(c,sg*27,-124,10,13,pal,3)
+ for j,sg in enumerate((-1,1)):
+  dx,dy=gait(t,v,j*math.pi,1.5,True)
+  paw(c,sg*17,-58,0,dy,10,pal,False,True,True)
+  stroke(c,[('M',sg*24,-96),('C',sg*32,-75,sg*30,-49,sg*25,-25+dy)],pal[1],14)
+  blob(c,sg*25,-25+dy,8,9,pal,6)
+ blob(c,0,-72,31,46,pal,8,420)
+ blob(c,0,-39,25,20,pal,9,250)
+ sway=14*math.sin(t*2.4)
+ stroke(c,[('M',0,-38),('C',-7,-20,sway,-6,sway+13,-16),('C',sway+22,-23,sway+14,-32,sway+6,-29)],pal[2],7)
+ c.restore()
+def rear_snake(c,x,y,t,z,v):
+ pal=('#d4e68a','#88aa4b','#486631');c.save();c.translate(x,y);c.scale(z,z)
+ q=t*math.tau*1.5;pts=[]
+ # Head is farthest from viewer and tail closest. Body remains on the ground plane.
+ for j in range(65):
+  u=j/64;pts.append((32*math.sin(u*math.tau*1.7-q)*(1-u*.45),-120*u))
+ hx,hy=pts[-1];blob(c,hx,hy-5,18,15,pal,5,90)
+ for j in range(63,-1,-1):
+  u=j/64;xx,yy=pts[j];w=1.0+10*min(1,u*3)
+  ax,ay=pts[j+1]
+  stroke(c,[('M',ax,ay),('L',xx,yy)],pal[1],2*w)
+  if j%5==0:stroke(c,[('M',xx-w*.5,yy),('L',xx+w*.5,yy)],pal[2],.8)
+ c.restore()
+def rear_peacock(c,x,y,t,z,v):
+ pal=('#68a8db','#235c9f','#172e65');green=('#81ba77','#327a5e','#245243')
+ begin(c,x,y,z,'rear',40)
+ # Neck and head at far side, body and closed train closest to viewer.
+ hx=2*math.sin(t*3)
+ stroke(c,[('M',0,-53),('C',hx,-77,hx,-101,hx,-119)],pal[1],18)
+ blob(c,hx,-120,14,18,pal,6)
+ for j in range(5):stroke(c,[('M',hx,-132),('L',hx+(j-2)*5,-150)],pal[2],1.7)
+ for j,sg in enumerate((-1,1)):
+  dx,dy=gait(t,v,j*math.pi,1.6,True)
+  stroke(c,[('M',sg*11,-40),('L',sg*10,-19),('L',sg*11,dy)],'#886340',4)
+ blob(c,0,-48,28,32,pal,4,250)
+ for j in range(13):
+  u=(j-6)/6
+  p(c,[('M',u*7,-58),('C',u*21,-41,u*26,-9,u*18,17),('C',u*13,4,u*9,-38,u*7,-58),('Z',)],green,j,55)
+  blob(c,u*18,4,4,7,('#c6a15b','#6c8e52','#355b53'),3,15)
+ c.restore()
+def draw_rear(c,species,x,y,t,z,v,q=None):
+ if species=='hare':rear_hare(c,x,y,t,z,v,q)
+ elif species=='monkey':rear_monkey(c,x,y,t,z,v)
+ elif species=='snake':rear_snake(c,x,y,t,z,v)
+ elif species=='peacock':rear_peacock(c,x,y,t,z,v)
+ else:rear_quadruped(c,species,x,y,t,z,v)
+
 RIGS={'deer':deer,'boar':boar,'tiger':tiger,'bear':bear,'crocodile':crocodile,'snake':snake,'parrot':parrot,'peacock':peacock}
