@@ -69,6 +69,30 @@ def jungle(i,t,span,qs):
 def render(i,t):
  _,lo,hi=bounds[i]
  return daily.draw(scenes[i],t,local[i],STORY['genre']) if MODE=='andare' else jungle(i,t,hi-lo,local[i])
+if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
+ # Exact story narration windows demonstrating movement, not a static montage.
+ picks=[(0,0),(0,6),(3,0),(3,6)] if MODE=='andare' else [(0,0),(0,6),(2,6),(7,6)]
+ parts=[]
+ for k,(i,j) in enumerate(picks):
+  cue=local[i][j];lo=cue['start'];hi=cue['end'];span=hi-lo
+  frames=math.ceil(span*24)
+  silent=OUT/f'motion_{k}.mp4'
+  proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pixel_format','bgr0','-video_size','1280x720','-framerate','24','-i','-','-vf','scale=640:360,setsar=1,setdar=16/9','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p',str(silent)],stdin=subprocess.PIPE)
+  for f in range(frames):
+   surface=render(i,lo+f/24);surface.flush()
+   data=bytes(surface.get_data());assert proc.stdin.write(data)==len(data)
+  proc.stdin.close();assert proc.wait()==0
+  clip=OUT/f'sample_{k}.mp4'
+  subprocess.run(['ffmpeg','-v','error','-y','-i',str(silent),'-ss',str(bounds[i][1]+lo),'-i',str(OUT/'dialogue.wav'),'-map','0:v','-map','1:a','-t',str(frames/24),'-c:v','copy','-c:a','aac','-b:a','64k',str(clip)],check=True)
+  parts.append(clip)
+  print('Motion sample',MODE,i,j,'complete',flush=True)
+ (OUT/'sample_concat.txt').write_text(''.join("file '"+p.name+"'\n" for p in parts))
+ dst=OUT/(MODE+'-motion-review.mp4')
+ subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'sample_concat.txt'),'-c','copy','-movflags','+faststart',str(dst)],check=True)
+ subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(dst),'-f','null','-'],check=True)
+ print('Verified sample',dst,dst.stat().st_size,flush=True)
+ raise SystemExit(0)
+
 # Before expensive render, test every scene and every dialogue speaker at actual cue midpoint.
 checks=0
 if MODE=='jungle':print('Verified story motion events:',direction.verify_jungle(scenes,local),flush=True)
