@@ -210,7 +210,16 @@ jobs:
           for j in range(duration*30):
            t=j/30
            while i+1<len(bounds) and t>=bounds[i+1][1]:i+=1
-           _,lo,hi=bounds[i];proc.stdin.write(render(i,max(0,t-lo),hi-lo,local[i]).get_data())
+           _,lo,hi=bounds[i]
+           surface=render(i,max(0,t-lo),hi-lo,local[i])
+           surface.flush()
+           assert surface.get_width()==1280 and surface.get_height()==720
+           assert surface.get_stride()==1280*4
+           frame=bytes(surface.get_data())
+           assert len(frame)==1280*720*4
+           written=proc.stdin.write(frame)
+           assert written==len(frame), (j,written,len(frame))
+           if j%150==0: print('Rendered',j,'/',duration*30,flush=True)
           proc.stdin.close();assert proc.wait()==0
           dst=h.OUT/'Jungle-Lost-Hare.mp4'
           subprocess.run(['ffmpeg','-v','error','-y','-i',str(h.OUT/'silent.mp4'),'-i',str(h.OUT/'mixed.wav'),'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-movflags','+faststart',str(dst)],check=True)
