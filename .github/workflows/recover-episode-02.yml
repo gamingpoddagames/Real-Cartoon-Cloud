@@ -34,6 +34,18 @@ jobs:
         run: |
           python -m pip install --retries 3 pillow google-api-python-client google-auth
           python - <<'PY'
+          import pathlib,shutil
+          root=pathlib.Path('publish_episode')
+          matches=list(root.rglob('verification.json'))
+          assert len(matches)==1, list(root.rglob('*'))[:40]
+          source=matches[0].parent
+          if source!=root:
+              for item in source.iterdir():
+                  target=root/item.name
+                  assert not target.exists(),target
+                  shutil.move(str(item),str(target))
+          PY
+          python - <<'PY'
           import json,pathlib,hashlib
           p=pathlib.Path('publish_episode')
           v=json.loads((p/'verification.json').read_text())
