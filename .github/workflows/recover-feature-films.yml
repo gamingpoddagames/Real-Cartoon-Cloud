@@ -1,0 +1,81 @@
+name: Recover Both Rendered Feature Films
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/recover-feature-films.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: feature-recovery
+  cancel-in-progress: false
+jobs:
+  recover:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [andare, jungle]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install video verification dependencies
+        run: python -m pip install --retries 3 av pillow imageio-ffmpeg
+      - name: Install verified Sinhala Unicode font without apt
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/cartoon-fonts"
+          mkdir -p "$ROOT"
+          FONT="$ROOT/NotoSansSinhala-Regular.ttf"
+          EXPECTED=31f83eec724a27779d1434afc84beabee239c0ff77dc8d04bee9f49c60b23fdd
+          SYSTEM=/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf
+          if [ -f "$SYSTEM" ] && echo "$EXPECTED  $SYSTEM" | sha256sum -c --status; then
+            cp "$SYSTEM" "$FONT"
+          else
+            # Exact Debian 2020 Noto static font, locally checked with RAQM.
+            PKG="$ROOT/fonts-noto-core.deb"
+            curl -fL --retry 2 --connect-timeout 10 --max-time 60 'https://deb.debian.org/debian/pool/main/f/fonts-noto/fonts-noto-core_20201225-2_all.deb' -o "$PKG"
+            dpkg-deb -x "$PKG" "$ROOT/extract"
+            cp "$ROOT/extract/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf" "$FONT"
+          fi
+          echo "$EXPECTED  $FONT" | sha256sum -c
+          export CARTOON_SINHALA_FONT="$FONT"
+          echo "CARTOON_SINHALA_FONT=$FONT" >> "$GITHUB_ENV"
+          python -c 'import os; from PIL import ImageFont,features; assert features.check_feature("raqm"); f=ImageFont.truetype(os.environ["CARTOON_SINHALA_FONT"],27,layout_engine=ImageFont.Layout.RAQM); print("Verified Sinhala",f.getname(),"RAQM",features.version_feature("raqm"),"HarfBuzz",features.version_feature("harfbuzz"))'
+      - uses: actions/download-artifact@v4
+        with:
+          name: feature-${{ matrix.kind }}
+          path: recovered
+          run-id: '49017000023'
+          github-token: ${{ github.token }}
+      - name: Verify existing movie without rendering again
+        env:
+          FEATURE_KIND: ${{ matrix.kind }}
+        run: |
+          python feature_films/finalize_feature.py --root recovered --stories feature_films/stories.json --kind "$FEATURE_KIND"
+          python - <<'PY'
+          import pathlib,shutil,json
+          root=pathlib.Path('recovered')
+          manifest=list(root.rglob('verification.json'))
+          assert len(manifest)==1
+          src=manifest[0].parent
+          out=pathlib.Path('verified');out.mkdir(exist_ok=True)
+          v=json.loads(manifest[0].read_text())
+          for name in [v['video'],'verification.json','youtube_metadata.json','thumbnail_manifest.json','thumbnail.jpg','cues.json']:
+              shutil.move(str(src/name),str(out/name))
+          for p in src.glob('scene_*.png'):shutil.move(str(p),str(out/p.name))
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: feature-${{ matrix.kind }}
+          path: verified/
+          if-no-files-found: error
+          retention-days: 14
