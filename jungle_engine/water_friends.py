@@ -34,7 +34,8 @@ def render(i,t,span,local):
    clock=max(0,min(1,(t-begin)/(end-begin)))*cycles/2.2
   else:x,v=h.travel(t,begin,end,xa,xb);clock=t
   yy=rock_y(x) if i in (1,2) and species!='bird' else y
-  m=h.say(local,role,t)
+  assert role!='narrator', 'Narrator must never be assigned to an on-screen animal'
+  m=0 if role=='none' else h.say(local,role,t)
   def paint():
    if species=='hare':polished_actor(c,h.hare,'son',x,yy,clock,face,z,v,m)
    elif species=='elephant':polished_actor(c,h.elephant,'farmer',x,yy,t,face,z,v,m)
@@ -52,7 +53,7 @@ def render(i,t,span,local):
  else:
   actor('son','hare',170,360,650,z=1.5)
   actor('andare','monkey',450,620,610,z=1.3)
-  actor('narrator','elephant',900,1100,610,z=1.2)
+  actor('none','elephant',900,1100,610,z=1.2)
   actor('none','bird',180,1100,220,z=1)
  for _,paint in sorted(entries,key=lambda q:q[0]):paint()
  s.flush();return h.sub.compose(s,t,local)
