@@ -116,6 +116,8 @@ def render(i,t):
  if SHADOW:return shadow_comedy.frame(scenes[i],t,local[i],STORY['genre'])
  return andare_direction.frame(scenes[i],t,local[i],STORY['genre']) if MODE=='andare' else jungle(i,t,hi-lo,local[i])
 if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
+ if MODE=='jungle':
+  print('Verified jungle travel events:',direction.verify_jungle(scenes,local),flush=True)
  # Exact story narration windows demonstrating movement, not a static montage.
  picks=([(2,0),(2,1),(3,3),(8,6)] if os.environ.get('BODY_REPAIR_REVIEW')=='1' else [(3,3),(3,5),(4,2),(5,1),(8,6)]) if MODE=='andare' else [(0,0),(0,6),(2,6),(4,2),(4,3),(5,6),(7,6),(8,0)]
  if SHADOW:picks=[(0,2),(1,4),(3,0),(5,7),(7,8),(7,9)]
