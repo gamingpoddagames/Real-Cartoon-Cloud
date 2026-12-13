@@ -12,7 +12,8 @@ import cue_direction as direction
 import canopy_camera
 _original_plan=andare_blocking.plan
 andare_blocking.plan=lambda *args:direction.human_plan(_original_plan,*args)
-from jungle_animals import jungle_world,hop_travel,rock_y,shape,line,ell
+from jungle_animals import hop_travel,shape,line,ell
+from painted_forest import jungle_world,rock_y
 from animal_rigs import draw_animal
 from rabbit_rig import rabbit
 from wildlife_rigs import draw_rear
