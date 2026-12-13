@@ -11,33 +11,49 @@ def perch(c,x,y,z,t):
  for k in range(5):
   yy=foot-17-k*24
   shape(c,[('M',root-6,yy),('Q',root-2,yy-9,root-8,yy-19)],None,'#978060',1.1)
-def canopy(t,progress,view='right',landing=False,mouth=0):
+def panorama(t,progress,face):
  s=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720);c=cairo.Context(s)
- gradient(c,0,0,0,720,[(0,'#99c7d0'),(.46,'#d5e2bc'),(1,'#648a5d')]);c.paint()
- # Distant ridge, layered crowns, light and depth.
- for j in range(4):
-  col=['#9cbd9d','#7da888','#638c70','#427250'][j]
-  shape(c,[('M',0,290+j*83),('C',270,155+j*90,400,310+j*65,640,215+j*90),('C',820,125+j*95,1090,315+j*65,1280,230+j*85),('L',1280,720),('L',0,720),('Z',)],col)
+ direction=1 if face=='right' else -1
+ shift=direction*progress*145
+ gradient(c,0,0,0,720,[(0,'#7fb5cd'),(.39,'#e1e7ce'),(1,'#48784e')]);c.paint()
+ # Vast distant mountain ranges, a misty valley and a cascading waterfall.
+ for j,col in enumerate(('#b4c9c4','#9fbeb5','#7fa79c','#638d80','#477b65')):
+  y=220+j*51;d=shift*(j+1)*.14
+  shape(c,[('M',-200,y+35),('C',-20+d,y-130,125+d,y-140,270+d,y-25),('C',370+d,y-100,420+d,y-165,575+d,y-47),('C',720+d,y-175,810+d,y-130,920+d,y-13),('C',1090+d,y-130,1200+d,y-65,1480,y+15),('L',1480,720),('L',-200,720),('Z',)],col)
+ # Rocky escarpment across the valley, white water flowing into a winding river.
+ x=985-shift*.6
+ shape(c,[('M',x-120,330),('L',x+110,315),('L',x+82,475),('L',x-95,490),('Z',)],'#61796b')
+ for k in range(6):
+  xx=x-80+k*33
+  shape(c,[('M',xx,340),('L',xx-11,472)],None,'#435e58',2)
+ shape(c,[('M',x-25,323),('C',x-23,365,x-45,420,x-37,467),('L',x-5,481),('C',x-12,421,x+8,360,x+1,320),('Z',)],'#b8dfe2')
+ for k in range(9):
+  yy=332+(k*17+t*42)%143
+  line(c,[(x-18,yy),(x-27,yy+15)],'#eff9eb',2)
+ shape(c,[('M',x-40,476),('C',x-145,490,680,505,650,550),('C',590,595,780,630,600,720),('L',760,720),('C',890,627,700,594,733,551),('C',780,511,x-25,502,x+12,475),('Z',)],'#87b7b9')
+ for k in range(12):
+  ell(c,x-23+9*math.sin(k*2.3),477+k%3*3,12,3,'#dcece2')
+ # Crowns in three perspective bands; the river and waterfall remain visible in the valley.
  for layer in range(3):
-  rng=random.Random(731+layer);offset=math.sin(progress*.8)*layer*38
-  for j in range(19):
-   x=j*85-100+offset+rng.uniform(-42,42);y=375+layer*105+rng.uniform(-65,65)
-   for k in range(15):
-    xx=x+rng.uniform(-66,66);yy=y+rng.uniform(-45,45)
-    ell(c,xx,yy,rng.uniform(20,65),rng.uniform(13,34),rng.choice([['#729b77','#82a87a','#9ab687'],['#3f784c','#568853','#78a05b'],['#326348','#4d7c45','#72954f']][layer]),rot=.06*math.sin(t+k))
- # Near tree and branch. The bird's feet meet the same branch surface at landing.
+  rng=random.Random(615+layer)
+  for j in range(35):
+   xx=j*43-100-shift*(.3+layer*.32);yy=410+layer*110+rng.uniform(-28,35)
+   if 600<xx<800 and layer<2 or x-90<xx<x+60 and layer==0:continue
+   for k in range(9):
+    dx=rng.uniform(-45,45);dy=rng.uniform(-22,22)
+    ell(c,xx+dx,yy+dy,rng.uniform(13,38)+layer*5,rng.uniform(10,24)+layer*3,rng.choice((('#659579','#7ba386','#8bb18d'),('#3b7854','#528b5f','#6b9a69'),('#285c43','#3a744c','#55874e'))[layer]))
+ return s,c
+def canopy(t,progress,view='right',landing=False,mouth=0,pov=False):
+ q=max(0,min(1,progress));s,c=panorama(t,q,view)
+ if pov:s.flush();return s
+ sign=1 if view=='right' else -1
+ # Fly above the nearest crowns. Start and land in the actual direction of travel.
  if landing:
-  q=min(1,max(0,progress));ease=q*q*(3-2*q);x=150+760*ease;y=200+215*ease-80*math.sin(math.pi*q)
-  perch(c,910,415,1.5,t)
-  moving=q<.999;v=75 if moving else 0
+  u=q*q*(3-2*q);x0=150 if sign==1 else 1130;dest=920 if sign==1 else 360
+  x=x0+(dest-x0)*u;y=180+235*u-75*math.sin(math.pi*q)
+  perch(c,dest,415,1.25,t)
+  v=75*min(1,max(0,(1-q)*8))
  else:
-  x=150+980*progress;y=240-55*math.sin(math.pi*progress)+8*math.sin(t*4);v=75
- if view=='left':x=1280-x
- draw_animal(c,'parrot',x,y,t,1.5,v,mouth,view)
- # Foreground leaves frame the composition rather than covering actors.
- for side in (-1,1):
-  x=35 if side==-1 else 1245
-  for j in range(7):
-   xx=x-side*j*12;yy=690-j*8
-   shape(c,[('M',x,720),('Q',xx-side*40,yy-100,xx-side*95,yy-90),('Q',xx-side*30,yy-5,x,720),('Z',)],['#28583c','#427849','#6d994f'][j%3])
+  x=150+980*q if sign==1 else 1130-980*q;y=135+15*math.sin(t*3);v=75
+ draw_animal(c,'parrot',x,y,t,1.25,v,mouth,view)
  s.flush();return s
