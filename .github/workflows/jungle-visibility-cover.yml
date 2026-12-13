@@ -1,0 +1,106 @@
+name: Check Jungle Public Visibility and Upgrade 4K Cover
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/jungle-visibility-cover.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: jungle-visibility-cover
+  cancel-in-progress: false
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: jungle-final-publication-receipt
+          path: receipts
+          run-id: '49089018646'
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        with:
+          path: studio
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: 17b0f2c635f3ea796ee2cdeb96d41686120b3cda
+          path: publishing
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Polish original cast thumbnail and add verified 4K upscale badge
+        run: |
+          python -m pip install google-api-python-client google-auth google-auth-httplib2 pillow requests requests-toolbelt
+          python studio/feature_films/thumbnail_polish.py receipts/thumbnail.jpg receipts/thumbnail-4k.jpg
+      - name: Check exact existing YouTube video and update thumbnail only
+        env:
+          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+        run: |
+          python - <<'PY'
+          import os,json,pathlib
+          from google.oauth2.credentials import Credentials
+          from google.auth.transport.requests import Request
+          from googleapiclient.discovery import build
+          from googleapiclient.http import MediaFileUpload
+          p=pathlib.Path('receipts');receipt=json.loads((p/'youtube_publication.json').read_text())
+          assert receipt['story_id']=='jungle-lost-deer-final-v6'
+          vid=receipt['video_id'];assert vid=='HOyVtf68De8'
+          data=json.loads(os.environ['REAL_CARTOON_YOUTUBE_OAUTH_JSON']);assert data.pop('expected_channel_id')=='UC-dHOGv4yiYqZBf4F_awq8A'
+          cred=Credentials.from_authorized_user_info(data,['https://www.googleapis.com/auth/youtube.readonly','https://www.googleapis.com/auth/youtube.upload']);cred.refresh(Request())
+          api=build('youtube','v3',credentials=cred,cache_discovery=False)
+          mine=api.channels().list(part='id',mine=True).execute()['items']
+          assert len(mine)==1 and mine[0]['id']=='UC-dHOGv4yiYqZBf4F_awq8A'
+          rows=api.videos().list(part='snippet,status,processingDetails,contentDetails',id=vid).execute()['items']
+          assert len(rows)==1 and rows[0]['snippet']['channelId']==mine[0]['id']
+          row=rows[0];assert 'RealCartoonStory:jungle-lost-deer-final-v6' in row['snippet']['description'].splitlines()
+          result={'video_id':vid,'url':'https://www.youtube.com/watch?v='+vid,'privacy':row['status'].get('privacyStatus'),'upload_status':row['status'].get('uploadStatus'),'processing_status':row.get('processingDetails',{}).get('processingStatus'),'made_for_kids':row['status'].get('selfDeclaredMadeForKids'),'region_restriction':row['contentDetails'].get('regionRestriction')}
+          print('Exact YouTube video status:',json.dumps(result),flush=True)
+          (p/'youtube-status.json').write_text(json.dumps(result,indent=2))
+          assert result['privacy']=='public' and result['made_for_kids'] is True
+          response=api.thumbnails().set(videoId=vid,media_body=MediaFileUpload(str(p/'thumbnail-4k.jpg'),mimetype='image/jpeg')).execute()
+          result['thumbnail_updated']=bool(response.get('items'))
+          (p/'youtube-status.json').write_text(json.dumps(result,indent=2))
+          print('YouTube cover update confirmed:',result['thumbnail_updated'])
+          PY
+      - name: Check existing Facebook upload and request the improved cover without re-uploading
+        if: always()
+        env:
+          CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
+          CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          PYTHONPATH=publishing/tools python - <<'PY'
+          import pathlib,json
+          from cartoon_world_fb_publish import credentials,GraphError
+          from requests_toolbelt.multipart.encoder import MultipartEncoder
+          p=pathlib.Path('receipts');r=json.loads((p/'facebook_publication.json').read_text())
+          assert r['story_id']=='jungle-lost-deer-final-v6' and r['video_id']=='1556583686527929'
+          vid=r['video_id'];g,page=credentials()
+          row=g.get(vid,fields='id,status,permalink_url,published')
+          assert str(row.get('id'))==vid
+          print('Facebook exact video status:',json.dumps(row),flush=True)
+          (p/'facebook-status.json').write_text(json.dumps(row,indent=2))
+          status=row.get('status',{})
+          if status.get('video_status')=='ready' and (row.get('published') is True or status.get('publishing_phase',{}).get('status')=='complete'):
+              try:
+                  with (p/'thumbnail-4k.jpg').open('rb') as f:
+                      enc=MultipartEncoder(fields={'source':('thumbnail.jpg',f,'image/jpeg'),'is_preferred':'true'})
+                      row['thumbnail_response']=g.request('POST',vid+'/thumbnails',data=enc,headers={'Content-Type':enc.content_type})
+              except GraphError as e:row['thumbnail_error']=str(e)
+              (p/'facebook-status.json').write_text(json.dumps(row,indent=2))
+          else:print('Facebook visibility remains unconfirmed; never create a duplicate video')
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: jungle-current-status-and-4k-cover
+          path: |
+            receipts/*-status.json
+            receipts/thumbnail-4k.jpg
+          if-no-files-found: warn
