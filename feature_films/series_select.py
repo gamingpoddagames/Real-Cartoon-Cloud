@@ -45,6 +45,8 @@ def main():
     for s in bank:
         assert re.fullmatch('[a-z0-9-]+',s['id'])
         if s.get('series_approved') is not True:continue
+        if s['id'] in ('andare-folk-sugar','andare-sugar') or s.get('folk_key')=='andare-ate-kings-sugar':continue
+        if kind=='andare' and any(word in key(s['title']) for word in ('සීනි','සිනී')):continue
         if kind=='andare':
             if s.get('story_type')!='traditional_folktale' or not s.get('sources') or not s.get('folk_key'):continue
             if s['folk_key'] in folk:continue
