@@ -239,18 +239,19 @@ jobs:
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
           cp ../../selected/series_selected.json .
-          cp ../../studio/feature_films/{render_series,series_direction,finalize_series,cue_direction,canopy_camera,andare_direction,body_repair_2d,aerial_landscape,thumbnail_polish}.py .
+          cp ../../studio/feature_films/{render_series,series_direction,finalize_series,cue_direction,canopy_camera,andare_direction,body_repair_2d,aerial_landscape,thumbnail_polish,cinematic_color}.py .
           test "$(git hash-object body_repair_2d.py)" = '446e60334d0343b0f0ece37ce35b0ab1dee24ae2'
-          python -m py_compile render_series.py series_direction.py finalize_series.py
+          python cinematic_color.py .
+          python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py
           if [ "$SERIES_TEST" = '1' ]; then
-            FEATURE_MOTION_SAMPLE=1 python render_series.py
+            SERIES_SHORT_SAMPLE=1 FEATURE_MOTION_SAMPLE=1 python render_series.py
           else
             python render_series.py
           fi
       - uses: actions/upload-artifact@v4
         if: steps.detect.outputs.run == 'true' && (github.event_name == 'push' || inputs.preview_only == true)
         with:
-          name: series-preview-${{ matrix.kind }}
+          name: cinematic-color-preview-${{ matrix.kind }}
           path: |
             cartoon/forest2d/feature_output/series-review.mp4
             cartoon/forest2d/feature_output/thumbnail.jpg
