@@ -75,14 +75,17 @@ def lion(c,x,y,t,z,v,m,view):
   skin(c,[('M',hx-39,hy-23),('C',hx-55,hy-53,hx-9,hy-58,hx,hy-38),('C',hx+35,hy-65,hx+51,hy-25,hx+43,hy+1),('C',hx+35,hy+52,hx+9,hy+58,hx-2,hy+64),('C',hx-27,hy+48,hx-54,hy+15,hx-39,hy-23),('Z',)],*mane,(hx-25,hy-50,hx+25,hy+60),7,180)
   for sg in (-1,1):
    fur(c,hx+sg*30,hy-24,11,13,p,sg+2);ell(c,hx+sg*30,hy-24,6,7,'#c28a66')
-  fur(c,hx,hy-3,29,34,p,4)
-  mx=hx+(0 if depth else 12)
-  fur(c,mx-9,hy+14,14,13,('#fff1cf','#e7c697','#b58a58'),9);fur(c,mx+9,hy+14,14,13,('#fff1cf','#e7c697','#b58a58'),8)
-  ell(c,mx,hy+7,9,5,'#764232')
-  for ex in ([hx-14,hx+14] if depth else [hx+8,hx-12]):
+  if depth:fur(c,hx,hy-3,29,34,p,4)
+  else:skin(c,[('M',hx-24,hy-19),('C',hx-17,hy-38,hx+12,hy-35,hx+22,hy-17),('C',hx+30,hy-5,hx+42,hy-2,hx+45,hy+12),('C',hx+46,hy+27,hx+20,hy+32,hx+2,hy+30),('C',hx-16,hy+26,hx-30,hy+7,hx-24,hy-19),('Z',)],*p,(hx-20,hy-32,hx+45,hy+28),4,140)
+  mx=hx+(0 if depth else 32)
+  if depth:fur(c,mx-9,hy+14,14,13,('#fff1cf','#e7c697','#b58a58'),9)
+  fur(c,mx+(9 if depth else 0),hy+14,14,13,('#fff1cf','#e7c697','#b58a58'),8)
+  ell(c,mx+(0 if depth else 9),hy+7,8,5,'#764232')
+  for ex in ([hx-14,hx+14] if depth else [hx+12]):
    eye(c,ex,hy-10,t,6.7)
    shape(c,[('M',ex-7,hy-20),('Q',ex,hy-24,ex+7,hy-20)],None,'#684022',1.8)
-  mouth(c,mx,hy+26,m,12)
+  if depth:mouth(c,mx,hy+26,m,12)
+  else:shape(c,[('M',hx+9,hy+21),('Q',mx+2,hy+26+7*m,mx+12,hy+20)],None,'#573b2c',1.7)
  c.restore()
 def rabbit(c,x,y,t,z,v,m,view):
  depth=view in ('front','rear');rear=view=='rear';p=('#edc9a3','#b88a62','#795439');cream=('#fff2da','#e6cbb0','#b18e70')
