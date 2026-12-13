@@ -58,14 +58,26 @@ def jungle(i,t,span,qs):
  # Wide establishing composition: no digital zoom, smaller actors, more environment.
  active=next((q for q in qs if q['start']<=t<q['end']),None)
  rows=sc['actors'];entries=[]
- # Cut to the treetops only during the bird's story-motivated departure/arrival.
- cut={0:6,2:6,4:2,5:6}.get(i)
+ # Establish direction from the same ground-flight event, never hard-code right.
+ # Keep the aerial shot for the narration, including a parrot-eye landscape cutaway.
+ cut={0:6,2:6,4:2,5:6,8:0}.get(i)
  if cut is not None:
-  cue=qs[cut];lo,hi=direction.window(cue);shot_end=lo+min(4.5,(hi-lo)*.48)
-  if lo<=t<shot_end:
-   progress=(t-lo)/(shot_end-lo)
-   shot=canopy_camera.canopy(t,progress,'right',landing=(i==4),mouth=h.say(qs,'wife',t))
-   return h.sub.compose(shot,t,qs)
+  cue=qs[cut];lo,hi=direction.window(cue)
+  bird=next((r for r in rows if r[1]=='parrot'),None)
+  if bird and lo<=t<hi:
+   a0=direction.animal_pose(i,bird,lo-.02,qs)
+   a1=direction.animal_pose(i,bird,hi+.02,qs)
+   if abs(a1[0]-a0[0])>5:
+    face='right' if a1[0]>a0[0] else 'left'
+    u=(t-lo)/(hi-lo)
+    landing=i in (4,8)
+    if .33<=u<.69:
+     shot=canopy_camera.canopy(t,(u-.33)/.36,face,pov=True)
+    elif u<.33:
+     shot=canopy_camera.canopy(t,u/.33,face)
+    else:
+     shot=canopy_camera.canopy(t,min(1,(u-.69)/.31),face,landing=landing,mouth=h.say(qs,'wife',t))
+    return h.sub.compose(shot,t,qs)
  poses={r[0]:direction.animal_pose(i,r,t,qs) for r in rows}
  for actor in rows:
   role,species,x,y,z=actor
@@ -90,7 +102,7 @@ def render(i,t):
  return andare_direction.frame(scenes[i],t,local[i],STORY['genre']) if MODE=='andare' else jungle(i,t,hi-lo,local[i])
 if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
  # Exact story narration windows demonstrating movement, not a static montage.
- picks=[(1,0),(1,1),(1,3),(2,0),(2,1),(3,0),(3,3)] if MODE=='andare' else [(0,0),(0,6),(2,6),(7,6)]
+ picks=[(1,0),(1,1),(1,3),(2,0),(2,1),(3,0),(3,3)] if MODE=='andare' else [(0,0),(0,6),(2,6),(4,2),(5,6),(7,6)]
  parts=[]
  for k,(i,j) in enumerate(picks):
   cue=local[i][j];lo=cue['start'];hi=cue['end'];span=hi-lo
