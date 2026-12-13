@@ -39,6 +39,8 @@ def thumbnail(root,story,kind,scenes,local):
     f=title_fit(d,si,os.environ['CARTOON_SINHALA_FONT'],42,1180,'si')
     d.text((640,130),si,font=f,anchor='mm',fill='#ffffff',stroke_width=2,stroke_fill='#142b20',language='si')
     im.save(root/'thumbnail.jpg',quality=93,optimize=True)
+    from thumbnail_polish import polish
+    polish(root/'thumbnail.jpg',root/'thumbnail.jpg')
     assert (root/'thumbnail.jpg').stat().st_size<=2*1024*1024
 def finish(root,story,kind,motion_checks,checks,scenes,local):
     root=Path(root);video=root/(story['id']+'.mp4')
@@ -66,6 +68,6 @@ def finish(root,story,kind,motion_checks,checks,scenes,local):
     if kind=='andare':
         desc+='\n\nRealCartoonFolk:'+story['folk_key']+'\nජනකතා මූලාශ්‍ර:\n'+'\n'.join(story['sources'])
     save(root,'thumbnail_manifest.json',dict(story_id=story['id'],style='original_cast_poster',version='story_frame_title_v3',sha256=hashlib.sha256((root/'thumbnail.jpg').read_bytes()).hexdigest()))
-    save(root,'youtube_metadata.json',dict(story_id=story['id'],title=story['title']+' | Real Cartoon',description=desc,tags=['Sinhala cartoon','Real Cartoon','සිංහල කාටූන්','Andare' if kind=='andare' else 'Animal cartoon'],audience='kids',script_sha256=digest,genre_kind='andare' if kind=='andare' else 'animal'))
+    save(root,'youtube_metadata.json',dict(story_id=story['id'],title=story['title']+' | 4K Cartoon | Real Cartoon',description=desc,tags=['Sinhala cartoon','Real Cartoon','සිංහල කාටූන්','Andare' if kind=='andare' else 'Animal cartoon'],audience='kids',script_sha256=digest,genre_kind='andare' if kind=='andare' else 'animal'))
     save(root,'verification.json',dict(id=story['id'],duration=duration,scenes=len(scenes),lines=len(cues),video=video.name,dialogue_language='si-LK',subtitle_style='verified_sinhala_unicode_v3',character_renderer='heritage_v2' if kind=='andare' else 'original_articulated_animals',speaker_acting_checks=checks,motion_checks=motion_checks,stream_verification=dict(audio=True,frames=frames,width=3840,height=2160),resolution='2160p upscale from 720p',automatic_technical_review=True,visual_quality_not_guaranteed=True,script_sha256=digest,story_type=story['story_type'],sources=story.get('sources',[]),folk_key=story.get('folk_key')))
     print('Verified complete video, thumbnail, audio and scene cues',story['id'],duration,flush=True)
