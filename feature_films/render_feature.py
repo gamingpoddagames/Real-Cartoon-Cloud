@@ -9,6 +9,7 @@ import sinhala_dub
 import daily_comedy as daily
 import andare_blocking
 import cue_direction as direction
+import canopy_camera
 _original_plan=andare_blocking.plan
 andare_blocking.plan=lambda *args:direction.human_plan(_original_plan,*args)
 from jungle_animals import jungle_world,hop_travel,rock_y,shape,line,ell
@@ -46,6 +47,14 @@ def jungle(i,t,span,qs):
  # Wide establishing composition: no digital zoom, smaller actors, more environment.
  active=next((q for q in qs if q['start']<=t<q['end']),None)
  rows=sc['actors'];entries=[]
+ # Cut to the treetops only during the bird's story-motivated departure/arrival.
+ cut={0:6,2:6,4:2,5:6}.get(i)
+ if cut is not None:
+  cue=qs[cut];lo,hi=direction.window(cue);shot_end=lo+min(4.5,(hi-lo)*.48)
+  if lo<=t<shot_end:
+   progress=(t-lo)/(shot_end-lo)
+   shot=canopy_camera.canopy(t,progress,'right',landing=(i==4),mouth=h.say(qs,'wife',t))
+   return h.sub.compose(shot,t,qs)
  poses={r[0]:direction.animal_pose(i,r,t,qs) for r in rows}
  for actor in rows:
   role,species,x,y,z=actor
@@ -56,8 +65,7 @@ def jungle(i,t,span,qs):
   if env==1 and species!='parrot':yy=rock_y(xx)
   z*=.76
   if species=='parrot' and not moving:
-   foot=yy+42*z
-   line(c,[(xx-55,foot+4),(xx+55,foot)],'#645039',9)
+   canopy_camera.perch(c,xx,yy,z,t)
   m=h.say(qs,role,t)
   assert m==0 or (active and active['speaker']==role)
   entries.append((yy,role,species,xx,z,v,m,face,q))
