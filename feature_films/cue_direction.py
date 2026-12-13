@@ -30,7 +30,7 @@ JUNGLE_START={
 HUMAN={
  0:{'andare':((370,625),[(0,(540,625)),(6,(180,625))])},
  1:{'andare':((1190,625),[(0,(970,625))])},
- 2:{'andare':((220,625),[(0,(520,625))]),'farmer':((1070,625),[(0,(880,625))])},
+ 2:{'andare':((120,625),[(0,(520,625))]),'farmer':((320,625),[(0,(720,625))])},
  3:{'andare':((640,690),[(0,(640,555)),(4,(640,460)),(6,(640,405))])},
  4:{'andare':((120,625),[(0,(470,625))]),'farmer':((110,580),[(0,(235,625))])},
  5:{'andare':((470,625),[(0,(540,625))])},
@@ -73,11 +73,16 @@ def human_plan(original,sc,n,origin,actions,face,dest,cues):
  for j,point in events:
   if j>=len(cues):continue
   lo,hi=window(cues[j])
+  # Travel at a normal pace; do not stretch a short walk across the whole narration.
+  distance=math.dist(prev,point)
+  hi=min(hi,lo+max(1.05,distance/(72 if abs(point[0]-prev[0])>abs(point[1]-prev[1]) else 48))+.24)
   direction='right' if point[0]>prev[0] else 'left' if point[0]<prev[0] else 'front' if point[1]>prev[1] else 'back'
   if initial is None:initial=direction
   if route:route.append((lo,lo+.23,'turn',direction));lo+=.23
   route.append((lo,hi-.22,'walk',point))
-  if point[1]==625:route.append((hi-.22,hi,'turn',face))
+  # On the paddy path, both walk right in a single group then turn to converse.
+  if point[1]==625:route.append((hi-.22,hi,'turn',('right' if n=='andare' else 'left') if i==2 else face))
+  elif i==3 and j!=6:route.append((hi-.22,hi,'turn','front'))
   prev=point
  return start,route,initial or face
 def verify_jungle(scenes,local):
