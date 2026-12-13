@@ -17,7 +17,8 @@ from animal_rigs import draw_animal
 from rabbit_rig import rabbit
 from wildlife_rigs import draw_rear
 MODE=os.environ['FEATURE_KIND']
-STORY=json.loads(Path('feature_stories.json').read_text(encoding='utf-8'))[MODE]
+STORY=json.loads(Path(os.environ.get('FEATURE_STORY_PATH','feature_stories.json')).read_text(encoding='utf-8'))[MODE]
+SHADOW=STORY['id']=='andare-shadow-tax'
 OUT=Path('feature_output');OUT.mkdir(exist_ok=True)
 a=h.a;a.OUT=OUT
 FPS=30
@@ -26,6 +27,9 @@ assert len(scenes)>=5
 if MODE=='andare':
  import andare_direction
  andare_direction.install()
+ if SHADOW:
+  import shadow_comedy
+  shadow_comedy.install(STORY)
  for i,sc in enumerate(scenes):
   sc['_feature_scene']=i
   if 'route' not in sc:
@@ -46,11 +50,18 @@ if MODE=='andare':
  narr={q['voice'] for q in cues if q['speaker']=='narrator'};farmer={q['voice'] for q in cues if q['speaker']=='farmer'}
  assert narr and farmer and narr.isdisjoint(farmer),(narr,farmer)
  print('Distinct narrator and farmer voice models:',narr,farmer,flush=True)
- lo,hi=direction.window(local[2][0]);p0=daily.people(scenes[2],lo,local[2]);p1=daily.people(scenes[2],lo+min(2,(hi-lo)/2),local[2])
- for role in ('andare','farmer'):
-  assert p1[role]['x']>p0[role]['x']+25 and p1[role]['view']=='right',(role,'paddy walk direction')
- assert abs((p1['farmer']['x']-p1['andare']['x'])-(p0['farmer']['x']-p0['andare']['x']))<5,'paired walk out of sync'
- print('Paired paddy walk verified',flush=True)
+ if not SHADOW:
+  lo,hi=direction.window(local[2][0]);p0=daily.people(scenes[2],lo,local[2]);p1=daily.people(scenes[2],lo+min(2,(hi-lo)/2),local[2])
+  for role in ('andare','farmer'):
+   assert p1[role]['x']>p0[role]['x']+25 and p1[role]['view']=='right',(role,'paddy walk direction')
+  assert abs((p1['farmer']['x']-p1['andare']['x'])-(p0['farmer']['x']-p0['andare']['x']))<5,'paired walk out of sync'
+  print('Paired paddy walk verified',flush=True)
+ else:
+  lo,hi=direction.window(local[3][0])
+  p0=daily.people(scenes[3],lo,local[3]);p1=daily.people(scenes[3],hi+.01,local[3])
+  for role in ('andare','farmer'):
+   assert p0[role]['y']-p1[role]['y']>40,(role,'paired walk to palace missing')
+  print('Verified both characters travel toward palace',flush=True)
  andare_direction.verify_comedy(scenes,local)
 ENV={'clearing':0,'burrow':2,'river':1,'ridge':3,'grove':4}
 def jungle(i,t,span,qs):
@@ -100,10 +111,12 @@ def jungle(i,t,span,qs):
  return h.sub.compose(s,t,qs)
 def render(i,t):
  _,lo,hi=bounds[i]
+ if SHADOW:return shadow_comedy.frame(scenes[i],t,local[i],STORY['genre'])
  return andare_direction.frame(scenes[i],t,local[i],STORY['genre']) if MODE=='andare' else jungle(i,t,hi-lo,local[i])
 if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
  # Exact story narration windows demonstrating movement, not a static montage.
  picks=([(2,0),(2,1),(3,3),(8,6)] if os.environ.get('BODY_REPAIR_REVIEW')=='1' else [(3,3),(3,5),(4,2),(5,1),(8,6)]) if MODE=='andare' else [(0,0),(0,6),(2,6),(4,2),(5,6),(7,6)]
+ if SHADOW:picks=[(0,2),(1,4),(3,0),(5,7),(7,8),(7,9)]
  parts=[]
  for k,(i,j) in enumerate(picks):
   cue=local[i][j];lo=cue['start'];hi=cue['end'];span=hi-lo
