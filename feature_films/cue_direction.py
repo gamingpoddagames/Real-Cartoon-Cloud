@@ -48,17 +48,24 @@ def animal_pose(i,actor,t,qs):
  for j,n,tx,ty,action in JUNGLE[i]:
   if n!=role:continue
   start,end=window(qs[j])
+  # Motions use a realistic speed rather than consuming the entire spoken sentence.
+  dist=math.dist((x,y),(tx,ty));pace={'hop':125,'walk':83,'fly':170,'slither':64}[action]
+  end=min(end,start+max(1.15,dist/pace+.30))
   if t<start:break
   if t>=end:
    if tx!=x:last_face='right' if tx>x else 'left'
    x,y=tx,ty;continue
   face='right' if tx>x else 'left'
-  if action=='hop':xx,speed,phase=hop_travel(t,start,end,x,tx)
+  if action=='hop':
+   xx,speed,phase=hop_travel(t,start,end,x,tx)
+   # Keep the airborne silhouette energetic even between short hops.
+   speed=max(speed,65)
   else:xx,speed=h.travel(t,start,end,x,tx)
   yy,_=h.travel(t,start,end,y,ty)
   if action=='fly':
    # Wing flaps follow flight state, not the slowly varying screen-space speed.
-   speed=max(speed,75.);yy-=32*math.sin(math.pi*(t-start)/(end-start))
+   u=(t-start)/(end-start)
+   speed=75*min(1,u*9,(1-u)*9);yy-=65*math.sin(math.pi*u)
   elif action=='hop':
    # Preserve hop phase at low travel speeds as well.
    speed=max(speed,35*math.sin(math.pi*phase)**2)
@@ -96,5 +103,7 @@ def verify_jungle(scenes,local):
    assert any(p[5] and p[2]>0 for p in samples),(i,role,action,'no motion')
    assert max(math.dist(p0[:2],p[:2]) for p in samples)>20,(i,role,'no intermediate displacement')
    assert math.dist(p2[:2],(tx,ty))<2,(i,role,'wrong destination')
+   for sample in samples:
+    if sample[5] and abs(tx-p0[0])>5:assert sample[4]==('right' if tx>p0[0] else 'left'),(i,role,'wrong facing')
    count+=1
  return count
