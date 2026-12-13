@@ -1,0 +1,38 @@
+name: Painted Forest Original Artwork Review
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/painted-forest-art-review.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  backgrounds:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Draw and verify all five backgrounds without AI images
+        run: |
+          python -m pip install cairocffi pillow
+          python feature_films/painted_forest.py painted-review
+          python - <<'PY'
+          from PIL import Image
+          from pathlib import Path
+          files=list(Path('painted-review').glob('forest-*.png'))
+          assert len(files)==5
+          for p in files:
+              with Image.open(p) as im:
+                  assert im.size==(1280,720)
+                  im.verify()
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-painted-forest-backgrounds
+          path: painted-review/*.png
+          if-no-files-found: error
