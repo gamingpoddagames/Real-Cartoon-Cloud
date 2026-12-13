@@ -170,6 +170,8 @@ def verify_comedy(scenes,local):
  return len(checks)
 
 def install():
+ import body_repair_2d
+ body_repair_2d.install()
  village_vector.render=landscape
  episode_living_world.poses=well_people
  daily.people=physical_comedy
