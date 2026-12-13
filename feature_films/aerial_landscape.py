@@ -44,6 +44,9 @@ def landscape(face):
    if y<pts[k-1][1] and y<pts[k+1][1]:poly(c,[(x,y),(x+48,y+95),(x+17,y+122),(x-12,y+60)],['#a0bbb4','#789f96','#527e70'][j])
  path(c,[('M',0,326),('C',220,259,300,302,469,369),('C',580,414,644,398,715,347),('C',875,257,1100,289,1280,348),('L',1280,720),('L',0,720),('Z',)],'#416f50')
  x=948
+ # A continuous wooded escarpment supports the waterfall; no isolated floating rock slab.
+ path(c,[('M',660,365),('C',704,303,756,283,824,290),('C',868,247,938,249,987,272),('C',1050,267,1112,292,1172,367),('L',1172,449),('L',660,449),('Z',)],'#547b53')
+ path(c,[('M',810,313),('C',856,283,889,274,920,277),('C',967,269,1007,286,1032,307),('L',1009,327),('L',835,335),('Z',)],'#8d9270')
  poly(c,[(x-133,297),(x-65,275),(x+30,288),(x+99,315),(x+77,354),(x+62,437),(x-75,454),(x-107,400)],'#655e50')
  rng=random.Random(56)
  for j in range(18):
@@ -78,12 +81,14 @@ def panorama(t=0,progress=0,face='right'):
   c.save();c.translate(916+j*7,455+j%3*6+math.sin(t+j)*1.7);c.scale(31,9);c.set_source_rgba(.9,.96,.9,.12);c.arc(0,0,1,0,math.tau);c.fill();c.restore()
  c.restore();s.flush();return s,c
 def perch(c,x,y,z,t=0):
- foot=y+41*z;side=1 if x>640 else -1;root=x+side*125
- path(c,[('M',root-31,760),('C',root-20,foot+97,root-26,foot-18,root-20,foot-190),('L',root+15,foot-193),('C',root+21,foot-70,root+25,foot+95,root+41,760),('Z',)],'#654b33')
- path(c,[('M',root-19,760),('C',root-9,foot+80,root-17,foot-80,root-12,foot-185),('L',root-2,foot-190),('C',root-3,foot-90,root+3,foot+110,root+11,760),('Z',)],'#99744a')
- path(c,[('M',root,foot+19),('C',root-side*44,foot+12,x+side*22,foot+10,x-side*42,foot+4),('L',x-side*43,foot-2),('C',x+side*28,foot-4,root-side*28,foot-8,root,foot-5),('Z',)],'#80603c')
+ # Rooted trunk and a branch with exact toe contact (parrot rig toes y=41).
+ foot=y+41*z;side=1 if x>640 else -1;root=x+side*125;base=626
+ path(c,[('M',root-62,base+5),('C',root-35,base-13,root-26,base-27,root-29,base-76),('C',root-20,foot+65,root-26,foot-18,root-20,foot-190),('L',root+15,foot-193),('C',root+21,foot-70,root+25,base-60,root+37,base-16),('L',root+67,base+5),('Q',root+7,base+12,root-62,base+5),('Z',)],'#654b33')
+ path(c,[('M',root-29,base+3),('C',root-9,foot+80,root-17,foot-80,root-12,foot-185),('L',root-2,foot-190),('C',root-3,foot-90,root+3,foot+110,root+9,base+5),('Z',)],'#99744a')
+ path(c,[('M',root,foot+19),('C',root-side*44,foot+12,x+side*22,foot+10,x-side*42,foot+4),('Q',x-side*50,foot+1,x-side*43,foot-2),('C',x+side*28,foot-4,root-side*28,foot-8,root,foot-5),('Z',)],'#80603c')
  stroke(c,[(root,foot-12),(root-side*49,foot-60),(root-side*83,foot-122)],'#6c4e35',14)
- for k in range(6):stroke(c,[(root-14+k*5,foot-110),(root-11+k*5,foot+80),(root-16+k*6,720)],'#573f30',1.5)
- for j in range(9):
-  xx=root+(j%3-1)*49;yy=foot-162-(j//3)*33
-  crown(c,xx,yy,55,890+j,('#234f39','#3f7848','#75a45b'))
+ stroke(c,[(root+side*8,foot-75),(root+side*65,foot-137),(root+side*92,foot-172)],'#6c4e35',13)
+ for k in range(6):stroke(c,[(root-14+k*5,foot-110),(root-11+k*5,foot+80),(root-16+k*6,base)],'#573f30',1.5)
+ for j in range(15):
+  xx=root+(j%5-2)*43;yy=foot-170-(j//5)*28
+  crown(c,xx,yy,59+(j%3)*5,890+j,('#234f39','#3f7848','#75a45b'))
