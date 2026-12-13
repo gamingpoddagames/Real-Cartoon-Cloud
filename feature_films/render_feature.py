@@ -100,7 +100,8 @@ def jungle(i,t,span,qs):
     target=sum(poses[r[0]][0] for r in ground)/max(1,len(ground))
    face='right' if target>xx else 'left'
   if env==1 and species!='parrot':yy=rock_y(xx)
-  z*=.76
+  # Preserve relative animal sizes: hare smaller than deer; elephant visibly largest.
+  z*=.76*({'hare':.83,'elephant':1.42,'deer':1.02,'parrot':1.0}.get(species,1.0))
   if species=='parrot' and (xx<-110 or xx>1390):continue
   m=h.say(qs,role,t)
   assert m==0 or (active and active['speaker']==role)
