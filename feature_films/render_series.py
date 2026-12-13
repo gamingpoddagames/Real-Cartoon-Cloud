@@ -126,6 +126,8 @@ if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
  dst=OUT/'series-review.mp4'
  subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'sample_concat.txt'),'-c','copy','-movflags','+faststart',str(dst)],check=True)
  subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(dst),'-f','null','-'],check=True)
+ from finalize_series import thumbnail
+ thumbnail(OUT,STORY,MODE,scenes,local)
  raise SystemExit(0)
 
 # Before expensive render, test every scene and every dialogue speaker at actual cue midpoint.
