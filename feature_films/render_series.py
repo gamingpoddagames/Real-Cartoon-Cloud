@@ -122,7 +122,7 @@ if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
   clip=OUT/f'sample_{k}.mp4'
   subprocess.run(['ffmpeg','-v','error','-y','-i',str(silent),'-ss',str(bounds[i][1]+lo),'-i',str(OUT/'dialogue.wav'),'-map','0:v','-map','1:a','-t',str(frames/24),'-c:v','copy','-c:a','aac','-b:a','64k',str(clip)],check=True)
   parts.append(clip)
- (OUT/'sample_concat.txt').write_text(''.join("file '"+p.name+"'\\n" for p in parts))
+ (OUT/'sample_concat.txt').write_text(''.join("file '"+p.name+"'\n" for p in parts))
  dst=OUT/'series-review.mp4'
  subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'sample_concat.txt'),'-c','copy','-movflags','+faststart',str(dst)],check=True)
  subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(dst),'-f','null','-'],check=True)
