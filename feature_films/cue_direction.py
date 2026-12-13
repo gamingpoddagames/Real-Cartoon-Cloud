@@ -49,7 +49,7 @@ def animal_pose(i,actor,t,qs):
   if n!=role:continue
   start,end=window(qs[j])
   # Motions use a realistic speed rather than consuming the entire spoken sentence.
-  dist=math.dist((x,y),(tx,ty));pace={'hop':125,'walk':83,'fly':170,'slither':64}[action]
+  dist=math.dist((x,y),(tx,ty));pace={'hop':125,'walk':83,'run':155,'fly':170,'slither':64}[action]
   end=end if action=='fly' and (tx<0 or tx>1280) else min(end,start+max(1.15,dist/pace+.30))
   if t<start:break
   if t>=end:
