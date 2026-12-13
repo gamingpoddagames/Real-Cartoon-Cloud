@@ -342,6 +342,10 @@ jobs:
           assert v['stream_verification']['audio'] and v['speaker_acting_checks']==v['lines']
           assert m['audience']=='kids' and m['story_id']==v['id'] and m['script_sha256']==v['script_sha256']
           if m['genre_kind']=='andare':assert v['story_type']=='traditional_folktale' and v['folk_key'] and v['sources']
+          assert (v['stream_verification']['width'],v['stream_verification']['height'])==(3840,2160)
+          assert '4K' in m['title']
+          if m['genre_kind']=='animal':assert v['color_theme']=='painted_tropical_forest_v3'
+          if m['genre_kind']=='andare':assert v['folk_key']!='andare-ate-kings-sugar' and 'සීනි' not in m['title']
           tm=json.loads((p/'thumbnail_manifest.json').read_text())
           assert tm['sha256']==hashlib.sha256((p/'thumbnail.jpg').read_bytes()).hexdigest()
           with open(os.environ['GITHUB_ENV'],'a') as f:f.write('STORY_ID='+v['id']+'\n')
@@ -360,6 +364,19 @@ jobs:
           CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
           CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
         run: python publishing/tools/cartoon_world_fb_publish.py movie
+      - uses: actions/checkout@v4
+        if: steps.detect.outputs.run == 'true'
+        with:
+          path: studio
+          persist-credentials: false
+      - name: Confirm both social publications and Facebook cover
+        if: steps.detect.outputs.run == 'true'
+        env:
+          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+          CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
+          CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
+          PYTHONPATH: publishing/tools
+        run: python studio/feature_films/series_social_verify.py movie
       - uses: actions/upload-artifact@v4
         if: always() && steps.detect.outputs.run == 'true'
         with:
@@ -367,6 +384,7 @@ jobs:
           path: |
             movie/youtube_publication.json
             movie/facebook_publication.json
+            movie/social_verification.json
             movie/verification.json
             movie/thumbnail.jpg
           if-no-files-found: warn
