@@ -33,15 +33,20 @@ def finish(root,story,mode):
     for i in range(len(story['scenes'])):
         assert (root/f'scene_{i+1:02}.png').is_file()
     stream=inspect_video(video,duration)
-    thumb=root/'thumbnail.jpg';im=Image.open(root/'scene_05.png').convert('RGB')
-    d=ImageDraw.Draw(im);font=ImageFont.truetype(os.environ['CARTOON_SINHALA_FONT'],44,layout_engine=ImageFont.Layout.RAQM)
-    d.rounded_rectangle((35,30,1245,115),radius=18,fill='#1e2635')
-    d.text((640,73),story['title'],font=font,fill='#fff1be',anchor='mm',language='si')
-    im.save(thumb,quality=91)
+    thumb=root/'thumbnail.jpg'
+    if story['id']=='jungle-lost-deer-final-v6':
+        from jungle_thumbnail import make_thumbnail
+        make_thumbnail(root,story)
+    else:
+        thumb=root/'thumbnail.jpg';im=Image.open(root/'scene_05.png').convert('RGB')
+        d=ImageDraw.Draw(im);font=ImageFont.truetype(os.environ['CARTOON_SINHALA_FONT'],44,layout_engine=ImageFont.Layout.RAQM)
+        d.rounded_rectangle((35,30,1245,115),radius=18,fill='#1e2635')
+        d.text((640,73),story['title'],font=font,fill='#fff1be',anchor='mm',language='si')
+        im.save(thumb,quality=91)
     digest=hashlib.sha256(json.dumps(rows,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
     def save(name,obj):
         (root/name).write_text(json.dumps(obj,ensure_ascii=False,indent=2),encoding='utf-8')
-    save('thumbnail_manifest.json',dict(story_id=story['id'],style='actual_scene_title_only',version='story_frame_title_v3',sha256=hashlib.sha256(thumb.read_bytes()).hexdigest()))
+    save('thumbnail_manifest.json',dict(story_id=story['id'],style='actual_rig_composition' if story['id']=='jungle-lost-deer-final-v6' else 'actual_scene_title_only',version='story_frame_title_v3',sha256=hashlib.sha256(thumb.read_bytes()).hexdigest()))
     save('youtube_metadata.json',dict(story_id=story['id'],title=story['title']+' | Real Cartoon',description=story['title']+' — මුල් සිංහල කාටූන් කතාවක්.\n\n#RealCartoon #SinhalaCartoon #CartoonWorld',tags=['Sinhala cartoon','Real Cartoon','සිංහල කාටූන්'],audience='kids',script_sha256=digest,genre_kind='andare' if mode=='andare' else 'animal'))
     save('verification.json',dict(id=story['id'],duration=duration,scenes=len(story['scenes']),lines=len(cues),video=video.name,dialogue_language='si-LK',subtitle_style='verified_sinhala_unicode_v3',character_renderer='heritage_v2' if mode=='andare' else 'original_articulated_animals',speaker_acting_checks=len(cues),stream_verification=stream,resolution='2160p upscale from 720p',visual_review_required=True,script_sha256=digest,verification_backend='PyAV metadata and FFmpeg full decode',cue_checks=len(cues)))
     print('Verified 2160p video',duration,'seconds',stream,flush=True)
