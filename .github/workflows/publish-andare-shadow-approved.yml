@@ -1,0 +1,118 @@
+name: Publish Approved Andare Shadow Tax
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-andare-shadow-approved.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reviewed-feature-publishing
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: andare-shadow-tax-4k
+          path: movie
+          run-id: '49082428994'
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          path: publishing
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Validate exact approved video and prepare social metadata
+        run: |
+          python -m pip install google-api-python-client google-auth google-auth-httplib2 pillow requests requests-toolbelt av imageio-ffmpeg
+          if ! command -v ffmpeg >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/feature-bin"
+            ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/feature-bin/ffmpeg"
+            echo "$RUNNER_TEMP/feature-bin" >> "$GITHUB_PATH"
+          fi
+          python - <<'PY'
+          import json,pathlib,hashlib,av
+          from PIL import Image
+          root=pathlib.Path('movie')
+          v=json.loads((root/'verification.json').read_text())
+          assert v['id']=='andare-shadow-tax' and v['scenes']==8 and v['lines']==72
+          assert v['dialogue_language']=='si-LK' and v['stream_verification']['audio']
+          assert v['duration']>300 and pathlib.Path(v['video']).name==v['video']
+          with av.open(str(root/v['video'])) as p:
+              stream=p.streams.video[0]
+              assert (stream.width,stream.height)==(3840,2160) and stream.sample_aspect_ratio==1
+              assert stream.frames==round(v['duration']*30) and len(p.streams.audio)==1
+          tm=json.loads((root/'thumbnail_manifest.json').read_text())
+          assert tm['story_id']==v['id'] and tm['sha256']==hashlib.sha256((root/'thumbnail.jpg').read_bytes()).hexdigest()
+          with Image.open(root/'thumbnail.jpg') as im:
+              assert im.size==(1280,720) and im.format=='JPEG'
+              im.verify()
+          mpath=root/'youtube_metadata.json'
+          m=json.loads(mpath.read_text())
+          assert m['story_id']==v['id'] and m['audience']=='kids' and m['script_sha256']==v['script_sha256']
+          m['title']='අන්දරේගේ සෙවණ බද්ද | Andare Comedy | Real Cartoon'
+          m['description']='ගහක සෙවණට සල්ලි අය කරන ගැමියෙකුට අන්දරේ දෙන අපූරු පිළිතුර බලන්න. මුල් සිංහල හාස්‍යජනක 2D කාටූන් කතාවක්.\n\n🎬 Real Cartoon\n\nඅලුත් සිංහල කාටූන් නැරඹීමට අපේ නාලිකාව Subscribe කරන්න. වීඩියෝව යාළුවන් සමඟ Share කරන්න.\n\n#RealCartoon #SinhalaCartoon #Andare #CartoonWorld'
+          m['tags']=['Andare','Andare comedy','Sinhala cartoon','Real Cartoon','Sri Lanka cartoon','අන්දරේ','සිංහල කාටූන්','Cartoon World']
+          mpath.write_text(json.dumps(m,ensure_ascii=False,indent=2),encoding='utf-8')
+          # Explicit one-time manual publication approval; do not change global schedule.
+          cfg=pathlib.Path('publishing/tools/real_cartoon_auto_config.json')
+          data=json.loads(cfg.read_text())
+          data['one_time_immediate_story']=v['id']
+          cfg.write_text(json.dumps(data),encoding='utf-8')
+          print('Approved exact 4K film, Sinhala audio and original thumbnail verified')
+          PY
+      - name: Publish approved video and thumbnail to Real Cartoon
+        id: youtube
+        env:
+          STORY_ID: andare-shadow-tax
+          REAL_CARTOON_AUTO: '1'
+          REAL_CARTOON_IMMEDIATE: 'true'
+          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+        run: python publishing/tools/real_cartoon_auto_publish.py movie kids
+      - name: Publish approved video to Cartoon World
+        id: facebook
+        if: ${{ !cancelled() && success() }}
+        env:
+          CARTOON_WORLD_FB_ENABLED: 'true'
+          CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
+          CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          python publishing/tools/cartoon_world_fb_publish.py movie
+          PYTHONPATH=publishing/tools python - <<'PY'
+          import json,pathlib
+          from cartoon_world_fb_publish import credentials,GraphError
+          from requests_toolbelt.multipart.encoder import MultipartEncoder
+          root=pathlib.Path('movie')
+          receipt=root/'facebook_publication.json'
+          assert receipt.is_file(),'Facebook publication receipt missing'
+          data=json.loads(receipt.read_text())
+          try:
+              g,page=credentials()
+              with (root/'thumbnail.jpg').open('rb') as f:
+                  enc=MultipartEncoder(fields={'source':('thumbnail.jpg',f,'image/jpeg'),'is_preferred':'true'})
+                  result=g.request('POST',data['video_id']+'/thumbnails',data=enc,headers={'Content-Type':enc.content_type})
+              data['thumbnail_response']=result
+              print('Facebook thumbnail request accepted')
+          except GraphError as e:
+              data['thumbnail_error']=str(e)
+              print('Facebook video submitted; custom cover could not be confirmed:',e)
+          receipt.write_text(json.dumps(data,indent=2))
+          PY
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: andare-shadow-tax-social-receipts
+          path: |
+            movie/youtube_publication.json
+            movie/facebook_publication.json
+            movie/thumbnail.jpg
+            movie/youtube_metadata.json
+          if-no-files-found: warn
