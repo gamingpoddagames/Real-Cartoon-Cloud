@@ -1,0 +1,77 @@
+name: Retry Cartoon World Andare Facebook Only
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/retry-andare-facebook.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: reviewed-feature-publishing
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: andare-shadow-tax-4k
+          path: movie
+          run-id: '49082428994'
+          github-token: ${{ github.token }}
+      - uses: actions/download-artifact@v4
+        with:
+          name: andare-shadow-tax-social-receipts
+          path: previous
+          run-id: '49085804745'
+          github-token: ${{ github.token }}
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: 17b0f2c635f3ea796ee2cdeb96d41686120b3cda
+          path: publishing
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Verify completed YouTube receipt and exact source movie
+        run: |
+          python -m pip install requests requests-toolbelt av pillow imageio-ffmpeg
+          python publishing/tools/cartoon_world_fb_publish.py --selftest
+          python - <<'PY'
+          import json,pathlib,shutil,hashlib,av
+          root=pathlib.Path('movie')
+          receipt=json.loads(pathlib.Path('previous/youtube_publication.json').read_text())
+          assert receipt['story_id']=='andare-shadow-tax' and receipt['privacy']=='public'
+          print('YouTube already published:',receipt['url'])
+          v=json.loads((root/'verification.json').read_text())
+          assert v['id']==receipt['story_id'] and v['stream_verification']['audio']
+          m=json.loads(pathlib.Path('previous/youtube_metadata.json').read_text())
+          assert m['story_id']==v['id'] and m['script_sha256']==v['script_sha256']
+          m['description']+='\n\nYouTube: '+receipt['url']
+          (root/'youtube_metadata.json').write_text(json.dumps(m,ensure_ascii=False),encoding='utf-8')
+          with av.open(str(root/v['video'])) as f:
+              assert f.streams.video[0].width==3840 and f.streams.video[0].height==2160
+              assert f.streams.video[0].frames==round(v['duration']*30)
+          tm=json.loads((root/'thumbnail_manifest.json').read_text())
+          assert tm['sha256']==hashlib.sha256((root/'thumbnail.jpg').read_bytes()).hexdigest()
+          shutil.copyfile('previous/youtube_publication.json',root/'youtube_publication.json')
+          PY
+      - name: Chunked Facebook upload (never upload YouTube again)
+        env:
+          CARTOON_WORLD_FB_ENABLED: 'true'
+          CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
+          CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
+        run: python publishing/tools/cartoon_world_fb_publish.py movie
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: andare-facebook-retry-receipts
+          path: |
+            movie/youtube_publication.json
+            movie/facebook_publication.json
+            movie/thumbnail.jpg
+          if-no-files-found: warn
