@@ -1,4 +1,4 @@
-name: Andare V4 Scene and Acting Repair
+name: Andare V5 Physical Comedy Acting
 on:
   push:
     branches: [main]
@@ -171,7 +171,7 @@ jobs:
           FEATURE_MOTION_SAMPLE=1 python render_feature.py
       - uses: actions/upload-artifact@v4
         with:
-          name: andare-v4-scene-review
+          name: andare-v5-comedy-review
           path: cartoon/forest2d/feature_output/*-motion-review.mp4
           if-no-files-found: error
           compression-level: 0
@@ -182,7 +182,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: success()
         with:
-          name: andare-v4-mobile
+          name: andare-v5-mobile
           path: cartoon/forest2d/feature_output/andare-mobile.mp4
           if-no-files-found: error
           compression-level: 0
