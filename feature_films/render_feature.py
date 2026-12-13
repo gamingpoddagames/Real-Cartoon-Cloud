@@ -51,6 +51,7 @@ if MODE=='andare':
   assert p1[role]['x']>p0[role]['x']+25 and p1[role]['view']=='right',(role,'paddy walk direction')
  assert abs((p1['farmer']['x']-p1['andare']['x'])-(p0['farmer']['x']-p0['andare']['x']))<5,'paired walk out of sync'
  print('Paired paddy walk verified',flush=True)
+ andare_direction.verify_comedy(scenes,local)
 ENV={'clearing':0,'burrow':2,'river':1,'ridge':3,'grove':4}
 def jungle(i,t,span,qs):
  sc=scenes[i];env=ENV[sc['env']]
@@ -102,7 +103,7 @@ def render(i,t):
  return andare_direction.frame(scenes[i],t,local[i],STORY['genre']) if MODE=='andare' else jungle(i,t,hi-lo,local[i])
 if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
  # Exact story narration windows demonstrating movement, not a static montage.
- picks=[(1,0),(1,1),(1,3),(2,0),(2,1),(3,0),(3,3)] if MODE=='andare' else [(0,0),(0,6),(2,6),(4,2),(5,6),(7,6)]
+ picks=[(3,3),(3,5),(4,2),(5,1),(8,6)] if MODE=='andare' else [(0,0),(0,6),(2,6),(4,2),(5,6),(7,6)]
  parts=[]
  for k,(i,j) in enumerate(picks):
   cue=local[i][j];lo=cue['start'];hi=cue['end'];span=hi-lo
