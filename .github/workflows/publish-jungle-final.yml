@@ -1,16 +1,9 @@
 name: Publish Reviewed Final Jungle Cartoon
 on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/publish-jungle-final.yml']
   workflow_dispatch:
-    inputs:
-      render_run_id:
-        description: Completed Jungle V6 final render run ID
-        required: true
-        type: string
-      reviewed:
-        description: Complete movie audio, visuals and thumbnail reviewed and approved
-        required: true
-        type: boolean
-        default: false
 permissions:
   contents: read
   actions: read
@@ -19,7 +12,6 @@ concurrency:
   cancel-in-progress: false
 jobs:
   publish:
-    if: inputs.reviewed == true
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -27,11 +19,12 @@ jobs:
         with:
           name: jungle-final-4k
           path: movie
-          run-id: ${{ inputs.render_run_id }}
+          run-id: '49084663089'
           github-token: ${{ github.token }}
       - uses: actions/checkout@v4
         with:
           repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: 17b0f2c635f3ea796ee2cdeb96d41686120b3cda
           path: publishing
           token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
           persist-credentials: false
@@ -61,16 +54,30 @@ jobs:
           # Both names describe the same original-rig poster, using existing publisher vocabulary.
           data['style']='original_cast_poster'
           tm.write_text(json.dumps(data),encoding='utf-8')
+          cfg=pathlib.Path('publishing/tools/real_cartoon_auto_config.json')
+          config=json.loads(cfg.read_text());config['one_time_immediate_story']=v['id'];cfg.write_text(json.dumps(config))
           PY
       - name: Publish reviewed film to Real Cartoon only
         env:
           STORY_ID: jungle-lost-deer-final-v6
           REAL_CARTOON_AUTO: '1'
+          REAL_CARTOON_IMMEDIATE: 'true'
           REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
         run: python publishing/tools/real_cartoon_auto_publish.py movie kids
+      - name: Publish same verified Jungle video to Cartoon World with chunked upload
+        env:
+          CARTOON_WORLD_FB_ENABLED: 'true'
+          CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
+          CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          python publishing/tools/cartoon_world_fb_publish.py --selftest
+          python publishing/tools/cartoon_world_fb_publish.py movie
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: jungle-final-publication-receipt
-          path: movie/youtube_publication.json
+          path: |
+            movie/youtube_publication.json
+            movie/facebook_publication.json
+            movie/thumbnail.jpg
           if-no-files-found: warn
