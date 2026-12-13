@@ -70,9 +70,15 @@ def deer(c,x,y,t,z,v,m,view):
   stroke(c,[('M',bx,hy-17),('C',bx+sg*11,hy-37,bx+sg*24,hy-46,bx+sg*22,hy-64)],'#a18669',4)
   stroke(c,[('M',bx+sg*16,hy-43),('L',bx+sg*32,hy-50)],'#a18669',3)
   stroke(c,[('M',bx+sg*10,hy-34),('L',bx+sg*5,hy-51)],'#a18669',3)
- blob(c,hx,hy,22,24,pal,9,230)
+ if d:blob(c,hx,hy,22,24,pal,9,230)
+ else:p(c,[('M',hx-20,hy-14),('C',hx-18,hy-33,hx+10,hy-30,hx+18,hy-14),('C',hx+23,hy-7,hx+32,hy+1,hx+43,hy+7),('C',hx+47,hy+16,hx+32,hy+23,hx+16,hy+18),('C',hx-4,hy+27,hx-22,hy+13,hx-20,hy-14),('Z',)],pal,9,230)
  if not rear:
-  mx=hx+(0 if d else 15);blob(c,mx,hy+12,17,10,cream,8);eyes(c,hx,hy-6,t,d,r=6);ell(c,mx+3,hy+8,6,4,'#4d352b');mouth(c,mx,hy+18,m,8)
+  mx=hx+(0 if d else 33)
+  blob(c,mx,hy+12,12 if not d else 17,8,cream,8)
+  eyes(c,hx,hy-6,t,d,r=6)
+  ell(c,mx+(0 if d else 9),hy+8,5,4,'#4d352b')
+  if d:mouth(c,mx,hy+18,m,8)
+  else:stroke(c,[('M',mx-13,hy+14),('Q',mx,hy+18+5*m,mx+10,hy+14)],'#5e3b2d',1.5)
  c.restore()
 def boar(c,x,y,t,z,v,m,view):
  d=view in ('front','rear');rear=view=='rear';pal=('#a69c8b','#736d62','#3a3835');dark=('#746b5f','#4e4942','#292827')
@@ -93,9 +99,12 @@ def boar(c,x,y,t,z,v,m,view):
  else:
   mx=hx+(0 if d else 32);my=hy+19
   p(c,[('M',hx-15,hy-7),('C',hx+12,hy-8,mx+17,my-17,mx+19,my),('C',mx+17,my+18,mx-21,my+21,hx-16,hy+21),('Z',)],pal,11,180)
-  blob(c,mx,my,20,13,dark,12);ell(c,mx-7,my-1,4,5,'#252423');ell(c,mx+7,my-1,4,5,'#252423')
-  eyes(c,hx,hy-8,t,d,r=5);mouth(c,mx,my+15,m,12)
-  for sg in (-1,1):
+  blob(c,mx,my,20,13,dark,12);ell(c,mx+7,my-1,4,5,'#252423')
+  if d:ell(c,mx-7,my-1,4,5,'#252423')
+  eyes(c,hx,hy-8,t,d,r=5)
+  if d:mouth(c,mx,my+15,m,12)
+  else:stroke(c,[('M',hx+9,my+10),('Q',mx-5,my+16+5*m,mx+13,my+12)],'#302a26',1.8)
+  for sg in ((-1,1) if d else (-1,)):
    p(c,[('M',mx+sg*15,my+12),('C',mx+sg*30,my+12,mx+sg*33,my-4,mx+sg*31,my-15),('C',mx+sg*44,my+1,mx+sg*37,my+25,mx+sg*14,my+18),('Z',)],('#fff1cc','#e3c48f','#a78a61'),3,18)
  c.restore()
 def tiger_leg(c,xx,dx,dy,pal,cream,hind=False,depth=False):
@@ -247,6 +256,8 @@ def parrot(c,x,y,t,z,v,m,view):
  d=view in ('front','rear');rear=view=='rear';pal=('#b4cf66','#6b963d','#365d36');blue=('#75c7bb','#3d8c86','#285365')
  c.save();c.translate(x,y);c.scale(-z if view=='left' else z,z)
  k=min(1,max(0,v)/50);flap=math.sin(t*math.tau*3.4)*k
+ # Flight is a forward, head-first posture; perched pose stays upright.
+ if k>.05 and not d:c.rotate(.80*k)
  # Toes grip when perched, tuck behind the body during flight.
  for sg in (-1,1):
   fx=sg*8;fy=39-15*k
@@ -256,8 +267,8 @@ def parrot(c,x,y,t,z,v,m,view):
   p(c,[('M',-10+j*3,4),('C',-25+j*5,20,-42+j*6,43,-47+j*6,54),('C',-31+j*5,48,-8+j*5,30,2+j*3,5),('Z',)],blue,j,50)
  blob(c,0,0,25,37,pal,1,280)
  if not rear:blob(c,9,6,16,26,('#f7d886','#dcb04b','#ad7034'),2,190)
- for sg in ((-1,1) if d else (-1,)):
-  c.save();c.translate(sg*13,-9);c.rotate(sg*(flap*1.05+(1-k)*1.15))
+ for sg in ((-1,1) if d or k>.15 else (-1,)):
+  c.save();c.translate(sg*13,-9);c.rotate(sg*(flap*1.2+(1-k)*1.15))
   p(c,[('M',0,-8),('C',sg*21,-22,sg*48,-17,sg*62,1),('C',sg*38,15,sg*20,31,0,23),('Z',)],pal,3,180)
   for j in range(7):
    blob(c,sg*(17+j*5),12+j*.6,5,16,blue,j,35)
