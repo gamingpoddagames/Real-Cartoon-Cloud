@@ -70,37 +70,38 @@ def jungle(i,t,span,qs):
  # Wide establishing composition: no digital zoom, smaller actors, more environment.
  active=next((q for q in qs if q['start']<=t<q['end']),None)
  rows=sc['actors'];entries=[]
- # Establish direction from the same ground-flight event, never hard-code right.
- # Keep the aerial shot for the narration, including a parrot-eye landscape cutaway.
- cut={0:6,2:6,4:2,5:6,8:0}.get(i)
- if cut is not None:
-  cue=qs[cut];lo,hi=direction.window(cue)
+ # One motivated aerial cutaway, AFTER the rabbit's departure has been shown.
+ # Dialogue, discovery, landing and group travel remain in the actual ground scene.
+ if i==0:
+  cue=qs[6];lo,hi=direction.window(cue)
+  u=(t-lo)/(hi-lo)
+  if .52<=u<1:
+   shot=canopy_camera.canopy(t,(u-.52)/.48,'right')
+   return h.sub.compose(shot,t,qs)
+ # Perches are fixed parts of the location, not props that appear under a bird.
+ # Incoming birds have only their destination tree; departures retain the original tree.
+ sites={0:[(900,310)],2:[(1000,260)],4:[(495,285)],5:[(920,280)],8:[(1000,275)]}
+ for px,py in sites.get(i,[]):
   bird=next((r for r in rows if r[1]=='parrot'),None)
-  if bird and lo<=t<hi:
-   a0=direction.animal_pose(i,bird,lo-.02,qs)
-   a1=direction.animal_pose(i,bird,hi+.02,qs)
-   if abs(a1[0]-a0[0])>5:
-    face='right' if a1[0]>a0[0] else 'left'
-    u=(t-lo)/(hi-lo)
-    landing=i in (4,8)
-    if .33<=u<.69:
-     shot=canopy_camera.canopy(t,(u-.33)/.36,face,pov=True)
-    elif u<.33:
-     shot=canopy_camera.canopy(t,u/.33,face)
-    else:
-     shot=canopy_camera.canopy(t,min(1,(u-.69)/.31),face,landing=landing,mouth=h.say(qs,'wife',t))
-    return h.sub.compose(shot,t,qs)
+  if bird:canopy_camera.perch(c,px,py,bird[4]*.76,t)
  poses={r[0]:direction.animal_pose(i,r,t,qs) for r in rows}
  for actor in rows:
   role,species,x,y,z=actor
   xx,yy,v,q,face,moving=poses[role]
   other=[r for r in rows if r[0]!=role]
   target=next((poses[r[0]][0] for r in other if active and r[0]==active['speaker']),sum(poses[r[0]][0] for r in other)/len(other))
-  if not moving:face='right' if target>xx else 'left'
+  if not moving:
+   # Keep body direction stable throughout a conversation; eyes and mouth act in place.
+   if species=='parrot':
+    ground=[r for r in other if r[1]!='parrot']
+    target=sum(poses[r[0]][0] for r in ground)/max(1,len(ground))
+   else:
+    ground=[r for r in other if r[1]!='parrot'] or other
+    target=sum(poses[r[0]][0] for r in ground)/max(1,len(ground))
+   face='right' if target>xx else 'left'
   if env==1 and species!='parrot':yy=rock_y(xx)
   z*=.76
-  if species=='parrot' and not moving:
-   canopy_camera.perch(c,xx,yy,z,t)
+  if species=='parrot' and (xx<-110 or xx>1390):continue
   m=h.say(qs,role,t)
   assert m==0 or (active and active['speaker']==role)
   entries.append((yy,role,species,xx,z,v,m,face,q))
@@ -115,7 +116,7 @@ def render(i,t):
  return andare_direction.frame(scenes[i],t,local[i],STORY['genre']) if MODE=='andare' else jungle(i,t,hi-lo,local[i])
 if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
  # Exact story narration windows demonstrating movement, not a static montage.
- picks=([(2,0),(2,1),(3,3),(8,6)] if os.environ.get('BODY_REPAIR_REVIEW')=='1' else [(3,3),(3,5),(4,2),(5,1),(8,6)]) if MODE=='andare' else [(0,0),(0,6),(2,6),(4,2),(5,6),(7,6)]
+ picks=([(2,0),(2,1),(3,3),(8,6)] if os.environ.get('BODY_REPAIR_REVIEW')=='1' else [(3,3),(3,5),(4,2),(5,1),(8,6)]) if MODE=='andare' else [(0,0),(0,6),(2,6),(4,2),(4,3),(5,6),(7,6),(8,0)]
  if SHADOW:picks=[(0,2),(1,4),(3,0),(5,7),(7,8),(7,9)]
  parts=[]
  for k,(i,j) in enumerate(picks):
