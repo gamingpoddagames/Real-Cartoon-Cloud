@@ -22,6 +22,8 @@ def thumbnail(root,story,kind,scenes,local):
     else:
         env={'clearing':0,'burrow':2,'river':1,'ridge':3,'grove':4}[sc['env']]
         surface,c=jungle_world(env,2.8)
+        from cinematic_color import light
+        light(c,sc['env'],2.8,jungle=True)
         actors=sc['actors'];xs=[260,640,1020] if len(actors)==3 else [350,930]
         assert len(actors) in (2,3)
         for j,(role,species,x,y,z) in enumerate(actors):
@@ -69,5 +71,5 @@ def finish(root,story,kind,motion_checks,checks,scenes,local):
         desc+='\n\nRealCartoonFolk:'+story['folk_key']+'\nජනකතා මූලාශ්‍ර:\n'+'\n'.join(story['sources'])
     save(root,'thumbnail_manifest.json',dict(story_id=story['id'],style='original_cast_poster',version='story_frame_title_v3',sha256=hashlib.sha256((root/'thumbnail.jpg').read_bytes()).hexdigest()))
     save(root,'youtube_metadata.json',dict(story_id=story['id'],title=story['title']+' | 4K Cartoon | Real Cartoon',description=desc,tags=['Sinhala cartoon','Real Cartoon','සිංහල කාටූන්','Andare' if kind=='andare' else 'Animal cartoon'],audience='kids',script_sha256=digest,genre_kind='andare' if kind=='andare' else 'animal'))
-    save(root,'verification.json',dict(id=story['id'],duration=duration,scenes=len(scenes),lines=len(cues),video=video.name,dialogue_language='si-LK',subtitle_style='verified_sinhala_unicode_v3',character_renderer='heritage_v2' if kind=='andare' else 'original_articulated_animals',speaker_acting_checks=checks,motion_checks=motion_checks,stream_verification=dict(audio=True,frames=frames,width=3840,height=2160),resolution='2160p upscale from 720p',automatic_technical_review=True,visual_quality_not_guaranteed=True,script_sha256=digest,story_type=story['story_type'],sources=story.get('sources',[]),folk_key=story.get('folk_key')))
+    save(root,'verification.json',dict(id=story['id'],duration=duration,scenes=len(scenes),lines=len(cues),video=video.name,dialogue_language='si-LK',subtitle_style='verified_sinhala_unicode_v3',character_renderer='heritage_v2' if kind=='andare' else 'original_articulated_animals',speaker_acting_checks=checks,motion_checks=motion_checks,stream_verification=dict(audio=True,frames=frames,width=3840,height=2160),resolution='2160p upscale from 720p',automatic_technical_review=True,color_theme='tropical_cinematic_v2',visual_quality_not_guaranteed=True,script_sha256=digest,story_type=story['story_type'],sources=story.get('sources',[]),folk_key=story.get('folk_key')))
     print('Verified complete video, thumbnail, audio and scene cues',story['id'],duration,flush=True)
