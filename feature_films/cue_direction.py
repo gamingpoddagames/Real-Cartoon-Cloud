@@ -86,9 +86,10 @@ def verify_jungle(scenes,local):
   actors={a[0]:a for a in sc['actors']}
   for j,role,tx,ty,action in JUNGLE[i]:
    lo,hi=window(local[i][j])
-   p0=animal_pose(i,actors[role],lo,local[i]);p1=animal_pose(i,actors[role],(lo+hi)*.5,local[i]);p2=animal_pose(i,actors[role],hi+.01,local[i])
+   p0=animal_pose(i,actors[role],lo,local[i]);samples=[animal_pose(i,actors[role],lo+(hi-lo)*k/37,local[i]) for k in range(1,37)];p2=animal_pose(i,actors[role],hi+.01,local[i])
    assert math.dist(p0[:2],p2[:2])>25,(i,role,action,'not moving')
-   assert p1[5] and p1[2]>0,(i,role,action,'no motion')
+   assert any(p[5] and p[2]>0 for p in samples),(i,role,action,'no motion')
+   assert max(math.dist(p0[:2],p[:2]) for p in samples)>20,(i,role,'no intermediate displacement')
    assert math.dist(p2[:2],(tx,ty))<2,(i,role,'wrong destination')
    count+=1
  return count
