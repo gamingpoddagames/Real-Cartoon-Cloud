@@ -18,9 +18,11 @@ from rabbit_rig import rabbit
 from wildlife_rigs import draw_rear
 MODE=os.environ['FEATURE_KIND']
 STORY=json.loads(Path(os.environ.get('FEATURE_STORY_PATH','feature_stories.json')).read_text(encoding='utf-8'))[MODE]
+import cinematic_color as color
 import series_direction as series
 series.validate(STORY,MODE)
 series.configure(STORY,MODE)
+if MODE=='andare':color.install_village_light()
 OUT=Path('feature_output');OUT.mkdir(exist_ok=True)
 a=h.a;a.OUT=OUT
 FPS=30
@@ -53,6 +55,7 @@ ENV={'clearing':0,'burrow':2,'river':1,'ridge':3,'grove':4}
 def jungle(i,t,span,qs):
  sc=scenes[i];env=ENV[sc['env']]
  s,c=jungle_world(env,t)
+ color.light(c,sc['env'],t,jungle=True)
  # Wide establishing composition: no digital zoom, smaller actors, more environment.
  active=next((q for q in qs if q['start']<=t<q['end']),None)
  rows=sc['actors'];entries=[]
@@ -111,11 +114,14 @@ if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
    if sc.get('sugar',{}).get('eat'):js.update(sc['sugar']['eat'])
   else:js.update(e[0] for e in sc['motion'])
   picks.extend((i,j) for j in sorted(js))
+ if os.environ.get('SERIES_SHORT_SAMPLE')=='1':
+  # Complete spoken lines: opening motion, a dialogue shot, then a second location.
+  picks=[(0,0),(0,1),(1,0)]
  parts=[]
  for k,(i,j) in enumerate(picks):
   cue=local[i][j];lo=cue['start'];span=cue['end']-lo;frames=math.ceil(span*24)
   silent=OUT/f'motion_{k}.mp4'
-  proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pixel_format','bgr0','-video_size','1280x720','-framerate','24','-i','-','-vf','scale=640:360,setsar=1','-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p',str(silent)],stdin=subprocess.PIPE)
+  proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pixel_format','bgr0','-video_size','1280x720','-framerate','24','-i','-','-vf','scale=1280:720,setsar=1,'+color.GRADE,'-c:v','libx264','-preset','veryfast','-crf','23','-pix_fmt','yuv420p',str(silent)],stdin=subprocess.PIPE)
   for f in range(frames):
    surface=render(i,lo+f/24);surface.flush();data=bytes(surface.get_data());assert proc.stdin.write(data)==len(data)
   proc.stdin.close();assert proc.wait()==0
@@ -167,7 +173,7 @@ for i,(_,lo,hi) in enumerate(bounds):
 (OUT/'concat.txt').write_text(''.join("file '"+p.name+"'\n" for p in clips))
 # Existing drawing engine is 720p. Encode an explicitly labelled 2160p upscale.
 video=OUT/(STORY['id']+'.mp4')
-subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'concat.txt'),'-i',str(OUT/'dialogue.wav'),'-vf','scale=3840:2160:flags=lanczos,setsar=1,setdar=16/9','-c:v','libx264','-threads','4','-preset','veryfast','-crf','21','-maxrate','13M','-bufsize','26M','-pix_fmt','yuv420p','-aspect','16:9','-c:a','aac','-b:a','192k','-map','0:v','-map','1:a','-movflags','+faststart',str(video)],check=True)
+subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'concat.txt'),'-i',str(OUT/'dialogue.wav'),'-vf',color.GRADE+',scale=3840:2160:flags=lanczos,setsar=1,setdar=16/9','-c:v','libx264','-threads','4','-preset','veryfast','-crf','21','-maxrate','13M','-bufsize','26M','-pix_fmt','yuv420p','-aspect','16:9','-c:a','aac','-b:a','192k','-map','0:v','-map','1:a','-movflags','+faststart',str(video)],check=True)
 from finalize_series import finish
 finish(OUT,STORY,MODE,motion_checks,checks,scenes,local)
 # Separate small mobile MP4, same full story and explicit square pixels.
