@@ -1,0 +1,46 @@
+name: Original 2D Cast Anatomy Review
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/body-review-2d.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  review:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: c16e57f16e2e69ca075199f81ce20ca507348b05
+          path: cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          path: studio
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install vector rendering dependencies
+        run: |
+          python -m pip install --retries 3 cairocffi cairosvg pillow numpy edge-tts imageio-ffmpeg
+          mkdir -p "$RUNNER_TEMP/cairo-compat"
+          printf 'from cairocffi import *\n' > "$RUNNER_TEMP/cairo-compat/cairo.py"
+          echo "PYTHONPATH=$RUNNER_TEMP/cairo-compat:$PYTHONPATH" >> "$GITHUB_ENV"
+      - name: Render five existing characters, no new models
+        working-directory: cartoon/forest2d
+        run: |
+          cp ../../studio/feature_films/{body_repair_2d,body_review_2d}.py .
+          python -m py_compile body_repair_2d.py body_review_2d.py
+          python body_review_2d.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Original-2D-Cast-Body-Review
+          path: cartoon/forest2d/body_review/
+          if-no-files-found: error
+          retention-days: 14
