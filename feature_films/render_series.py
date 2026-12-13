@@ -103,7 +103,14 @@ def render(i,t):
   ctx.restore();surface.flush()
  return surface
 if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
- picks=[(i,min(1,len(sc['rows'])-1)) for i,sc in enumerate(scenes)]
+ picks=[]
+ for i,sc in enumerate(scenes):
+  js={min(1,len(sc['rows'])-1)}
+  if MODE=='andare':
+   js.update(j for v in sc.get('motion',{}).values() for j,_ in v[1])
+   if sc.get('sugar',{}).get('eat'):js.update(sc['sugar']['eat'])
+  else:js.update(e[0] for e in sc['motion'])
+  picks.extend((i,j) for j in sorted(js))
  parts=[]
  for k,(i,j) in enumerate(picks):
   cue=local[i][j];lo=cue['start'];span=cue['end']-lo;frames=math.ceil(span*24)
