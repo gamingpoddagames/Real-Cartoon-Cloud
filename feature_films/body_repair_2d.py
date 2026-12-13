@@ -28,7 +28,7 @@ def limb(c,r,k,e,widths,col):
  adult.sh(c,[('M',*off(at(r,k,.18),n,w0*.38)),('Q',*off(at(r,k,.45),n,w0*.52),*off(at(r,k,.75),n,w1*.33))],None,shade(col,1.10),1.25)
  c.restore()
 
-def clearance(a,b,head,rx=36,ry=38):
+def clearance(a,b,head,rx=35,ry=29):
  # Minimum elliptical clearance along the bone, allowing no forehead/eye crossing.
  return min(((x-head[0])/rx)**2+((y-head[1])/ry)**2 for x,y in (at(a,b,i/20) for i in range(21)))
 def safe_pose(p):
