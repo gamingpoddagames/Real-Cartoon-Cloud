@@ -5,12 +5,12 @@ from jungle_animals import hop_travel
 # (cue index, actor, destination x, destination y, motion).
 # The first narration establishes arrivals; the last narration performs departures.
 JUNGLE={
- 0:[(0,'son',330,625,'hop'),(4,'wife',1020,220,'fly'),(6,'wife',1190,170,'fly'),(6,'son',665,625,'hop')],
+ 0:[(0,'son',330,625,'hop'),(6,'wife',1430,105,'fly'),(6,'son',665,625,'hop')],
  1:[(0,'son',350,625,'hop'),(0,'andare',835,625,'walk'),(6,'son',610,625,'hop'),(6,'andare',1080,615,'walk')],
- 2:[(0,'wife',1000,260,'fly'),(4,'wife',1140,170,'fly'),(6,'king',515,620,'walk'),(6,'farmer',165,625,'walk'),(6,'wife',1210,140,'fly')],
+ 2:[(0,'wife',1000,260,'fly'),(6,'king',515,620,'walk'),(6,'farmer',165,625,'walk'),(6,'wife',1430,115,'fly')],
  3:[(0,'son',600,625,'hop'),(0,'andare',940,610,'walk'),(6,'villager',145,610,'slither'),(6,'son',815,625,'hop'),(6,'andare',1130,610,'walk')],
- 4:[(0,'mother',790,625,'walk'),(2,'wife',495,285,'fly'),(4,'wife',220,185,'fly'),(6,'wife',100,155,'fly')],
- 5:[(0,'wife',920,280,'fly'),(4,'wife',1040,205,'fly'),(6,'king',575,620,'walk'),(6,'andare',875,615,'walk'),(6,'wife',1190,160,'fly')],
+ 4:[(0,'mother',790,625,'walk'),(2,'wife',495,285,'fly'),(6,'wife',-150,125,'fly')],
+ 5:[(0,'wife',920,280,'fly'),(6,'king',575,620,'walk'),(6,'andare',875,615,'walk'),(6,'wife',1430,120,'fly')],
  6:[(0,'son',420,625,'hop'),(0,'farmer',1040,620,'walk'),(6,'mother',875,625,'walk'),(6,'son',650,625,'hop'),(6,'farmer',1170,620,'walk')],
  7:[(0,'farmer',300,625,'walk'),(0,'mother',680,625,'walk'),(0,'son',1000,625,'hop'),(6,'farmer',120,625,'walk'),(6,'mother',430,625,'walk'),(6,'son',770,625,'hop')],
  8:[(0,'son',350,625,'hop'),(0,'mother',720,625,'walk'),(0,'wife',1000,275,'fly')]
@@ -50,7 +50,7 @@ def animal_pose(i,actor,t,qs):
   start,end=window(qs[j])
   # Motions use a realistic speed rather than consuming the entire spoken sentence.
   dist=math.dist((x,y),(tx,ty));pace={'hop':125,'walk':83,'fly':170,'slither':64}[action]
-  end=min(end,start+max(1.15,dist/pace+.30))
+  end=end if action=='fly' and (tx<0 or tx>1280) else min(end,start+max(1.15,dist/pace+.30))
   if t<start:break
   if t>=end:
    if tx!=x:last_face='right' if tx>x else 'left'
@@ -65,7 +65,8 @@ def animal_pose(i,actor,t,qs):
   if action=='fly':
    # Wing flaps follow flight state, not the slowly varying screen-space speed.
    u=(t-start)/(end-start)
-   speed=75*min(1,u*9,(1-u)*9);yy-=65*math.sin(math.pi*u)
+   depart=tx<0 or tx>1280
+   speed=75*min(1,u*9 if 0<=x<=1280 else 1,1 if depart else (1-u)*7);yy-=42*math.sin(math.pi*u)
   elif action=='hop':
    # Preserve hop phase at low travel speeds as well.
    speed=max(speed,35*math.sin(math.pi*phase)**2)
