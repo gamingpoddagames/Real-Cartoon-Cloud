@@ -24,6 +24,8 @@ FPS=30
 scenes=STORY['scenes']
 assert len(scenes)>=5
 if MODE=='andare':
+ import andare_direction
+ andare_direction.install()
  for i,sc in enumerate(scenes):
   sc['_feature_scene']=i
   if 'route' not in sc:
@@ -40,6 +42,15 @@ assert len(bounds)==len(scenes) and duration>300, ('Actual speech duration too s
 assert [(q['speaker'],q['si']) for q in cues]==[(r['n'],r['si']) for sc in scenes for r in sc['rows']]
 assert all(q['backend']=='voice-studio-v4-piper' and q['language']=='si-LK' and q['end']>q['start'] for q in cues)
 local=[[dict(q,start=q['start']-lo,end=q['end']-lo) for q in cues if q['scene']==name] for name,lo,hi in bounds]
+if MODE=='andare':
+ narr={q['voice'] for q in cues if q['speaker']=='narrator'};farmer={q['voice'] for q in cues if q['speaker']=='farmer'}
+ assert narr and farmer and narr.isdisjoint(farmer),(narr,farmer)
+ print('Distinct narrator and farmer voice models:',narr,farmer,flush=True)
+ lo,hi=direction.window(local[2][0]);p0=daily.people(scenes[2],lo,local[2]);p1=daily.people(scenes[2],lo+min(2,(hi-lo)/2),local[2])
+ for role in ('andare','farmer'):
+  assert p1[role]['x']>p0[role]['x']+25 and p1[role]['view']=='right',(role,'paddy walk direction')
+ assert abs((p1['farmer']['x']-p1['andare']['x'])-(p0['farmer']['x']-p0['andare']['x']))<5,'paired walk out of sync'
+ print('Paired paddy walk verified',flush=True)
 ENV={'clearing':0,'burrow':2,'river':1,'ridge':3,'grove':4}
 def jungle(i,t,span,qs):
  sc=scenes[i];env=ENV[sc['env']]
@@ -76,10 +87,10 @@ def jungle(i,t,span,qs):
  return h.sub.compose(s,t,qs)
 def render(i,t):
  _,lo,hi=bounds[i]
- return daily.draw(scenes[i],t,local[i],STORY['genre']) if MODE=='andare' else jungle(i,t,hi-lo,local[i])
+ return andare_direction.frame(scenes[i],t,local[i],STORY['genre']) if MODE=='andare' else jungle(i,t,hi-lo,local[i])
 if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
  # Exact story narration windows demonstrating movement, not a static montage.
- picks=[(0,0),(0,6),(3,0),(3,6)] if MODE=='andare' else [(0,0),(0,6),(2,6),(7,6)]
+ picks=[(1,0),(1,1),(1,3),(2,0),(2,1),(3,0),(3,3)] if MODE=='andare' else [(0,0),(0,6),(2,6),(7,6)]
  parts=[]
  for k,(i,j) in enumerate(picks):
   cue=local[i][j];lo=cue['start'];hi=cue['end'];span=hi-lo
