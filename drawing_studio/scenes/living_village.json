@@ -1,0 +1,43 @@
+{
+  "title": "Living Sri Lankan Village",
+  "background": "village",
+  "assets": [
+    {
+      "type": "human",
+      "x": 250,
+      "y": 635,
+      "kind": "male",
+      "pose": "walk",
+      "scale": 0.86,
+      "animation": "walk",
+      "speed": 0.25,
+      "amplitude": 1,
+      "depth": 3
+    },
+    {
+      "type": "human",
+      "x": 390,
+      "y": 646,
+      "kind": "female",
+      "pose": "talk",
+      "scale": 0.9,
+      "depth": 3
+    },
+    {
+      "type": "plant",
+      "x": 123,
+      "y": 610,
+      "scale": 0.75,
+      "depth": 2
+    },
+    {
+      "type": "tuk",
+      "x": 860,
+      "y": 610,
+      "scale": 0.55,
+      "animation": "bus",
+      "speed": 0.04,
+      "depth": 1
+    }
+  ]
+}
