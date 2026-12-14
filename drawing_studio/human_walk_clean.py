@@ -35,7 +35,7 @@ def knee(hip,ankle,upper=66.,lower=67.):
     a=(upper**2-lower**2+used**2)/(2*used)
     height=sqrt(max(0,upper**2-a**2))
     ux,uy=dx/actual,dy/actual
-    return (hip[0]+ux*a-uy*height,hip[1]+uy*a+ux*height)
+    return (hip[0]+ux*a+uy*height,hip[1]+uy*a-ux*height)
 
 def pose_metrics(state,t,rate=1.,phase=0.,stride=30.):
     """Pose metrics used by both drawing and regression tests."""
@@ -99,8 +99,10 @@ def draw(kind="male",x=0,y=0,scale=1.,state="walk",t=0.,rate=1.0,
             kp=(hip[0]+51, -90 if far else -87)
             ankle=(kp[0]+3,-6)
         else:
-            ankle=(-12 if far else 14,-6)
-            kp=knee(hip,ankle)
+            # Stationary bus rider: STRAIGHT weight-bearing knees and fixed
+            # world feet. No cyclic lift and no pretend walking.
+            ankle=(-10 if far else 12,-6)
+            kp=(hip[0]+2,-67)
         kx,ky=kp;ax,ay=ankle
         sz=17 if far else 19
         tone=pantshade if far else trouser
