@@ -204,6 +204,8 @@ def interior(t):
     sway=.55*sin(t*1.55)
     q=[f'<g id="v20-authentic-sri-lankan-bus-interior" transform="translate(0 {F(sway)})">',
        rect(0,0,1280,720,"#ddd5c3"),
+       # Side-window scenery is BEHIND the structural front and doorway.
+       side_windows(t),
        # front cabin partition, windshield and a clearly separated left door
        path("M410 172 H872 L866 454 L414 453Z",
             "#c6d3cb","#657773",5),
@@ -222,7 +224,6 @@ def interior(t):
        # Front bulkhead floor, before passenger aisle.
        path("M248 463 L1070 463 L1140 504 H169Z",
             "#7b7c6c","#536061",4),
-       side_windows(t),
        ceiling(),
        # Front fascia and correct driver's compartment: not between riders.
        driver(),
