@@ -15,13 +15,17 @@ def person(x, ground, scale, kind="woman", talk=0, wave=0, seed=0):
     sway=math.sin(wave*2.1+seed)*3.3
     blink=abs(math.sin(wave*1.0+seed))>.986
     eye_h=1.0 if blink else 4.3
-    mouth=5+talk*11
+    mouth=3.5+talk*10
+    head_tilt=2.2*math.sin(wave*.74+seed)+1.8*talk
+    breath=1.2*math.sin(wave*1.35+seed)
     s=[f'<g transform="translate({x:.1f},{ground:.1f}) scale({scale:.3f})">']
     # Ground contact shadow and shaded shoes.
     s += ['<ellipse cx="0" cy="4" rx="65" ry="13" fill="#292c2c" opacity=".16"/>']
     for z,lean in [(-23,-9-sway),(22,7+sway)]:
         s += [f'<path d="M{z-10} -71 Q{z-10+lean*.3:.1f} -45 {z+lean:.1f} -2 L{z+lean+16:.1f} 1 L{z+15} -78Z" fill="{trouser}" stroke="{outline}" stroke-width="3"/>',
               f'<path d="M{z+lean-10:.1f} -5 L{z+lean+30:.1f} -4 Q{z+lean+36:.1f} 5 {z+lean+22:.1f} 9 H{z+lean-12:.1f}Z" fill="#333739"/>']
+    # Grounded feet remain independent of subtle torso breathing.
+    s.append(f'<g transform="translate({sway*.25:.1f} {breath:.1f})">')
     # torso and natural cloth folds
     if female:
         s += ['<path d="M-39 -185 Q0 -207 39 -185 Q48 -151 46 -101 L57 -64 Q0 -43 -57 -64 L-46 -110Z" fill="#33676a" stroke="#334c4c" stroke-width="3"/>',
@@ -41,8 +45,8 @@ def person(x, ground, scale, kind="woman", talk=0, wave=0, seed=0):
     for sign in (-1,1):
         sx=sign*43
         elbow=sign*(59+wave*0.7)+sway*.2
-        wrist=sign*(45+9*math.sin(wave+seed))+ (13 if sign==1 else 0)
-        hand_y=-83+(12*math.sin(wave*2+seed) if sign==1 else 0)
+        wrist=sign*(45+9*math.sin(wave+seed)+12*talk)+(13 if sign==1 else 0)
+        hand_y=-83+(12*math.sin(wave*2+seed) if sign==1 else 0)-22*talk
         s.append(f'<path d="M{sx} -175 Q{sx+sign*6:.1f} -147 {elbow:.1f} -124 L{wrist:.1f} {hand_y:.1f}" fill="none" stroke="{outline}" stroke-width="21" stroke-linecap="round" stroke-linejoin="round"/>')
         s.append(f'<path d="M{sx} -175 Q{sx+sign*6:.1f} -147 {elbow:.1f} -124 L{wrist:.1f} {hand_y:.1f}" fill="none" stroke="{skin}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>')
         s.append(f'<path d="M{sx} -176 L{sx+sign*8} -150" stroke="{shirt}" stroke-width="24" stroke-linecap="round"/>')
@@ -50,6 +54,8 @@ def person(x, ground, scale, kind="woman", talk=0, wave=0, seed=0):
         for finger in range(3):
             fx=wrist+sign*(finger-1)*4
             s.append(f'<path d="M{fx:.1f} {hand_y+7:.1f} q{sign*2} 9 {sign*2} 12" stroke="{skin}" stroke-width="3" fill="none"/>')
+    # Small independent head tilt around the neck joint.
+    s.append(f'<g transform="rotate({head_tilt:.2f} 0 -213)">')
     # Ears, full face oval, shadows and cheek shading.
     s += [f'<ellipse cx="-33" cy="-217" rx="9" ry="13" fill="{skin}" stroke="{outline}" stroke-width="2"/>',
           f'<ellipse cx="33" cy="-217" rx="9" ry="13" fill="{skin}" stroke="{outline}" stroke-width="2"/>',
@@ -62,6 +68,10 @@ def person(x, ground, scale, kind="woman", talk=0, wave=0, seed=0):
         s.append('<circle cx="-34" cy="-210" r="4" fill="#d1b078"/><circle cx="34" cy="-210" r="4" fill="#d1b078"/>')
     else:
         s.append(f'<path d="M-28 -244 Q0 -256 29 -242" fill="none" stroke="{hair}" stroke-width="7"/>')
+    s += [
+        '<path d="M-28 -199 Q-20 -196 -14 -199" fill="none" stroke="#e6ac88" stroke-width="3" opacity=".55"/>',
+        '<path d="M15 -199 Q23 -195 29 -200" fill="none" stroke="#e6ac88" stroke-width="3" opacity=".55"/>'
+    ]
     for eye_x in (-15,15):
         s.append(f'<path d="M{eye_x-9} -229 Q{eye_x} -234 {eye_x+7} -229" fill="none" stroke="{hair}" stroke-width="3"/>')
         s.append(f'<ellipse cx="{eye_x}" cy="-220" rx="4.2" ry="{eye_h:.1f}" fill="#292924"/>')
@@ -71,7 +81,7 @@ def person(x, ground, scale, kind="woman", talk=0, wave=0, seed=0):
           f'<ellipse cx="0" cy="-191" rx="{7+talk*1.5:.1f}" ry="{mouth:.1f}" fill="#683e37" stroke="#6c473d" stroke-width="2"/>']
     if talk<.2: s.append('<path d="M-6 -191 Q0 -187 6 -191" fill="none" stroke="#e9b4a0" stroke-width="2"/>')
     else: s.append('<path d="M-5 -187 H5" stroke="#f7d5bb" stroke-width="2"/>')
-    s.append('</g>')
+    s.append('</g></g></g>')  # head, breathing torso, positioned rig
     return '\n'.join(s)
 
 
@@ -95,8 +105,11 @@ def cast(scene,t):
            +person(1180,510,.51,"driver",wave=t*.5,seed=3)
         )
     # Interior foreground woman and a young man, with subtle animated expression.
-    w_talk = (max(0, math.sin((t-6.7)*9))*.85 if 6.7<t<9.5 else 0)
-    m_talk = (max(0,math.sin((t-4.7)*11))*.85 if 4.7<t<6.5 else 0)
+    # Exact speaking windows follow the original demo's story.json timing.
+    woman_speaks = (6.0 <= t < 7.2) or (8.45 <= t < 9.9)
+    man_speaks = (4.6 <= t < 5.9) or (7.25 <= t < 8.4)
+    w_talk = max(0,math.sin(t*12))*.9 if woman_speaks else 0
+    m_talk = max(0,math.sin(t*11))*.9 if man_speaks else 0
     bag_pos = 480 + (60*max(0,min(1,(t-6.4)/1.6)))
     layers=[
      '<g opacity=".54">' +person(140,466,.68,"driver",wave=t*.5,seed=4)+'</g>',
