@@ -259,7 +259,7 @@ def audited_images(plan_data):
         file=ROOT/"assets"/"backgrounds"/(name+".png")
         if not _authorized_png(file,"background/"+name,credit):
             unresolved.append("background/"+name)
-    return {"publish_ready":len(unresolved)==0,"art_ready":len(unresolved)==0,
+    return {"publish_ready":False,"art_ready":len(unresolved)==0,
             "missing_approved_art":unresolved,
             "review_status":"PREVIEW ONLY - ART APPROVAL REQUIRED" if unresolved
                           else "ART APPROVED - FULL ANIMATION STILL NEEDS REVIEW",
