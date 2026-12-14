@@ -11,21 +11,19 @@ def ease(v):
     return v*v*(3-2*v)
 
 def shot(t):
-    # (scale, focus x, focus y, shot name)
+    # Spatially consistent 2D edit: wide right-hand-driver view only once,
+    # then cut to the cross-aisle two-shot. No artificial zoom into the driver.
     if t < 4.4:
-        # Follow the bus arriving. Last 0.8 second: push towards its front door.
-        a=ease((t-3.55)/.85)
-        zoom=1+.105*a
-        fx=640-48*a
-        fy=360+44*a
-        return zoom,fx,fy,"exterior-arrival"
+        return 1.0, 640, 360, "exterior-arrival"
+    if t < 5.12:
+        return 1.0, 640, 360, "interior-establish"
     if t < 5.95:
-        return 1.12,640,397,"two-shot"
+        return 1.04, 640, 362, "two-shot"
     if t < 7.23:
-        return 1.37,478,422,"woman-reply"
+        return 1.14, 550, 402, "woman-reply"
     if t < 8.43:
-        return 1.44,557,518,"bag-reveal"
-    return 1.34,482,435,"woman-reaction"
+        return 1.12, 565, 469, "bag-reveal"
+    return 1.14, 552, 412, "woman-reaction"
 
 def transform(t):
     zoom,focus_x,focus_y,_=shot(t)
