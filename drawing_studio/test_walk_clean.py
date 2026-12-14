@@ -7,6 +7,17 @@ from bus_inside_clean import interior,passenger_positions
 from cinema_scene_patch import scene,exterior,root_x,CUT
 
 class WalkBusV22(unittest.TestCase):
+    def test_human_knees_bend_FORWARD_and_standing_is_planted(self):
+        # The earlier backward-knee formula visually broke the whole walk.
+        kp=knee((0.,-129.),(0.,-6.))
+        self.assertGreater(kp[0],0.)  # knee toward nose (screen RIGHT)
+        self.assertLess(kp[1],-40.)
+        self.assertGreater(kp[1],-110.)
+        # Static bus actor may sway slightly but never moves shoe positions.
+        a=draw("male",state="hold_rail",t=.10)
+        b=draw("male",state="hold_rail",t=1.55)
+        self.assertEqual(a,b)
+
     def test_planted_foot_does_not_slide_in_world(self):
         for root_v,rate,phase in ((50.,1.,.15),(45.,.90,.20)):
             stride=30.
