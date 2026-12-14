@@ -42,10 +42,15 @@ class ComedyV2Tests(unittest.TestCase):
         a=scene_svg(.5)
         b=scene_svg(1.3)
         self.assertNotEqual(a,b)
-        self.assertIn("living-street-back",a)
-        self.assertIn("living-street-front",a)
-        self.assertIn("busPaint",a)
-        self.assertIn("window-haze",scene_svg(6.2))
+        self.assertIn("v3-street",a)
+        self.assertIn("v3-hero-bus",a)
+        self.assertIn("v3bus",a)
+        inside=scene_svg(6.2)
+        self.assertIn("v3-interior",inside)
+        self.assertIn("v3-story-bag",inside)
+        self.assertIn("v3sideright",inside)
+        self.assertGreater(inside.count("v3seat"),5)
+        self.assertGreater(inside.count("v3cloth"),1)
 
     def test_original_ambient_sound_is_valid_pcm(self):
         with tempfile.TemporaryDirectory() as folder:
