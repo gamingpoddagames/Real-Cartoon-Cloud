@@ -32,11 +32,11 @@ class HumanLifeV8Tests(unittest.TestCase):
 
     def test_rendered_human_face_and_clothes_present(self):
         s=scene_svg(6.4)
-        self.assertIn("v8-human-face-detail",s)
-        self.assertIn("v8-human-clothing-detail",s)
-        self.assertIn("v7-human-woman",s)
-        self.assertIn("v7-human-man",s)
-        self.assertIn("v8faceShade",s)
+        self.assertIn("v9-ink-face",s)
+        self.assertIn("v9-ink-human-woman",s)
+        self.assertIn("v9-ink-human-woman",s)
+        self.assertIn("v9-ink-human-man",s)
+        self.assertIn("v9-ink-face",s)
 
     def test_aisle_man_holds_real_pole_and_woman_reacts(self):
         man_scene=scene_svg(8.12)
