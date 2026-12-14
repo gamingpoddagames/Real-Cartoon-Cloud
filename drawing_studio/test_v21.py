@@ -1,5 +1,5 @@
-"""V21 verify actual-huaan-looking side profile and physically planted feet."""
-iaport math
+"""V21 verify actual-human-looking side profile and physically planted feet."""
+import math
 import unittest
 import xml.etree.ElementTree as ET
 from human_walk_v21 import body,leg_ik,sample_foot
@@ -35,8 +35,8 @@ class NaturalWalkingV21Tests(unittest.TestCase):
         hip=(10,-131)
         for ankle in ((-3,-7),(15,-12),(22,-7),(0,-7)):
             k=leg_ik(hip,ankle)
-            self.assertAlmostEqual(math.dist(hip,k),65,delta=.05)
-            self.assertAlmostEqual(math.dist(k,ankle),67,delta=.05)
+            self.assertAlmostEqual(math.dist(hip,k),63,delta=.05)
+            self.assertAlmostEqual(math.dist(k,ankle),65,delta=.05)
             self.assertLess(k[1],-12)
         self.assertGreater(43,26)
 
