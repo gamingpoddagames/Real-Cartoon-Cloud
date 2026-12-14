@@ -1,0 +1,85 @@
+name: Real Motion 2D Cartoon - Natural Human Animation
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "comedy_studio/rotoscope2d/**"
+      - ".github/workflows/comedy-rotoscope2d.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: comedy-rotoscope-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  human_motion_2d:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PUBLICATION_ENABLED: "false"
+      CARTOON_RENDER_STYLE: "REAL_MOTION_2D_NOT_STOCK_VIDEO"
+      SOURCE_PROVENANCE_REQUIRED: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install offline open-source 2D ink painter
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r comedy_studio/v2/requirements.txt
+          python -m pip install "opencv-python-headless>=4.10,<5" "numpy>=1.26,<3"
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-noto-core
+      - name: Test painted 2D shape and deterministic animation
+        run: |
+          python -m compileall -q comedy_studio/rotoscope2d comedy_studio/live_action
+          python -m unittest discover -s comedy_studio/rotoscope2d -p "test_*.py" -v
+          python -m unittest discover -s comedy_studio/live_action -p "test_*.py" -v
+      - name: Produce Sinhala neural narration
+        run: |
+          python comedy_studio/v2/voice_pipeline.py
+          test -s comedy_studio/v2/output/sinhala_dialogue.wav
+      - name: Collect licensed real human movement footage
+        run: |
+          python comedy_studio/live_action/render_live.py
+          test -s comedy_studio/live_action/output/FOOTAGE_SOURCES_AND_LICENSES.md
+      - name: Rotoscope moving human and bus frames into 2D cel-art animation
+        run: |
+          python -u comedy_studio/rotoscope2d/paint_motion.py \
+            comedy_studio/live_action/output/real_life_footage_preview.mp4 \
+            comedy_studio/rotoscope2d/output/real_motion_2d_preview.mp4
+      - name: Verify animated 2D, natural human motion and Sinhala audio
+        run: |
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          p=Path("comedy_studio/rotoscope2d/output")
+          v=p/"real_motion_2d_preview.mp4"
+          d=json.loads((p/"2d_motion_review.json").read_text())
+          x=json.loads(subprocess.check_output(
+              ["ffprobe","-v","error","-show_streams","-of","json",str(v)],text=True))
+          codecs={s["codec_type"] for s in x["streams"]}
+          assert {"video","audio"}<=codecs
+          assert d["frames"]>300 and d["fps"]>=20
+          assert d["resolution"]==[1280,720]
+          assert d["not_real_live_action"]
+          assert not d["story_acted_by_original_stock_people"]
+          assert not d["genuine_hand_drawn_frame_by_frame"]
+          assert v.stat().st_size>200000
+          print("PASS: moving people stylized to 2D; no 3D; clear scene limitations")
+          PY
+      - name: Nonpublic review package with licensed-source provenance
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-motion-2d-cartoon-${{ github.run_number }}
+          path: |
+            comedy_studio/rotoscope2d/output/real_motion_2d_preview.mp4
+            comedy_studio/rotoscope2d/output/2d_motion_review.json
+            comedy_studio/live_action/output/FOOTAGE_SOURCES_AND_LICENSES.md
+            comedy_studio/v2/output/voice_manifest.json
+          if-no-files-found: error
+          retention-days: 7
