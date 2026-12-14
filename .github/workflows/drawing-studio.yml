@@ -17,7 +17,7 @@ concurrency:
 jobs:
   drawing_and_animation:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     env:
       PUBLICATION_ENABLED: "false"
       USE_3D: "false"
@@ -74,6 +74,14 @@ jobs:
           python drawing_studio/illustrator.py --mode street \
             --video --seconds 3 --fps 12 \
             --output drawing_studio/output/2d_world_motion_preview.mp4
+      - name: Render brand new V19 realistic 2D walking and bus-interior acting
+        run: |
+          python drawing_studio/cinema_v19.py \
+            --output drawing_studio/output/real_life_2d_v19.mp4 \
+            --seconds 6 --fps 18
+          test -s drawing_studio/output/real_life_2d_v19.mp4
+          test -s drawing_studio/output/bus_seated_rail.png
+          test -s drawing_studio/output/street_walk.png
       - name: Validate SVG, PNG, H264 animation and source assets
         run: |
           python - <<'PY'
@@ -86,7 +94,9 @@ jobs:
                        "male_reference_sheet.svg","male_reference_sheet.png",
                        "female_reference_sheet.svg","female_reference_sheet.png",
                        "custom_bus_comedy.png","custom_village.png",
-                       "2d_world_motion_preview.mp4"]:
+                       "2d_world_motion_preview.mp4",
+                       "street_start.png","street_walk.png","bus_seated_rail.png",
+                       "bus_life.png","real_life_2d_v19.mp4"]:
               path=out/file
               assert path.exists() and path.stat().st_size>4000,(file,"missing/empty")
           mp4=out/"2d_world_motion_preview.mp4"
@@ -96,7 +106,14 @@ jobs:
           vid=next(s for s in meta["streams"] if s["codec_type"]=="video")
           assert int(vid["width"])==1280 and int(vid["height"])==720
           assert 2.8<float(meta["format"]["duration"])<3.3
-          print("PASS: 2D drawings, editable SVG and newly rendered moving MP4")
+          v19=out/"real_life_2d_v19.mp4"
+          data=json.loads(subprocess.check_output(
+            ["ffprobe","-v","error","-show_streams","-show_format",
+             "-of","json",str(v19)],text=True))
+          st=next(s for s in data["streams"] if s["codec_type"]=="video")
+          assert int(st["width"])==1280 and int(st["height"])==720
+          assert 5.8<float(data["format"]["duration"])<6.2
+          print("PASS: 2D drawings, editable SVG, V19 full articulated 2D motion MP4")
           PY
       - name: Upload 2D original art and animation previews only
         uses: actions/upload-artifact@v4
