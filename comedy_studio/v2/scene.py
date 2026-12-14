@@ -10,6 +10,7 @@ from backgrounds import background
 from vehicles import bus
 from characters import cast
 from director_v4 import transform
+from paint_finish_real_v7 import finish as filmic_finish
 from living_world import exterior_back, exterior_front, interior_back, interior_front, finish_grade
 
 ROOT=Path(__file__).resolve().parent
@@ -57,7 +58,7 @@ def sinhala_font(size):
 def draw_frame(t,width=1280,height=720,story=None):
     story=story or read_story()
     png=cairosvg.svg2png(bytestring=scene_svg(t).encode("utf-8"),output_width=width,output_height=height)
-    img=Image.open(BytesIO(png)).convert("RGB")
+    img=filmic_finish(Image.open(BytesIO(png)).convert("RGB"),t)
     # Sinhala subtitle only if a Sinhala-capable font is installed: never output missing-glyph boxes.
     line=next((entry for entry in story["dialogue"] if entry["start"]<=t<entry["end"]),None)
     # Large, legible captions with shot-safe margins and dialogue word wrapping.
