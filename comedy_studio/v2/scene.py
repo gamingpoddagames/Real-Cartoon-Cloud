@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 from backgrounds import background
 from vehicles import bus
 from characters import cast
+from director_v4 import transform
 from living_world import exterior_back, exterior_front, interior_back, interior_front, finish_grade
 
 ROOT=Path(__file__).resolve().parent
@@ -36,7 +37,7 @@ def scene_svg(t):
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"'
         ' viewBox="0 0 1280 720">'
-        + defs() + world + shading() + '</svg>'
+        + defs() + '<g transform="' + transform(t) + '">' + world + '</g>' + shading() + '</svg>'
     )
 
 
