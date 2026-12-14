@@ -8,7 +8,7 @@ Usage:
 Optional authentic recorded narration:
     python comedy_studio/v2/render.py --audio path/to/sinhala_recording.wav
 
-No publishing, no paid API, no AI images. Upscaling is labelled accurately.
+No publishing, no paid API, no AI images. Original ambient foley is added automatically; Sinhala speech requires a real recording. Upscaling is labelled accurately.
 """
 import argparse
 from pathlib import Path
@@ -18,6 +18,7 @@ import sys
 import time
 
 from scene import draw_frame, read_story
+from soundscape import write_ambience
 
 ROOT=Path(__file__).resolve().parent
 OUTPUT=ROOT/"output"
@@ -41,11 +42,20 @@ def build_video(args):
         "-f","rawvideo","-pixel_format","rgb24","-video_size",f"{width}x{height}",
         "-framerate",str(args.fps),"-i","pipe:0",
     ]
+    # Automatically add ORIGINAL synthetic environment sounds: traffic/engine/birds,
+    # no copyrighted music, no fake Sinhala conversation, no network dependency.
+    ambience=write_ambience(OUTPUT/"environment.wav",args.seconds)
     if args.audio:
         audio=Path(args.audio)
         if not audio.is_file(): raise FileNotFoundError(audio)
-        cmd+=["-i",str(audio),"-map","0:v:0","-map","1:a:0","-shortest",
+        cmd+=["-i",str(audio),"-i",str(ambience),
+              "-filter_complex",
+              "[1:a]volume=1.0[voice];[2:a]volume=0.45[amb];[voice][amb]amix=inputs=2:duration=longest:dropout_transition=0[mix]",
+              "-map","0:v:0","-map","[mix]","-shortest",
               "-c:a","aac","-b:a","160k"]
+    else:
+        cmd+=["-i",str(ambience),"-map","0:v:0","-map","1:a:0","-shortest",
+              "-c:a","aac","-b:a","128k"]
     if args.upscale_4k:
         # Source is vector-drawn at 1080p; 4K export is explicitly upscaled.
         cmd+=["-vf","scale=3840:2160:flags=lanczos"]
