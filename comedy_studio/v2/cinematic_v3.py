@@ -256,7 +256,7 @@ def seat(x,base,scale,side,front=False):
        '</g>']
     return ''.join(q)
 
-def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0):
+def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,reach=0):
     """One fully layered 2D human at a grounded world location.
 
     Seated knees bend into the front cushion instead of a standing leg clipping
@@ -298,9 +298,9 @@ def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0):
             q.append(f'<circle cx="-10" cy="-{y}" r="2.5" fill="#725846"/>')
     # Left arm close to chair; right arm gestures, articulated at the elbow.
     for sgn in (-1,1):
-        wristx=sgn*(44+9*sin(t*.75+seed)) + (sgn*arm if sgn==1 else 0)
-        wristy=-94-(42*gesture if sgn==1 else 0)
-        elbowx=sgn*(57+gesture*3)
+        wristx=sgn*(44+9*sin(t*.75+seed)) + (sgn*arm if sgn==1 else 0) - (108*reach if sgn==-1 else 0)
+        wristy=-94-(42*gesture if sgn==1 else 0)-(115*reach if sgn==-1 else 0)
+        elbowx=sgn*(57+gesture*3)-(39*reach if sgn==-1 else 0)
         q += [f'<path d="M{sgn*46} -184 Q{elbowx} -154 {elbowx} -133 L{fmt(wristx)} {fmt(wristy)}" fill="none" stroke="{outline}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>',
               f'<path d="M{sgn*46} -184 Q{elbowx} -154 {elbowx} -133 L{fmt(wristx)} {fmt(wristy)}" fill="none" stroke="{skin}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>',
               f'<path d="M{sgn*46} -182 L{sgn*52} -157" stroke="{("#43747a" if kind=="woman" else "#c18b5f")}" stroke-width="25" stroke-linecap="round"/>',
@@ -335,9 +335,11 @@ def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0):
     return ''.join(q)
 
 def bag(x,y,t):
-    # Bag sits on a seat cushion at plausible elevation and is nudged in the joke.
-    shift=7*smooth((t-7.3)/.7)
-    xx=x+shift
+    # A clear, story-motivated action: woman retrieves her bag after the man's joke.
+    # The bag rests on the vacant cushion, then shifts towards her after the punchline.
+    pull=smooth((t-8.55)/.7)
+    xx=x-104*pull
+    y=y-17*pull
     return f"""<g id="v3-story-bag" transform="translate({fmt(xx)} {y})">
     <ellipse cx="0" cy="52" rx="66" ry="14" fill="#1f292b" opacity=".2"/>
     <path d="M-23 -52 V-69 Q-23 -84 -8 -84 H9 Q24 -84 24 -69 V-52" fill="none" stroke="#4a3b32" stroke-width="9"/>
@@ -395,6 +397,11 @@ def interior(t):
        '<ellipse cx="746" cy="291" rx="16" ry="23" fill="#8f684b" stroke="#51483c" stroke-width="2"/>',
        '<path d="M727 281 Q729 260 743 260 Q765 260 763 286Z" fill="#3b3630"/>',
        '<path d="M720 315 Q735 302 757 318 L769 376 H711Z" fill="#77917f" stroke="#4e6254" stroke-width="3"/>']
+    # Floor seam perspective and tiny non-glossy tread marks beneath the seats.
+    for k in range(8):
+        fx=568-k*12
+        fy=402+k*39
+        q.append(f'<path d="M{fmt(fx)} {fy} H{fmt(700+k*11)}" stroke="#a29d8e" stroke-width="2" opacity=".23"/>')
     # Row seats at 3 scaled distances, so the aisle perspective is legible.
     for x,base,s in [(358,443,.47),(921,443,.47),(261,513,.66),(1010,513,.66),
                      (135,625,.97),(1145,625,.97)]:
@@ -407,14 +414,17 @@ def interior(t):
     # Main seated lady and man standing near (not through) the aisle.
     woman_talk=(6.0<=t<7.2 or 8.45<=t<9.9)
     man_talk=(4.6<=t<5.9 or 7.25<=t<8.4)
+    bag_point=smooth((t-7.14)/.32)*(1-smooth((t-8.16)/.33))
     q += [
-      actor(170,637,1.05,"woman",True,t,.75*max(0,sin(11*t)) if woman_talk else 0,
-            .46 if woman_talk else 0,seed=11),
-      # Bag is placed on the vacant foreground seat, clearly not floating in aisle.
-      seat(388,611,.77,"right"),
-      bag(386,548,t),
-      actor(701,698,1.03,"man",False,t,.7*max(0,sin(10.5*t)) if man_talk else 0,
-            .7 if man_talk else .1,seed=15),
+      # Foreground lady and the reserved seat are next to each other on the left.
+      seat(276,666,1.00,"left"),
+      actor(272,670,1.08,"woman",True,t,.72*max(0,sin(11*t)) if woman_talk else 0,
+            .52 if woman_talk else 0,seed=11),
+      seat(474,640,.80,"right"),
+      bag(476,556,t),
+      # Man points at the bag during the ticket question instead of freezing.
+      actor(690,698,1.03,"man",False,t,.7*max(0,sin(10.5*t)) if man_talk else 0,
+            .67 if man_talk else .1,seed=15,reach=bag_point),
     ]
     # Glossy window edges, bars, and swaying hanging straps are foremost details.
     for xx in (135,245,353,464,575,688,797,909,1022,1137):
