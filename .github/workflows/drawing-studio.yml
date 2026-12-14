@@ -53,6 +53,14 @@ jobs:
           python drawing_studio/illustrator.py --mode village \
             --output drawing_studio/output/living_village.png \
             --svg drawing_studio/output/living_village.svg
+      - name: Draw full-size separate male and female design reference sheets
+        run: |
+          python drawing_studio/character_layout.py male \
+            --output drawing_studio/output/male_reference_sheet.png \
+            --svg drawing_studio/output/male_reference_sheet.svg
+          python drawing_studio/character_layout.py female \
+            --output drawing_studio/output/female_reference_sheet.png \
+            --svg drawing_studio/output/female_reference_sheet.svg
       - name: Draw flexible custom stories from JSON plugins
         run: |
           python drawing_studio/composer.py drawing_studio/scenes/bus_story.json \
@@ -75,6 +83,8 @@ jobs:
           for file in ["character_sheet.svg","character_sheet.png",
                        "sri_lanka_bus_street.svg","sri_lanka_bus_street.png",
                        "living_village.svg","living_village.png",
+                       "male_reference_sheet.svg","male_reference_sheet.png",
+                       "female_reference_sheet.svg","female_reference_sheet.png",
                        "custom_bus_comedy.png","custom_village.png",
                        "2d_world_motion_preview.mp4"]:
               path=out/file
