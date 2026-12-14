@@ -63,6 +63,11 @@ def human(x=0,y=0,scale=1,kind="male",pose="stand",view="threequarter",
     pants="#f0dfb9" if female else "#c5a57c"
     pantshade="#c1ae8f" if female else "#977d5b"
     hair="#292524" if female else "#302521"
+    # V19 human joint rig replaces stiff walk / seated / rail sketches.
+    # Keep original reference-sheet stand drawings independently editable.
+    if pose in ("walk", "sit", "hold_rail"):
+        from motion_v19 import actor as natural_actor
+        return natural_actor(x,y,scale,kind,pose,view,t,expression,shirt,skin)
     side=(view=="side")
     front=(view=="front")
     if side:
