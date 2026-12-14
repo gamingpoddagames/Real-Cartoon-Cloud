@@ -13,7 +13,7 @@ from math import sin,cos,pi
 from html import escape
 from cinematic_v3 import defs as base_defs, street as old_street, actor as v3_actor, bag as v3_bag
 from cabin_detail_v6 import interior_fittings, dialogue_fittings
-from human_real_v7 import actor as real_actor, defs as human_defs
+from human_drawn_v9 import actor as drawn_actor, defs as drawn_defs
 from human_life_v8 import performance
 from bus_material_real_v7 import seatback as material_seatback, exterior_finish, defs as material_defs
 from street_real_v7 import street as real_street
@@ -25,7 +25,7 @@ def ease(v):
     v=clamp(v);return v*v*(3-2*v)
 
 def defs():
-    return base_defs() + human_defs() + material_defs() + """<defs>
+    return base_defs() + drawn_defs() + material_defs() + """<defs>
     <linearGradient id="v5shell" x2="0" y2="1"><stop stop-color="#df6759"/><stop offset=".25" stop-color="#be4840"/><stop offset=".72" stop-color="#9d3636"/><stop offset="1" stop-color="#632c30"/></linearGradient>
     <linearGradient id="v5glass" x2=".15" y2="0" x1=".75" y1="1"><stop stop-color="#cae2de"/><stop offset=".5" stop-color="#6fa0a6"/><stop offset="1" stop-color="#3a6873"/></linearGradient>
     <linearGradient id="v5floor" x2="0" y2="1"><stop stop-color="#a9a99e"/><stop offset=".6" stop-color="#767c77"/><stop offset="1" stop-color="#3f4a49"/></linearGradient>
@@ -295,7 +295,7 @@ def dialogue_bus(t):
     hand_target=(bag_x+bag_translation_x,bag_y+bag_translation_y-65)
     # Bag first so the woman's hand is rendered over the handle, not behind it.
     q.append(v3_bag(bag_x,bag_y,t))
-    q.append(real_actor(
+    q.append(drawn_actor(
         274,730,1.12,"woman",True,t,
         voice=woman_perf["voice"],gesture=woman_perf["gesture"],seed=11,
         look=woman_perf["look"],nod_override=woman_perf["nod"],emotion=woman_perf["react"],
@@ -305,7 +305,7 @@ def dialogue_bus(t):
     # while his left hand and fingers wrap the front of it.
     q += ['<path d="M740 153 V686" stroke="#b29a7c" stroke-width="14"/>',
           '<path d="M740 155 V685" stroke="#fff0cb" stroke-width="4" opacity=".77"/>']
-    q.append(real_actor(
+    q.append(drawn_actor(
         855,697,1.05,"man",False,t,
         voice=man_perf["voice"],gesture=man_perf["gesture"],seed=15,
         look=man_perf["look"],nod_override=man_perf["nod"],emotion=man_perf["react"],
