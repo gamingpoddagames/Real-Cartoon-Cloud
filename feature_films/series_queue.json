@@ -863,7 +863,7 @@
       "category": "animal",
       "genre": "animal adventure",
       "story_type": "original_animal_fable",
-      "series_approved": false,
+      "series_approved": true,
       "thumbnail_scene": 3,
       "scenes": [
         {
