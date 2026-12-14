@@ -18,7 +18,7 @@ def p(d,fill="none",stroke=INK,sw=2,ex=""):
 def oval(x,y,rx,ry,fill,stroke="none",sw=1):
     return f'<ellipse cx="{f(x)}" cy="{f(y)}" rx="{f(rx)}" ry="{f(ry)}" fill="{fill}" stroke="{stroke}" stroke-width="{f(sw)}"/>'
 
-def leg_ik(hip,heel,upper=65.,lower=67.):
+def leg_ik(hip,heel,upper=63.,lower=65.):
     """Real joints with near-straight stance: bones ~132px, hip ~130px high."""
     dx=heel[0]-hip[0];dy=heel[1]-hip[1]
     dist=hypot(dx,dy)
@@ -59,7 +59,7 @@ def body(kind="male",x=0,y=0,scale=1.,t=0.,rate=.82,phase=.1):
     left=sample_foot(t,rate,phase)
     right=sample_foot(t,rate,phase+.5)
     rise=1.2*cos(4*pi*(t*rate+phase)) if t>=0 else 0
-    hipy=-131+rise
+    hipy=-132+rise
     q=[f'<g id="v21-human-{escape(kind)}-walk" data-walk-forward="right" transform="translate({f(x)} {f(y)}) scale({f(scale)})">',
        oval(0,2,43,5,"#283533")]
 
