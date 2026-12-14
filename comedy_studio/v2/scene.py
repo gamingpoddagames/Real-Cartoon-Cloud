@@ -24,20 +24,19 @@ def read_story(path=DEFAULT_STORY):
 
 
 def scene_svg(t):
-    """A staged 2D camera: outside for bus arrival; inside for the story.
+    """Render the reference-grounded 2D Sri Lankan real-bus scene.
 
-    V3 rebuild is isolated: the older V2 helper modules remain in the repo,
-    so existing Andare/Jungle and former previews are not touched.
+    V5 changes only Comedy Studio scene selection. Older V4 vectors stay
+    available for comparisons and Andare/Jungle paths are untouched.
     """
-    from cinematic_v3 import defs, street, hero_bus, interior, shading
-    if t < 4.4:
-        world = street(t) + hero_bus(t)
-    else:
-        world = interior(t)
+    from real_bus_v5 import defs, world
+    svg_world=world(t)
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"'
         ' viewBox="0 0 1280 720">'
-        + defs() + '<g transform="' + transform(t) + '">' + world + '</g>' + shading() + '</svg>'
+        + defs()
+        + '<g transform="' + transform(t) + '">' + svg_world + '</g>'
+        + '</svg>'
     )
 
 
