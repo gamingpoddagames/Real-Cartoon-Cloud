@@ -69,6 +69,13 @@ def face_overpaint(gender,t,voice,seed,look=0,react=0):
           '<path d="M-11 -235 Q1 -230 13 -235" fill="none" stroke="#47392e" stroke-width="1.2" opacity=".36"/>',
           '<path d="M-26 -271 Q-21 -283 -14 -286" stroke="#bb8c6e" stroke-width="1" opacity=".32" fill="none"/>'
         ])
+    if react>.10:
+        # Exasperated but humane reaction: brows contract, cheek pulls, lips
+        # tighten. This isn't the same permanently smiling face in every shot.
+        shift=2.5*react
+        q.append(f'<path d="M-22 {F(-265+shift)} Q-15 {F(-269-shift)} -6 {F(-263-shift)} M7 {F(-264-shift)} Q16 {F(-271-shift)} 23 {F(-262+shift)}" stroke="#51372d" stroke-width="{F(1.3+react)}" fill="none" opacity=".9"/>')
+        q.append(f'<path d="M-5 {F(-234+react*2)} Q4 {F(-232-react)} 14 {F(-235+react)}" stroke="#6f433c" stroke-width="1.5" fill="none" opacity=".75"/>')
+        q.append(f'<path d="M17 -243 Q23 {F(-241-react*3)} 25 -245" stroke="#b37d66" stroke-width="1.1" fill="none" opacity=".55"/>')
     q.append('</g>')
     return ''.join(q)
 
@@ -111,11 +118,11 @@ def performance(t,kind):
         nod=1.7*sin(t*.88+11)+4.0*respond+3.0*emph
         look=(.48+.17*respond-.38*retrieve)
         gesture=.30*respond+.18*emph
-        return dict(voice=jaw,gesture=gesture,nod=nod,look=look)
+        return dict(voice=jaw,gesture=gesture,nod=nod,look=look,react=emph)
     speaking=(4.6 <= t < 5.9) or (7.25 <= t < 8.4)
     point=smooth((t-7.3)/.27)*(1-smooth((t-8.12)/.21))
     jaw=(.14+.86*max(0,sin(t*11.3+.3))**1.7) if speaking else 0
     nod=1.1*sin(t*1.1+15)+3.1*point
     look=.25-.17*point
     gesture=.25*(1 if speaking else 0)+.69*point
-    return dict(voice=jaw,gesture=gesture,nod=nod,look=look,reach=point)
+    return dict(voice=jaw,gesture=gesture,nod=nod,look=look,reach=point,react=.25*point)
