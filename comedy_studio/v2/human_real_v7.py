@@ -95,7 +95,7 @@ def _jointed_arm(sx,sy,elbowx,elbowy,handx,handy,skin,sleeve,color,hand_marker=N
     if hand_marker:q.append('</g>')
     return ''.join(q)
 
-def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,reach=0,lift=0,target_hand=None,look=.5,nod_override=None,reach_progress=1.0,grip_target=None):
+def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,reach=0,lift=0,target_hand=None,look=.5,nod_override=None,reach_progress=1.0,grip_target=None,emotion=0):
     """World-anchored figure; target_hand=(world_x,world_y) for physical bag contact."""
     woman=kind=="woman"
     skin="url(#h7femaleSkin)" if woman else "url(#h7maleSkin)"
@@ -185,6 +185,6 @@ def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,re
     # Face pivots independently around the neck, never floats away.
     q.append(f'<g transform="rotate({F(nod)} 0 -228)">')
     q.append(face(kind,t,voice,seed))
-    q.append(face_overpaint(kind,t,voice,seed,look=look,react=gesture))
+    q.append(face_overpaint(kind,t,voice,seed,look=look,react=emotion))
     q.extend(['</g>', '</g>', '</g>'])
     return ''.join(q)
