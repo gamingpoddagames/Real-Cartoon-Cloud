@@ -49,6 +49,14 @@ jobs:
           python drawing_studio/illustrator.py --mode village \
             --output drawing_studio/output/living_village.png \
             --svg drawing_studio/output/living_village.svg
+      - name: Draw flexible custom stories from JSON plugins
+        run: |
+          python drawing_studio/composer.py drawing_studio/scenes/bus_story.json \
+            --output drawing_studio/output/custom_bus_comedy.png
+          python drawing_studio/composer.py drawing_studio/scenes/living_village.json \
+            --output drawing_studio/output/custom_village.png
+          test -s drawing_studio/output/custom_bus_comedy.png
+          test -s drawing_studio/output/custom_village.png
       - name: Render genuine procedural 2D motion preview
         run: |
           python drawing_studio/illustrator.py --mode street \
@@ -63,6 +71,7 @@ jobs:
           for file in ["character_sheet.svg","character_sheet.png",
                        "sri_lanka_bus_street.svg","sri_lanka_bus_street.png",
                        "living_village.svg","living_village.png",
+                       "custom_bus_comedy.png","custom_village.png",
                        "2d_world_motion_preview.mp4"]:
               path=out/file
               assert path.exists() and path.stat().st_size>4000,(file,"missing/empty")
