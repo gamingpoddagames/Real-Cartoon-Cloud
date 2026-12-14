@@ -46,7 +46,7 @@ def defs():
     <linearGradient id="sky2d" x2="0" y2="1"><stop stop-color="#8ac5de"/><stop offset=".62" stop-color="#d9e7d5"/><stop offset="1" stop-color="#f8e0bd"/></linearGradient>
     <linearGradient id="street2d" x2="0" y2="1"><stop stop-color="#697477"/><stop offset="1" stop-color="#434e56"/></linearGradient>
     <linearGradient id="glass2d" x2="0.1" y2="0" x1=".8" y1="1"><stop stop-color="#c2e0dc"/><stop offset=".35" stop-color="#6196a7"/><stop offset="1" stop-color="#315469"/></linearGradient>
-    <pattern id="inkGrain" width="21" height="23" patternUnits="userSpaceOnUse"><path d="M5 11 l5 -1 M15 19 l3 -1" stroke="#645d57" opacity=".09" stroke-width=".7"/></pattern>
+    <pattern id="inkGrain" width="21" height="23" patternUnits="userSpaceOnUse"><path d="M5 11 l5 -1 M15 19 l3 -1" stroke="#645d57" opacity=".07" stroke-width=".7"/></pattern>
     </defs>"""
 
 @register("human")
@@ -170,7 +170,7 @@ def human(x=0,y=0,scale=1,kind="male",pose="stand",view="threequarter",
     else:
         head.append(path("M-5 -294 Q3 -291 12 -294",stroke="#8f554a",sw=1.8))
     # Neck->head pivot at y=-284. Optional head movement affects head only.
-    q.append(f'<g transform="rotate({f(head_turn)} 0 -284)">{"".join(head)}</g>')
+    q.append(f'<g transform="translate(0 26) rotate({f(head_turn)} 0 -310)">{"".join(head)}</g>')
     return g(x,y,scale,"".join(q),id="human-"+escape(kind)+"-"+escape(pose))
 
 @register("cloud")
@@ -352,8 +352,8 @@ def scene(t=0.0,mode="street",**kw):
         for i,expr in enumerate(("neutral","smile","surprised","talk","angry")):
             # SVG viewBox crop each head rather than resizing full body
             x=722+i*109
-            svg+=f'<svg x="{x}" y="73" width="96" height="95" viewBox="-50 -365 100 100">{human(0,0,1.35,"male",expression=expr,t=t)}</svg>'
-            svg+=f'<svg x="{x}" y="445" width="96" height="95" viewBox="-50 -365 100 100">{human(0,0,1.35,"female",expression=expr,t=t)}</svg>'
+            svg+=f'<svg x="{x}" y="73" width="96" height="95" viewBox="-55 -344 110 111">{human(0,0,1.35,"male",expression=expr,t=t)}</svg>'
+            svg+=f'<svg x="{x}" y="445" width="96" height="95" viewBox="-55 -344 110 111">{human(0,0,1.35,"female",expression=expr,t=t)}</svg>'
         svg+='<text x="45" y="50" font-family="DejaVu Sans" font-size="29" fill="#2c3d48" font-weight="bold">REAL CARTOON — 2D CHARACTER DESIGN</text>'
         svg+=line(35,415,1240,415,"#d8ccba",3)
         svg+='<text x="700" y="63" font-family="DejaVu Sans" font-size="16" fill="#695e55">original editable SVG · front / 3⁄4 / side / expressions</text>'
