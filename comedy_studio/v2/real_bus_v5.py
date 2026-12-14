@@ -241,11 +241,15 @@ def dialogue_bus(t):
        '<path d="M0 525 H1280 V720 H0Z" fill="url(#v5floor)"/>',
        '<rect x="35" y="178" width="1188" height="288" rx="10" fill="#d5d0b7" stroke="#eee3cd" stroke-width="11"/>',
        '<path d="M46 189 H1212 V455 H46Z" fill="#92c3c5"/>']
+    # Window scene clipped to glazing: no trees painted over the bus floor/roof.
+    q.append('<defs><clipPath id="v5dialogueglass"><rect x="46" y="189" width="1166" height="265"/></clipPath></defs>')
+    q.append('<g clip-path="url(#v5dialogueglass)">')
     # Glimpses of actual outside world in bus windows, moving left to right
     for k in range(16):
         x=(k*155-(t-4.4)*44)%1690-110
         q.append(f'<ellipse cx="{F(x)}" cy="{327+8*sin(k)}" rx="78" ry="93" fill="{("#54836c","#82aa7b","#5a9675")[k%3]}" opacity=".66"/>')
         q.append(f'<path d="M{F(x)} 430 V348" stroke="#63785f" stroke-width="7" opacity=".65"/>')
+    q.append('</g>')  # end the window-glazing clipping group
     q += ['<path d="M341 187 V459 M658 187 V459 M975 187 V459" stroke="#e7ddc7" stroke-width="17"/>',
           '<path d="M40 344 H1221" stroke="#a9aea0" stroke-width="6"/>',
           '<path d="M81 189 L209 291 M733 194 L829 275" stroke="#f6f4df" stroke-width="23" opacity=".27"/>',
