@@ -1,0 +1,10 @@
+{
+  "__instructions": "Use only assets with documented rights and approved:true. The connected repository does not yet include high-quality approved human sprites.",
+  "__format": {
+    "approved": true,
+    "source": "original artist/permission URL or provenance",
+    "license": "owned or authorized",
+    "notes": "Optional attribution/artist"
+  },
+  "__no_art_approved_yet": true
+}
