@@ -145,8 +145,10 @@ def driver_rear(t):
       '<path d="M716 354 Q761 333 857 351 L869 418 Q798 438 713 419Z" fill="#586662" stroke="#364e4b" stroke-width="4"/>'
       '<circle cx="767" cy="344" r="25" fill="none" stroke="#283738" stroke-width="8"/>'
       '<path d="M767 344 L766 323 M767 344 L747 357 M767 344 L788 356" stroke="#293a3c" stroke-width="4"/>'
+      '<path d="M739 366 Q729 377 738 409 L750 447 H841 L852 410 Q863 374 847 368Z" fill="#435953" stroke="#6f8578" stroke-width="4"/>'
+      '<path d="M752 402 L749 457 M838 402 L842 457" stroke="#485c55" stroke-width="12"/>'
+      '<path d="M759 446 L779 461 M835 445 L815 460" stroke="#384f4d" stroke-width="10"/>'
       '<rect x="738" y="373" width="119" height="30" rx="7" fill="#3c5451" stroke="#91a699" stroke-width="4"/>'
-      '<path d="M751 396 L749 446 M841 396 L843 442" stroke="#475451" stroke-width="10"/>'
       f'<g transform="translate({F(sway)} 0)">'
       '<path d="M743 384 Q746 347 769 344 L813 344 Q833 353 835 385 V422 H734Z" fill="#789083" stroke="#445c51" stroke-width="4"/>'
       '<path d="M774 349 V397 M808 352 V397" stroke="#a2b9a9" stroke-width="3" opacity=".58"/>'
@@ -216,6 +218,10 @@ def interior_establish(t):
             for seat_number,xx in enumerate((center-sign*split*.5,center+sign*split*.5)):
                 q.append(rider_back(xx,y-6,s*.76,row*4+seat_number+(0 if side=="left" else 10),t))
                 q.append(seatback(xx,y,s*.85,side,row))
+    # A fixed vertical stanchion next to the standing rider gives his raised
+    # hand a physical point of contact, rather than touching empty air.
+    q.append('<path d="M649 165 V689" stroke="#b5a88d" stroke-width="9" fill="none"/>')
+    q.append('<path d="M651 166 V690" stroke="#f5e8c8" stroke-width="2" fill="none" opacity=".66"/>')
     # Perspective-sized standing rider is in the *mid* aisle and does
     # not occlude the front-right driving compartment.
     q += ['<g id="v5-standing-aisle-passenger" transform="translate(154 171) scale(.70)">',
