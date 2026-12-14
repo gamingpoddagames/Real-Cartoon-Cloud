@@ -1,0 +1,80 @@
+name: Comedy Live Action - Real Bus Footage (No Drawings)
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "comedy_studio/live_action/**"
+      - ".github/workflows/comedy-live-footage.yml"
+permissions:
+  contents: read
+concurrency:
+  group: comedy-real-camera-only-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  live_camera_preview:
+    name: Build licensed real-life bus visuals with Sinhala voiceover
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    env:
+      PUBLICATION_ENABLED: "false"
+      COMEDY_REAL_FOOTAGE_ONLY: "true"
+      EXTERNAL_STOCK_CLIP_USE: "source-attributed-licensed"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: pip
+          cache-dependency-path: comedy_studio/v2/requirements.txt
+      - name: Install free editing + Sinhala narration tools
+        run: |
+          python -m pip install -r comedy_studio/v2/requirements.txt
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-noto-core
+      - name: Verify sources, licenses, clip selection rules, and no-drawing gate
+        run: |
+          python -m compileall -q comedy_studio/live_action comedy_studio/v2
+          python -m unittest discover -s comedy_studio/live_action -p 'test_*.py' -v
+          python -m unittest discover -s comedy_studio/v2 -p 'test_voice_pipeline.py' -v
+      - name: Produce Sinhala neural dialogue audio
+        run: |
+          python comedy_studio/v2/voice_pipeline.py
+          test -s comedy_studio/v2/output/voice_manifest.json
+          test -s comedy_studio/v2/output/sinhala_dialogue.wav
+      - name: Retrieve licensed bus/person footage and edit REAL camera video
+        run: |
+          python comedy_studio/live_action/render_live.py
+          test -s comedy_studio/live_action/output/real_life_footage_preview.mp4
+          test -s comedy_studio/live_action/output/FOOTAGE_SOURCES_AND_LICENSES.md
+          test -s comedy_studio/live_action/output/real_footage_report.json
+          ffprobe -v error -show_entries stream=codec_name,codec_type,width,height -show_entries format=duration,size -of json comedy_studio/live_action/output/real_life_footage_preview.mp4
+      - name: Strict live-footage and genuine-human QA
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import json
+          p=Path("comedy_studio/live_action/output")
+          r=json.loads((p/"real_footage_report.json").read_text())
+          assert r["status"]=="rendered_real_video"
+          assert r["visual_method"]=="100% licensed actual MOTION footage (no drawings or 3D)"
+          assert r["synthetic_voice"] and not r["characters_actually_speaking_on_camera"]
+          assert r["clip_count"]>=5
+          assert any(s.get("human_actors") for s in r["sources"])
+          assert (p/"real_life_footage_preview.mp4").stat().st_size>250000
+          for i in (1,2,3):
+              assert (p/f"live_frame_{i}.png").stat().st_size>1000
+          print("PASS: licensed real motion footage; spoken Sinhala is narrated, not fake human lip-sync")
+          PY
+      - name: Deliver nonpublic real-life video, sample frames, license evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-camera-footage-sinhala-preview-${{ github.run_number }}
+          path: |
+            comedy_studio/live_action/output/real_life_footage_preview.mp4
+            comedy_studio/live_action/output/live_frame_*.png
+            comedy_studio/live_action/output/sinhala_captions.ass
+            comedy_studio/live_action/output/real_footage_report.json
+            comedy_studio/live_action/output/FOOTAGE_SOURCES_AND_LICENSES.md
+            comedy_studio/v2/output/voice_manifest.json
+          if-no-files-found: error
+          retention-days: 7
