@@ -301,13 +301,16 @@ def dialogue_bus(t):
         look=woman_perf["look"],nod_override=woman_perf["nod"],
         target_hand=hand_target if pickup>.015 else None,
         reach_progress=pickup))
+    # The physically fixed chrome grab pole is behind the standing passenger,
+    # while his left hand and fingers wrap the front of it.
+    q += ['<path d="M740 153 V686" stroke="#b29a7c" stroke-width="14"/>',
+          '<path d="M740 155 V685" stroke="#fff0cb" stroke-width="4" opacity=".77"/>']
     q.append(real_actor(
         855,697,1.05,"man",False,t,
         voice=man_perf["voice"],gesture=man_perf["gesture"],seed=15,
-        look=man_perf["look"],nod_override=man_perf["nod"],reach=man_perf["reach"]))
-    q += ['<path d="M740 153 V686" stroke="#d9c09b" stroke-width="12"/>',
-          '<path d="M741 155 L739 686" stroke="#fff0c8" stroke-width="3" opacity=".6"/>',
-          '<rect width="1280" height="720" fill="url(#v5sun)" opacity=".12"/>',
+        look=man_perf["look"],nod_override=man_perf["nod"],
+        reach=man_perf["reach"],grip_target=(740,389)))
+    q += ['<rect width="1280" height="720" fill="url(#v5sun)" opacity=".12"/>',
           '</g>']
     return ''.join(q)
 
