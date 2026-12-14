@@ -22,10 +22,10 @@ def shot(t):
     if t < 5.95:
         return 1.12,640,397,"two-shot"
     if t < 7.23:
-        return 1.37,369,422,"woman-reply"
+        return 1.37,478,422,"woman-reply"
     if t < 8.43:
         return 1.44,557,518,"bag-reveal"
-    return 1.34,375,435,"woman-reaction"
+    return 1.34,482,435,"woman-reaction"
 
 def transform(t):
     zoom,focus_x,focus_y,_=shot(t)
