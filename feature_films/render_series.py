@@ -96,6 +96,19 @@ def render(i,t):
  _,lo,hi=bounds[i]
  if MODE=='andare':surface=series.human_frame(scenes[i],t,local[i],STORY['genre'])
  else:surface=jungle(i,t,hi-lo,local[i])
+ # Burn ownership into every story frame, away from subtitles and upper-right CTA.
+ c=cairo.Context(surface)
+ c.select_font_face('Sans',cairo.FONT_SLANT_NORMAL,cairo.FONT_WEIGHT_BOLD)
+ c.set_font_size(21)
+ mark='REAL CARTOON'
+ ext=c.text_extents(mark)
+ x=28 if int((lo+t)//24)%2==0 else 1280-ext[2]-28
+ y=34 if x==28 else 112
+ c.move_to(x-ext[0],y)
+ c.text_path(mark)
+ c.set_source_rgba(0,0,0,.36);c.set_line_width(2);c.stroke_preserve()
+ c.set_source_rgba(1,1,1,.48);c.fill()
+ surface.flush()
  return surface
 if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
  picks=[]
