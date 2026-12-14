@@ -68,6 +68,25 @@ def visual_time(actual_seconds):
             return ay+(by-ay)*f
     return _MAP[-1][1]
 
+def actual_time(canonical_seconds):
+    """Inverse: original storyboard pose time -> actual voiced video time."""
+    t=float(canonical_seconds)
+    if not _MAP:
+        return t
+    if t<=0:return 0.
+    for (ax,ay),(bx,by) in zip(_MAP,_MAP[1:]):
+        if t<=by:
+            f=_clamp((t-ay)/(by-ay),0.,1.)
+            # Binary inverse of smoothstep.
+            low,high=0.,1.
+            for _ in range(24):
+                m=(low+high)*.5
+                if m*m*(3-2*m)<f:low=m
+                else:high=m
+            return ax+(bx-ax)*(low+high)*.5
+    return _MAP[-1][0]
+
+
 def voice_level(kind):
     """Get measured amplitude for current speaker; None before install."""
     if _MANIFEST is None:return None
