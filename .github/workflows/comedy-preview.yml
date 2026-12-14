@@ -2,7 +2,7 @@ name: Comedy visual preview
 on:
   push:
     paths:
-      - 'comedy_studio/**'
+      - 'comedy_studio/bus_preview.py'
       - '.github/workflows/comedy-preview.yml'
   workflow_dispatch:
 permissions:
