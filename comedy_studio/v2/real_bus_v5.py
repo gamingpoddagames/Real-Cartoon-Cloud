@@ -259,10 +259,17 @@ def dialogue_bus(t):
     q.append('<defs><clipPath id="v5dialogueglass"><rect x="46" y="189" width="1166" height="265"/></clipPath></defs>')
     q.append('<g clip-path="url(#v5dialogueglass)">')
     # Glimpses of actual outside world in bus windows, moving left to right
+    q.append('<path d="M46 367 Q300 322 612 361 T1210 349 V455 H46Z" fill="#759c81" opacity=".65"/>')
+    # In the moving view, realistic foliage has layered crowns, branches and
+    # varying depths, not a row of identical green circular discs.
     for k in range(16):
         x=(k*155-(t-4.4)*44)%1690-110
-        q.append(f'<ellipse cx="{F(x)}" cy="{327+8*sin(k)}" rx="78" ry="93" fill="{("#54836c","#82aa7b","#5a9675")[k%3]}" opacity=".66"/>')
-        q.append(f'<path d="M{F(x)} 430 V348" stroke="#63785f" stroke-width="7" opacity=".65"/>')
+        ty=340+11*sin(k*1.43)
+        q.append(f'<path d="M{F(x)} 455 Q{F(x-12)} {F(ty+38)} {F(x+2)} {F(ty-82)} M{F(x-3)} {F(ty-6)} L{F(x-43)} {F(ty-49)} M{F(x+1)} {F(ty-29)} L{F(x+45)} {F(ty-64)}" fill="none" stroke="#5f7966" stroke-width="9" opacity=".82"/>')
+        for j in range(9):
+            dx=53*sin(j*2.399+k*.8)
+            dy=38*cos(j*1.7+k*.33)
+            q.append(f'<ellipse cx="{F(x+dx)}" cy="{F(ty-77+dy)}" rx="{21+j%4*4}" ry="{15+j%3*5}" transform="rotate({j*13-49} {F(x+dx)} {F(ty-77+dy)})" fill="{("#467b5e","#548f68","#86ad77","#619e75","#396f59")[(j+k)%5]}" opacity=".80"/>')
     q.append('</g>')  # end the window-glazing clipping group
     q += ['<path d="M341 187 V459 M658 187 V459 M975 187 V459" stroke="#e7ddc7" stroke-width="17"/>',
           '<path d="M40 344 H1221" stroke="#a9aea0" stroke-width="6"/>',
@@ -281,13 +288,15 @@ def dialogue_bus(t):
     # Seated woman is attached to the actual seat height, feet touch floor.
     q += [v3_actor(274,677,1.12,"woman",True,t,.72*max(0,sin(t*11)) if lady_speaks else 0,.45 if lady_speaks else 0,seed=11,lift=.65*pickup)]
     # Bag rests on adjacent real cushion, handle rises as woman pulls.
-    bag_x=495-65*pickup; bag_y=542-46*pickup
+    # Bag is drawn toward the seated woman's near knee, never upward into air.
+    bag_x=495-120*pickup; bag_y=542+18*pickup
     q += [v3_bag(bag_x,bag_y,t)]
     # Hand-to-handle connection is an anatomically bounded two-segment arm.
     if pickup>0:
         start_x,start_y=325,481
         hx=bag_x;hy=bag_y-65
-        elbow_x=start_x+54+pickup*34;elbow_y=start_y-41
+        # A short bent elbow, instead of a giant rubber-stretched straight arm.
+        elbow_x=start_x+15+pickup*12;elbow_y=start_y-18
         q.append(f'<path id="v5-grasp-bag" d="M{start_x} {start_y} Q{F(elbow_x)} {F(elbow_y)} {F(hx)} {F(hy)}" stroke="#bd8967" stroke-width="15" stroke-linecap="round" fill="none"/>')
         q.append(f'<circle cx="{F(hx)}" cy="{F(hy)}" r="10" fill="#bd8967" stroke="#7e5b47" stroke-width="2"/>')
     # Standing male keeps feet in aisle, away from both seats and driver cabin.
