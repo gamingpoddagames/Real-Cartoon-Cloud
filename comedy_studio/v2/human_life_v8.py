@@ -4,6 +4,7 @@ Strictly hand-authored shapes, no AI models, no photo tracing.
 The layers model anatomical features rather than adding flat color.
 """
 from math import sin, cos
+from speech_sync import voice_level as spoken_volume
 def F(v): return f"{v:.2f}"
 def clamp(v): return max(0.,min(1.,v))
 def smooth(x):
@@ -115,6 +116,9 @@ def performance(t,kind):
         retrieve=smooth((t-8.50)/.72)
         emph=smooth((t-8.6)/.25)*(1-smooth((t-9.6)/.35))
         jaw=(.12+.88*max(0,sin(t*12.1))**1.7) if speaking else 0
+        amplitude=spoken_volume("woman")
+        if amplitude is not None:
+            jaw=amplitude
         nod=1.7*sin(t*.88+11)+4.0*respond+3.0*emph
         look=(.48+.17*respond-.38*retrieve)
         gesture=.30*respond+.18*emph
@@ -122,6 +126,9 @@ def performance(t,kind):
     speaking=(4.6 <= t < 5.9) or (7.25 <= t < 8.4)
     point=smooth((t-7.3)/.27)*(1-smooth((t-8.12)/.21))
     jaw=(.14+.86*max(0,sin(t*11.3+.3))**1.7) if speaking else 0
+    amplitude=spoken_volume("man")
+    if amplitude is not None:
+        jaw=amplitude
     nod=1.1*sin(t*1.1+15)+3.1*point
     look=.25-.17*point
     gesture=.25*(1 if speaking else 0)+.69*point
