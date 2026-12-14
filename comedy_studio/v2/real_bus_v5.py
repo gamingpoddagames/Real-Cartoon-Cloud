@@ -13,6 +13,7 @@ from math import sin,cos,pi
 from html import escape
 from cinematic_v3 import defs as base_defs, street as old_street, actor as v3_actor, bag as v3_bag
 from cabin_detail_v6 import interior_fittings, dialogue_fittings
+from human_real_v7 import actor as real_actor, defs as human_defs
 
 def F(v): return f"{v:.2f}"
 
@@ -21,7 +22,7 @@ def ease(v):
     v=clamp(v);return v*v*(3-2*v)
 
 def defs():
-    return base_defs() + """<defs>
+    return base_defs() + human_defs() + """<defs>
     <linearGradient id="v5shell" x2="0" y2="1"><stop stop-color="#df6759"/><stop offset=".25" stop-color="#be4840"/><stop offset=".72" stop-color="#9d3636"/><stop offset="1" stop-color="#632c30"/></linearGradient>
     <linearGradient id="v5glass" x2=".15" y2="0" x1=".75" y1="1"><stop stop-color="#cae2de"/><stop offset=".5" stop-color="#6fa0a6"/><stop offset="1" stop-color="#3a6873"/></linearGradient>
     <linearGradient id="v5floor" x2="0" y2="1"><stop stop-color="#a9a99e"/><stop offset=".6" stop-color="#767c77"/><stop offset="1" stop-color="#3f4a49"/></linearGradient>
@@ -291,26 +292,21 @@ def dialogue_bus(t):
     man_speaks=(4.6<=t<5.9) or (7.25<=t<8.4)
     reach=ease((t-7.24)/.34)*(1-ease((t-8.1)/.2))
     pickup=ease((t-8.6)/.65)
-    # Seated woman is attached to the actual seat height, feet touch floor.
-    q += [v3_actor(274,677,1.12,"woman",True,t,.72*max(0,sin(t*11)) if lady_speaks else 0,.45 if lady_speaks else 0,seed=11,lift=.65*pickup)]
-    # A single physical bag trajectory. Note that the shared V3 bag drawing
-    # ALSO shifts itself -104px and -17px after 8.55s. Account for that here:
-    # otherwise the bag crosses the woman's face and the hand misses the handle.
+    # Physically connected woman, bag and standing man's body. Human V7 draws
+    # the shoulder, elbow, wrist and fingers on a single articulated chain.
     bag_x=495-10*pickup
     bag_y=542+55*pickup
-    q += [v3_bag(bag_x,bag_y,t)]
-    # Hand endpoint follows the bag's ACTUAL transform, including V3 offsets.
-    if pickup>0:
-        start_x,start_y=325,481
-        actual_shift=7*ease((t-7.3)/.7)-104*ease((t-8.55)/.7)
-        hx=bag_x+actual_shift
-        hy=bag_y-17*ease((t-8.55)/.7)-65
-        # A short bent elbow, instead of a giant rubber-stretched straight arm.
-        elbow_x=start_x+15+pickup*12;elbow_y=start_y-18
-        q.append(f'<path id="v5-grasp-bag" d="M{start_x} {start_y} Q{F(elbow_x)} {F(elbow_y)} {F(hx)} {F(hy)}" stroke="#bd8967" stroke-width="15" stroke-linecap="round" fill="none"/>')
-        q.append(f'<circle cx="{F(hx)}" cy="{F(hy)}" r="10" fill="#bd8967" stroke="#7e5b47" stroke-width="2"/>')
-    # Standing male keeps feet in aisle, away from both seats and driver cabin.
-    q += [v3_actor(855,697,1.05,"man",False,t,.7*max(0,sin(t*10)) if man_speaks else 0,.55 if man_speaks else 0,seed=15,reach=reach)]
+    bag_translation_x=7*ease((t-7.3)/.7)-104*ease((t-8.55)/.7)
+    bag_translation_y=-17*ease((t-8.55)/.7)
+    hand_target=(bag_x+bag_translation_x,bag_y+bag_translation_y-65)
+    target=hand_target if pickup>0 else None
+    q.append(real_actor(274,677,1.12,"woman",True,t,
+                        .72*max(0,sin(t*11)) if lady_speaks else 0,
+                        .32 if lady_speaks else 0,seed=11,target_hand=target))
+    q.append(v3_bag(bag_x,bag_y,t))
+    q.append(real_actor(855,697,1.05,"man",False,t,
+                        .7*max(0,sin(t*10)) if man_speaks else 0,
+                        .43 if man_speaks else 0,seed=15,reach=reach))
     q += ['<path d="M740 153 V686" stroke="#d9c09b" stroke-width="12"/>',
           '<path d="M741 155 L739 686" stroke="#fff0c8" stroke-width="3" opacity=".6"/>',
           '<rect width="1280" height="720" fill="url(#v5sun)" opacity=".12"/>',
