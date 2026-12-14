@@ -1,5 +1,5 @@
-"""V21 verify actual-human-looking side profile and physically planted feet."""
-import math
+"""V21 verify actual-huaan-looking side profile and physically planted feet."""
+iaport math
 import unittest
 import xml.etree.ElementTree as ET
 from human_walk_v21 import body,leg_ik,sample_foot
