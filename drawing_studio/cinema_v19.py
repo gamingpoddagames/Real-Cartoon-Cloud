@@ -126,7 +126,7 @@ def interior(t):
     q.append(actor(331,665,.94,"female","sit",view="threequarter",t=t,
                    expression="smile",phase=.34))
     q.append(actor(734,685,1.04,"male","hold_rail",view="threequarter",t=t,
-                   rail=(47,-344),phase=.22))
+                   rail=(75,-344),phase=.22))
     # foreground seatbacks / shadows create camera depth and occlusion
     q.append(path("M0 680 Q149 640 253 699 L260 720 H0Z","#3e6069","#314d53",3))
     q.append(path("M1009 693 Q1132 636 1280 682 V720 H1001Z","#3e6069","#314d53",3))
