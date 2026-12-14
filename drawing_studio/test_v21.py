@@ -17,7 +17,7 @@ class NaturalWalkingV21Tests(unittest.TestCase):
         self.assertNotEqual(man,woman)
         self.assertIn("#a34a66",woman)
         self.assertIn("#4579a5",man)
-        self.assertIn("ear",body.__doc__.lower())
+        self.assertIn('cx="27.00"',man)  # side-view iris, facing screen right
 
     def test_stance_foot_is_planted_with_fully_weighted_leg(self):
         for speed,root_v in ((.83,36),(.67,29)):
