@@ -22,7 +22,7 @@ def figure(x,y,scale=1,kind="male",pose="stand",expression="neutral",
     walk=sin(t*6.8)*12 if pose=="walk" else 0
     nod=sin(t*1.35)*1.6 if pose=="talk" else 0
     talking=expression in ("surprised","talk") or (pose=="talk" and sin(t*9)>0)
-    q=[f'<g id="side-profile-human-{escape(str(kind))}" transform="translate({f(x)} {f(y)}) scale({f(scale)})">',
+    q=[f'<g id="human-{escape(str(kind))}-{escape(str(pose))}" transform="translate({f(x)} {f(y)}) scale({f(scale)})"><g id="side-profile-human-{escape(str(kind))}">',
        '<ellipse cx="1" cy="2" rx="35" ry="7" fill="#34443d" opacity=".14"/>',
        # Rear leg/foot behind pelvis, one knee with bend
        f'<path d="M-9 -136 Q-9 -90 {f(-11-walk*.45)} -63 L{f(-6-walk)} -8" fill="none" stroke="{ink}" stroke-width="21" stroke-linecap="round"/>',
@@ -93,5 +93,5 @@ def figure(x,y,scale=1,kind="male",pose="stand",expression="neutral",
         q.append(f'<path d="M-9 -170 Q18 -177 27 -162 L25 -115 L-6 -115Z" fill="#9a755b" stroke="{ink}" stroke-width="2"/>')
     else:
         q.append('<path d="M-16 -237 Q6 -213 12 -163" fill="none" stroke="#50505b" stroke-width="7"/>')
-    q.append('</g>')
+    q.append('</g></g>')
     return "".join(q)
