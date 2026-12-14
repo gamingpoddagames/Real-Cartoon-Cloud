@@ -1,4 +1,4 @@
-name: Comedy Studio V2 - Safe Preview
+name: Comedy Studio V8 - Real Look Preview
 on:
   push:
     paths:
@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   render:
-    name: Verify and render comedy V2
+    name: Verify and render realistic 2D comedy V8
     runs-on: ubuntu-latest
     timeout-minutes: 28
     env:
@@ -52,12 +52,16 @@ jobs:
         run: |
           QUALITY="${{ github.event.inputs.quality || 'preview' }}"
           case "$QUALITY" in
-            preview) python comedy_studio/v2/render.py --seconds 10 --fps 15 --width 1280 --height 720 ;;
+            preview) python comedy_studio/v2/render.py --seconds 10 --fps 24 --width 1280 --height 720 ;;
             hd) python comedy_studio/v2/render.py --seconds 10 --fps 24 --width 1920 --height 1080 ;;
             4k) python comedy_studio/v2/render.py --seconds 10 --fps 24 --upscale-4k ;;
             *) exit 2 ;;
           esac
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 comedy_studio/v2/output/comedy_v2_preview.mp4
+      - name: Create human-centered storyboard contact sheet
+        run: |
+          python comedy_studio/v2/review_v8.py
+          test -s comedy_studio/v2/output/v8_contact_sheet.png
       - name: Upload verified artifacts (no publishing)
         uses: actions/upload-artifact@v4
         with:
@@ -66,5 +70,6 @@ jobs:
             comedy_studio/v2/output/bus_street.png
             comedy_studio/v2/output/bus_interior.png
             comedy_studio/v2/output/comedy_v2_preview.mp4
+            comedy_studio/v2/output/v8_contact_sheet.png
           if-no-files-found: error
           retention-days: 7
