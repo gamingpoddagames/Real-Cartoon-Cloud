@@ -16,6 +16,7 @@ import subprocess
 
 from illustrator import W,H,defs,base_street,bus,tree,plant,path,ell,rect,line,shop
 from motion_v19 import actor,F
+from human_walk_v21 import body as natural_walker
 
 def wrap(parts):
     return '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">'+defs()+''.join(parts)+'</svg>'
@@ -42,10 +43,10 @@ def exterior(t):
        # Bus profile is nose-right; its X strictly increases until stop.
        bus(rightbound_bus_x(t),565,.66,t=t),
        # People face their walking direction, so no backward moonwalk.
-       actor(walking_person_x(t,"male"),671,1.00,"male","walk",
-             view="side",t=t,speed=.83,phase=.13),
-       actor(walking_person_x(t,"female"),666,.98,"female","walk",
-             view="side",t=t,speed=.67,phase=.37),
+       natural_walker("male",walking_person_x(t,"male"),671,1.00,
+                      t=t,rate=.83,phase=.13),
+       natural_walker("female",walking_person_x(t,"female"),666,.97,
+                      t=t,rate=.67,phase=.37),
        # Bus-stop pole is planted in footpath foreground.
        rect(1124,480,12,87,"#89928a","#526565",2,2),
        rect(1090,477,83,27,"#37666a","#dad0b4",2,4),
