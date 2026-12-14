@@ -293,14 +293,18 @@ def dialogue_bus(t):
     pickup=ease((t-8.6)/.65)
     # Seated woman is attached to the actual seat height, feet touch floor.
     q += [v3_actor(274,677,1.12,"woman",True,t,.72*max(0,sin(t*11)) if lady_speaks else 0,.45 if lady_speaks else 0,seed=11,lift=.65*pickup)]
-    # Bag rests on adjacent real cushion, handle rises as woman pulls.
-    # Bag is drawn toward the seated woman's near knee, never upward into air.
-    bag_x=495-120*pickup; bag_y=542+18*pickup
+    # A single physical bag trajectory. Note that the shared V3 bag drawing
+    # ALSO shifts itself -104px and -17px after 8.55s. Account for that here:
+    # otherwise the bag crosses the woman's face and the hand misses the handle.
+    bag_x=495-10*pickup
+    bag_y=542+55*pickup
     q += [v3_bag(bag_x,bag_y,t)]
-    # Hand-to-handle connection is an anatomically bounded two-segment arm.
+    # Hand endpoint follows the bag's ACTUAL transform, including V3 offsets.
     if pickup>0:
         start_x,start_y=325,481
-        hx=bag_x;hy=bag_y-65
+        actual_shift=7*ease((t-7.3)/.7)-104*ease((t-8.55)/.7)
+        hx=bag_x+actual_shift
+        hy=bag_y-17*ease((t-8.55)/.7)-65
         # A short bent elbow, instead of a giant rubber-stretched straight arm.
         elbow_x=start_x+15+pickup*12;elbow_y=start_y-18
         q.append(f'<path id="v5-grasp-bag" d="M{start_x} {start_y} Q{F(elbow_x)} {F(elbow_y)} {F(hx)} {F(hy)}" stroke="#bd8967" stroke-width="15" stroke-linecap="round" fill="none"/>')
