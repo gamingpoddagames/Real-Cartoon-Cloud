@@ -20,6 +20,7 @@ from wildlife_rigs import draw_rear
 MODE=os.environ['FEATURE_KIND']
 STORY=json.loads(Path(os.environ.get('FEATURE_STORY_PATH','feature_stories.json')).read_text(encoding='utf-8'))[MODE]
 import cinematic_color as color
+import series_branding as branding
 import series_direction as series
 series.validate(STORY,MODE)
 series.configure(STORY,MODE)
@@ -95,16 +96,6 @@ def render(i,t):
  _,lo,hi=bounds[i]
  if MODE=='andare':surface=series.human_frame(scenes[i],t,local[i],STORY['genre'])
  else:surface=jungle(i,t,hi-lo,local[i])
- # Small non-interruptive channel ID and optional subscribe reminder. No comments CTA on kids videos.
- elapsed=lo+t
- if elapsed<3 or duration*.47<=elapsed<duration*.47+5:
-  ctx=cairo.Context(surface);ctx.save()
-  ctx.set_source_rgba(.09,.15,.13,.83);ctx.rectangle(36,25,218,40);ctx.fill()
-  ctx.set_source_rgb(1,.89,.50);ctx.select_font_face('Sans',cairo.FONT_SLANT_NORMAL,cairo.FONT_WEIGHT_BOLD);ctx.set_font_size(22);ctx.move_to(48,52);ctx.show_text('REAL CARTOON')
-  if elapsed>=3:
-   ctx.set_source_rgba(.78,.12,.12,.93);ctx.rectangle(1001,25,235,40);ctx.fill()
-   ctx.set_source_rgb(1,1,1);ctx.move_to(1020,52);ctx.show_text('SUBSCRIBE')
-  ctx.restore();surface.flush()
  return surface
 if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
  picks=[]
@@ -129,6 +120,7 @@ if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
   clip=OUT/f'sample_{k}.mp4'
   subprocess.run(['ffmpeg','-v','error','-y','-i',str(silent),'-ss',str(bounds[i][1]+lo),'-i',str(OUT/'dialogue.wav'),'-map','0:v','-map','1:a','-t',str(frames/24),'-c:v','copy','-c:a','aac','-b:a','64k',str(clip)],check=True)
   parts.append(clip)
+ parts=branding.preview(OUT,parts,color.GRADE)
  (OUT/'sample_concat.txt').write_text(''.join("file '"+p.name+"'\n" for p in parts))
  dst=OUT/'series-review.mp4'
  subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'sample_concat.txt'),'-c','copy','-movflags','+faststart',str(dst)],check=True)
@@ -171,10 +163,12 @@ for i,(_,lo,hi) in enumerate(bounds):
   proc.kill();proc.wait();raise
  clips.append(dst)
  print('Rendered scene',i+1,'/',len(bounds),'frames',last-first,flush=True)
+clips,branded_audio=branding.full(OUT,clips,bounds,cues,FPS)
+duration+=branding.TOTAL
 (OUT/'concat.txt').write_text(''.join("file '"+p.name+"'\n" for p in clips))
 # Existing drawing engine is 720p. Encode an explicitly labelled 2160p upscale.
 video=OUT/(STORY['id']+'.mp4')
-subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'concat.txt'),'-i',str(OUT/'dialogue.wav'),'-vf',color.GRADE+',scale=3840:2160:flags=lanczos,setsar=1,setdar=16/9','-c:v','libx264','-threads','4','-preset','veryfast','-crf','21','-maxrate','13M','-bufsize','26M','-pix_fmt','yuv420p','-aspect','16:9','-c:a','aac','-b:a','192k','-map','0:v','-map','1:a','-movflags','+faststart',str(video)],check=True)
+subprocess.run(['ffmpeg','-v','error','-y','-f','concat','-safe','0','-i',str(OUT/'concat.txt'),'-i',str(branded_audio),'-vf',color.GRADE+',scale=3840:2160:flags=lanczos,setsar=1,setdar=16/9','-c:v','libx264','-threads','4','-preset','veryfast','-crf','21','-maxrate','13M','-bufsize','26M','-pix_fmt','yuv420p','-aspect','16:9','-c:a','aac','-b:a','192k','-map','0:v','-map','1:a','-movflags','+faststart',str(video)],check=True)
 from finalize_series import finish
 finish(OUT,STORY,MODE,motion_checks,checks,scenes,local)
 # Separate small mobile MP4, same full story and explicit square pixels.
