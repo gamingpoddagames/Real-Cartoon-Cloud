@@ -1,0 +1,409 @@
+{
+  "version": 1,
+  "style": "natural Sri Lankan illustrated 2D; no 3D; no photos in finished cartoon",
+  "character_assets": {
+    "young_man": {
+      "name": "තරුණ මගියා",
+      "aliases": [
+        "මගියා",
+        "පිරිමි මගියා",
+        "තරුණයා",
+        "පිරිමි",
+        "young man",
+        "male passenger"
+      ],
+      "builtin": "human",
+      "kind": "male",
+      "variants": [
+        "stand",
+        "talk",
+        "sit",
+        "walk",
+        "front",
+        "side",
+        "threequarter"
+      ],
+      "base_color": "#4779a3"
+    },
+    "young_woman": {
+      "name": "තරුණිය",
+      "aliases": [
+        "කාන්තාව",
+        "තරුණිය",
+        "ගැහැනිය",
+        "අක්කා",
+        "woman",
+        "female passenger"
+      ],
+      "builtin": "human",
+      "kind": "female",
+      "variants": [
+        "stand",
+        "talk",
+        "sit",
+        "walk",
+        "front",
+        "side",
+        "threequarter"
+      ],
+      "base_color": "#95465d"
+    },
+    "driver": {
+      "name": "රියදුරු",
+      "aliases": [
+        "රියදුරු",
+        "ඩ්‍රයිවර්",
+        "driver"
+      ],
+      "builtin": "human",
+      "kind": "male",
+      "variants": [
+        "sit",
+        "talk",
+        "stand"
+      ],
+      "base_color": "#d6dbdf"
+    },
+    "conductor": {
+      "name": "කොන්දොස්තර",
+      "aliases": [
+        "කොන්දොස්තර",
+        "ටිකට් පරීක්ෂක",
+        "conductor"
+      ],
+      "builtin": "human",
+      "kind": "male",
+      "variants": [
+        "stand",
+        "talk",
+        "rail"
+      ],
+      "base_color": "#bdd0b9"
+    },
+    "elder_woman": {
+      "name": "ආච්චි",
+      "aliases": [
+        "ආච්චි",
+        "ආච්චි අම්මා",
+        "මහලු කාන්තාව",
+        "grandmother"
+      ],
+      "builtin": "human",
+      "kind": "female",
+      "variants": [
+        "stand",
+        "sit",
+        "talk"
+      ],
+      "base_color": "#b88c82"
+    },
+    "elder_man": {
+      "name": "සීයා",
+      "aliases": [
+        "සීයා",
+        "මහලු මිනිසා",
+        "grandfather",
+        "old man"
+      ],
+      "builtin": "human",
+      "kind": "male",
+      "variants": [
+        "stand",
+        "sit",
+        "talk"
+      ],
+      "base_color": "#c0ae93"
+    },
+    "school_boy": {
+      "name": "පාසල් දරුවා",
+      "aliases": [
+        "පිරිමි ළමයා",
+        "පුතා",
+        "ශිෂ්‍යයා",
+        "පාසල් ළමයා",
+        "schoolboy",
+        "boy"
+      ],
+      "builtin": "human",
+      "kind": "male",
+      "variants": [
+        "stand",
+        "talk",
+        "sit",
+        "walk"
+      ],
+      "base_color": "#ffffff"
+    },
+    "school_girl": {
+      "name": "පාසල් දැරිය",
+      "aliases": [
+        "දැරිය",
+        "දුව",
+        "පාසල් දැරිය",
+        "ශිෂ්‍යාව",
+        "schoolgirl",
+        "girl"
+      ],
+      "builtin": "human",
+      "kind": "female",
+      "variants": [
+        "stand",
+        "talk",
+        "sit",
+        "walk"
+      ],
+      "base_color": "#ffffff"
+    },
+    "andare": {
+      "name": "අන්දරේ",
+      "aliases": [
+        "අන්දරේ",
+        "andare"
+      ],
+      "builtin": "human",
+      "kind": "male",
+      "variants": [
+        "stand",
+        "talk",
+        "walk"
+      ],
+      "base_color": "#b9a581"
+    },
+    "king": {
+      "name": "රජතුමා",
+      "aliases": [
+        "රජතුමා",
+        "මහරජතුමා",
+        "රජු",
+        "king"
+      ],
+      "builtin": "human",
+      "kind": "male",
+      "variants": [
+        "sit",
+        "stand",
+        "talk"
+      ],
+      "base_color": "#c4a36d"
+    },
+    "villager": {
+      "name": "ගැමියා",
+      "aliases": [
+        "ගැමියා",
+        "ගොවියා",
+        "මහත්තයා",
+        "villager"
+      ],
+      "builtin": "human",
+      "kind": "male",
+      "variants": [
+        "stand",
+        "walk",
+        "talk"
+      ],
+      "base_color": "#a88971"
+    },
+    "dog": {
+      "name": "බල්ලා",
+      "aliases": [
+        "බල්ලා",
+        "බලු",
+        "බල්ලාගේ",
+        "dog"
+      ],
+      "builtin": "dog",
+      "kind": "animal",
+      "variants": [
+        "stand",
+        "walk"
+      ],
+      "base_color": "#b98b5c"
+    }
+  },
+  "background_assets": {
+    "bus_stop": {
+      "name": "බස් නැවතුම",
+      "aliases": [
+        "බස් නැවතුම",
+        "බස් හෝල්ට්",
+        "බස් ස්ටෑන්ඩ්",
+        "bus stop",
+        "halt"
+      ],
+      "renderer": "street",
+      "props": [
+        "bus",
+        "streetlamp",
+        "shop",
+        "bench"
+      ]
+    },
+    "bus_inside": {
+      "name": "බස් රථයේ ඇතුළත",
+      "aliases": [
+        "බස් එක ඇතුළේ",
+        "බස් රථය තුළ",
+        "බස් ඇතුළේ",
+        "බස් අසුන",
+        "බස් ආසන",
+        "inside bus",
+        "bus interior"
+      ],
+      "renderer": "bus_inside",
+      "props": [
+        "row_seats",
+        "rail",
+        "dashboard",
+        "front_driver"
+      ]
+    },
+    "village": {
+      "name": "ගම්මානය",
+      "aliases": [
+        "ගම",
+        "ගම්මානය",
+        "ගමේ",
+        "ගෙදර වත්ත",
+        "village"
+      ],
+      "renderer": "village",
+      "props": [
+        "house",
+        "tree",
+        "road",
+        "plants"
+      ]
+    },
+    "home": {
+      "name": "නිවස",
+      "aliases": [
+        "නිවස",
+        "ගෙදර",
+        "කුස්සිය",
+        "සාලය",
+        "home",
+        "house"
+      ],
+      "renderer": "home",
+      "props": [
+        "door",
+        "window",
+        "table",
+        "chairs"
+      ]
+    },
+    "school": {
+      "name": "පාසල",
+      "aliases": [
+        "පාසල",
+        "පන්තිය",
+        "පන්ති කාමරය",
+        "school",
+        "classroom"
+      ],
+      "renderer": "school",
+      "props": [
+        "desks",
+        "chalkboard",
+        "windows"
+      ]
+    },
+    "palace": {
+      "name": "මාලිගාව",
+      "aliases": [
+        "මාලිගාව",
+        "රජ මාලිගාව",
+        "රාජ සභාව",
+        "palace",
+        "throne"
+      ],
+      "renderer": "palace",
+      "props": [
+        "pillars",
+        "throne",
+        "banners"
+      ]
+    },
+    "forest": {
+      "name": "වනාන්තරය",
+      "aliases": [
+        "වනාන්තරය",
+        "කැලය",
+        "කැලෑව",
+        "forest",
+        "jungle"
+      ],
+      "renderer": "forest",
+      "props": [
+        "tree",
+        "bush",
+        "river"
+      ]
+    },
+    "market": {
+      "name": "වෙළඳපොළ",
+      "aliases": [
+        "පොළ",
+        "කඩේ",
+        "වෙළඳපොළ",
+        "කඩමණ්ඩිය",
+        "market",
+        "shop"
+      ],
+      "renderer": "market",
+      "props": [
+        "shops",
+        "stalls",
+        "people"
+      ]
+    },
+    "street": {
+      "name": "පාර",
+      "aliases": [
+        "පාර",
+        "මාවත",
+        "නගරය",
+        "road",
+        "street"
+      ],
+      "renderer": "street",
+      "props": [
+        "road",
+        "shop",
+        "bus"
+      ]
+    },
+    "river": {
+      "name": "ගඟ",
+      "aliases": [
+        "ගඟ",
+        "වැව",
+        "දිය ඇල්ල",
+        "river",
+        "lake"
+      ],
+      "renderer": "river",
+      "props": [
+        "water",
+        "trees",
+        "grass"
+      ]
+    }
+  },
+  "sprite_policy": {
+    "root": "story_studio/assets",
+    "variants": [
+      "stand",
+      "talk",
+      "sit",
+      "walk",
+      "front",
+      "side",
+      "threequarter"
+    ],
+    "recommended_format": "transparent PNG with permissive provenance manifest",
+    "fallback": "procedural SVG placeholder for storyboard, never accepted as final quality",
+    "rights_file": "story_studio/assets/credits.json",
+    "require_approved_for_publish": true
+  }
+}
