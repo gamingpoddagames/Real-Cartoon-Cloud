@@ -1,0 +1,86 @@
+name: Sinhala Story-to-Cartoon — Asset and Scene Studio
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "story_studio/**"
+      - ".github/workflows/story-studio-preview.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: story-studio-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  storyboard:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      PUBLICATION_ENABLED: "false"
+      AUTO_UPLOAD_ENABLED: "false"
+      GENERATE_IMAGES_IN_CHAT: "false"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install free local SVG art toolchain
+        run: |
+          python -m pip install "CairoSVG>=2.7,<3" "Pillow>=10,<13"
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg
+          fi
+      - name: Test all Sinhala script and world/character mapping
+        run: |
+          python -m compileall -q story_studio
+          python -m unittest discover -s story_studio -p 'test_*.py' -v
+      - name: Render original Sinhala bus-story preview, without publishing
+        run: |
+          python -u story_studio/engine.py \
+            --story story_studio/stories/bus_comedy_original.txt \
+            --output story_studio/output/bus_comedy
+      - name: Render different story with village, school and home
+        run: |
+          python -u story_studio/engine.py \
+            --story story_studio/stories/village_school_original.txt \
+            --output story_studio/output/village_school \
+            --no-video
+      - name: Check narrative, artwork gate, 2D media and two different worlds
+        run: |
+          python - <<'PY'
+          import json,subprocess
+          from pathlib import Path
+          a=Path("story_studio/output/bus_comedy")
+          b=Path("story_studio/output/village_school")
+          aa=json.loads((a/"asset_audit.json").read_text())
+          bb=json.loads((b/"asset_audit.json").read_text())
+          ab=json.loads((a/"storyboard.json").read_text())
+          vb=json.loads((b/"storyboard.json").read_text())
+          assert [x["location"] for x in ab["scenes"]]==["bus_stop","bus_inside"]
+          assert [x["location"] for x in vb["scenes"]]==["village","school","home"]
+          assert not aa["publish_ready"] and not bb["publish_ready"]
+          assert not aa["auto_publish_enabled"]
+          for folder,count in ((a,2),(b,3)):
+              for n in range(1,count+1):
+                  assert (folder/f"scene_{n:02d}.png").stat().st_size>10000
+                  assert (folder/f"scene_{n:02d}.svg").stat().st_size>10000
+              assert (folder/"dialogue_timing.json").stat().st_size>40
+          v=a/"story_to_cartoon_preview.mp4"
+          assert v.stat().st_size>50000
+          meta=json.loads(subprocess.check_output(
+              ["ffprobe","-v","error","-show_streams","-of","json",str(v)],text=True))
+          vid=next(s for s in meta["streams"] if s["codec_type"]=="video")
+          assert int(vid["width"])==1280 and int(vid["height"])==720
+          print("PASS: script-aware roles/worlds, original 2D previews, ART NOT APPROVED, no public uploads")
+          PY
+      - name: Private artwork and storyboard review package
+        uses: actions/upload-artifact@v4
+        with:
+          name: sinhala-story-to-cartoon-studio-${{ github.run_number }}
+          path: story_studio/output/
+          if-no-files-found: error
+          retention-days: 14
