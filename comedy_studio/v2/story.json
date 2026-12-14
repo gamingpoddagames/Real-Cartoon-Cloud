@@ -1,0 +1,38 @@
+{
+  "title": "බස් රථයේ බෑග් එක",
+  "series": "Sinhala Comedy Stories",
+  "provenance": "Original test dialogue about a bus seat; not a transcription of the external blog.",
+  "release": "PREVIEW_ONLY",
+  "characters": [
+    "මගියා",
+    "කාන්තාව",
+    "රියදුරු"
+  ],
+  "duration_seconds": 10,
+  "dialogue": [
+    {
+      "start": 4.6,
+      "end": 5.9,
+      "speaker": "මගියා",
+      "text": "නෝනා, මේ ආසනය හිස්ද?"
+    },
+    {
+      "start": 6,
+      "end": 7.2,
+      "speaker": "කාන්තාව",
+      "text": "නැහැ, මෙතැන මගේ බෑග් එක තියෙනවා."
+    },
+    {
+      "start": 7.25,
+      "end": 8.4,
+      "speaker": "මගියා",
+      "text": "එහෙනම් බෑග් එකටත් ටිකට් එකක් ගත්තද?"
+    },
+    {
+      "start": 8.45,
+      "end": 9.9,
+      "speaker": "කාන්තාව",
+      "text": "අනේ මහත්තයෝ, ඔයා නම් පුදුම කෙනෙක්!"
+    }
+  ]
+}
