@@ -7,11 +7,12 @@ def bus(t, x=None, y=250):
         u=max(0,min(1,t/3.4))
         u=u*u*(3-2*u)
         x=-910+1020*u
-    angle= -360*(t*1.75)
+    angle= -360*(min(t,3.4)*1.75)  # wheels stop when bus parks
     chunks=[f'<g transform="translate({x:.1f},{y})">']
     chunks += [
+      '<defs><linearGradient id="busPaint" x2="0" y2="1"><stop stop-color="#df7064"/><stop offset=".38" stop-color="#ba4942"/><stop offset=".82" stop-color="#9a3432"/><stop offset="1" stop-color="#742d31"/></linearGradient><linearGradient id="chrome" x2="0" y2="1"><stop stop-color="#f4f0e0"/><stop offset=".48" stop-color="#9eabae"/><stop offset="1" stop-color="#626b6d"/></linearGradient></defs>',
       '<ellipse cx="432" cy="303" rx="480" ry="31" fill="#171e20" opacity=".35"/>',
-      '<path d="M43 8 H795 Q843 9 854 69 V237 Q852 258 823 258 H35 Q9 257 9 226 V85 Q10 24 43 8Z" fill="#ac3835" stroke="#592c2c" stroke-width="6"/>',
+      '<path d="M43 8 H795 Q843 9 854 69 V237 Q852 258 823 258 H35 Q9 257 9 226 V85 Q10 24 43 8Z" fill="url(#busPaint)" stroke="#592c2c" stroke-width="6"/>',
       '<path d="M43 8 H795 Q825 8 840 41 H21 Q26 12 43 8Z" fill="#e3dfce" opacity=".85"/>',
       '<path d="M14 158 H850 V211 H14Z" fill="#e4d6b0"/>',
       '<path d="M13 165 H849" stroke="#7e3b2f" stroke-width="8" opacity=".65"/>',
@@ -38,6 +39,26 @@ def bus(t, x=None, y=250):
       '<text x="415" y="196" font-family="DejaVu Sans,sans-serif" font-size="26" font-weight="bold" letter-spacing="2" text-anchor="middle" fill="#6f3432">CITY EXPRESS</text>',
       '<rect x="338" y="13" width="189" height="37" rx="7" fill="#303f41" stroke="#d3ba8d" stroke-width="4"/>',
       '<text x="430" y="39" fill="#f4deb2" text-anchor="middle" font-family="DejaVu Sans,sans-serif" font-size="21" font-weight="bold">NEGOMBO</text>',
+    ]
+    # Hand-illustrated volume, headlight details, fixtures and metallic reflections.
+    chunks += [
+      '<path d="M32 66 Q35 19 85 17 H772" fill="none" stroke="#f5aaa0" stroke-width="5" opacity=".55"/>',
+      '<path d="M39 209 H815" fill="none" stroke="#f2d5b4" stroke-width="4" opacity=".67"/>',
+      '<path d="M40 228 H805" fill="none" stroke="#6e3031" stroke-width="4" opacity=".8"/>',
+      '<path d="M62 174 H655" fill="none" stroke="#f8ebd0" stroke-width="3" opacity=".5"/>',
+      '<path d="M32 248 H843" fill="none" stroke="url(#chrome)" stroke-width="10" opacity=".78"/>',
+      '<path d="M36 254 H840" fill="none" stroke="#343f42" stroke-width="2"/>',
+      '<path d="M835 66 Q858 54 865 65 L869 78 Q852 87 841 82Z" fill="#393e40" stroke="#bdbcae" stroke-width="4"/>',
+      '<path d="M841 79 L825 101" fill="none" stroke="#646b68" stroke-width="6"/>',
+      '<rect x="15" y="180" width="25" height="25" rx="4" fill="#ece2b6" stroke="#7c6856" stroke-width="4"/>',
+      '<rect x="817" y="180" width="27" height="27" rx="4" fill="#f6dc9e" stroke="#7c6856" stroke-width="4"/>',
+      '<path d="M19 189 L35 189 M822 188 H840" stroke="#fff9e7" stroke-width="3" opacity=".8"/>',
+      '<rect x="60" y="232" width="104" height="9" rx="4" fill="#35484b" stroke="#d4b88c" stroke-width="2"/>',
+      '<rect x="294" y="228" width="302" height="5" rx="2" fill="#e7bb9e" opacity=".72"/>',
+      '<rect x="365" y="241" width="132" height="18" rx="3" fill="#e8d7ae" stroke="#594139" stroke-width="3"/>',
+      '<text x="432" y="255" text-anchor="middle" font-family="DejaVu Sans" font-size="12" font-weight="bold" fill="#514b43">WP • BUS 2026</text>',
+      '<path d="M785 51 L785 150" fill="none" stroke="#b0ad9b" stroke-width="4"/>',
+      '<path d="M84 13 H190 M605 13 H700" stroke="#eee6d1" stroke-width="3" opacity=".7"/>',
     ]
     # Window mullions, subtle reflection and passengers visible through tinted glass.
     for i in range(1,7):
