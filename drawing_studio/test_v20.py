@@ -23,8 +23,8 @@ class DirectionAndCabinV20Tests(unittest.TestCase):
             vals=[walking_person_x(t,person) for t in (0,.6,1.4,2.4)]
             self.assertTrue(all(b>a for a,b in zip(vals,vals[1:])))
         a=exterior(.5)
-        self.assertIn("v19-human-male-walk",a)
-        self.assertIn("v19-human-female-walk",a)
+        self.assertIn("v21-human-male-walk",a)
+        self.assertIn("v21-human-female-walk",a)
         self.assertIn('data-travel="right"',a)
 
     def test_foot_is_stationary_in_world_during_support_phase(self):
