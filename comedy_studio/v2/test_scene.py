@@ -51,6 +51,11 @@ class ComedyV2Tests(unittest.TestCase):
         self.assertIn("v5-driver-front-right",wide)
         self.assertIn("v5-front-left-entry",wide)
         self.assertIn("v5-aisle",wide)
+        self.assertIn("v6-rearward-cabin-fittings",wide)
+        self.assertEqual(wide.count("id=\"v5-driver-front-right\""),1)
+        self.assertIn("v5-standing-aisle-passenger",wide)
+        self.assertEqual(wide.count("id=\"v5-row-2-left\""),2)
+        self.assertEqual(wide.count("id=\"v5-row-2-right\""),2)
         for row in range(3):
             self.assertIn(f"v5-row-{row}-left",wide)
             self.assertIn(f"v5-row-{row}-right",wide)
@@ -59,6 +64,8 @@ class ComedyV2Tests(unittest.TestCase):
         self.assertIn("v5-dialogue-aisle",inside)
         self.assertIn("v3-story-bag",inside)
         self.assertIn("v5dialogueglass",inside)
+        self.assertIn("v6-dialogue-fittings",inside)
+        self.assertNotIn("v5-driver-front-right",inside)
 
     def test_v4_camera_cuts_match_story_beats(self):
         self.assertEqual(shot(0.3)[3],"exterior-arrival")
