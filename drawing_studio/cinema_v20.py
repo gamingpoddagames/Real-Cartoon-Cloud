@@ -91,10 +91,10 @@ def seat_rows():
     """Exactly four seats per row, both sides of a clear central aisle."""
     # Draw far -> near so overlapping seats paint in realistic depth.
     rows=[
-        (528,.49,(477,531,749,803)),
-        (566,.60,(438,511,769,842)),
-        (620,.73,(394,490,790,886)),
-        (706,.92,(341,464,816,939))
+        (529,.48,(470,523,757,810)),
+        (572,.63,(412,502,778,866)),
+        (626,.79,(339,464,815,940)),
+        (716,1.06,(249,414,865,1030))
     ]
     q=['<g id="v20-2plus2-four-row-seat-banks">']
     for r,(y,scale,cols) in enumerate(rows):
@@ -244,14 +244,18 @@ def interior(t):
        path("M735 180 L735 715",stroke="#9daca8",sw=10),
        path("M735 180 L735 715",stroke="#eee8d9",sw=3)]
     # A far seated rider should be *behind* our main speaking couple.
-    q.append(actor(507,648,.49,"male","sit",view="threequarter",t=t,
-                   phase=.12))
-    # Woman's pelvis sits at row-3 seat-cushion height, no floating legs:
-    # seat cushion y≈687, actor pelvis y=811-.88*139≈689.
-    q.append(actor(356,811,.88,"female","sit",view="threequarter",t=t,
+    # The woman is seated on the aisle-side seat. Her pelvis and the seat
+    # cushion are at the SAME y (~696). No tiny person floating in the aisle.
+    q.append(actor(414,825,.93,"female","sit",view="threequarter",t=t,
                    expression="smile",phase=.34))
     q.append(actor(665,710,.96,"male","hold_rail",view="threequarter",t=t,
                    rail=(73,-341),phase=.21))
+    # Closest row at the rear camera edge is partially cropped like a real
+    # camera view, giving backrests their correct near-field scale.
+    # Place ONLY the outside backs in front of the figures, never across
+    # the center aisle or seated woman's face.
+    q.append(cabin_seat(64,838,1.50,4,0))
+    q.append(cabin_seat(1220,838,1.50,4,3))
     q.extend([
        # Window-side upholstery in close foreground adds natural occlusion
        path("M0 665 Q97 641 190 685 L205 720 H0Z",
