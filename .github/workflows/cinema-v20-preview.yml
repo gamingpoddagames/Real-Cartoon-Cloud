@@ -1,9 +1,11 @@
-name: Real Cartoon - Corrected Forward Bus V20 Preview
+name: Real Cartoon - V21 Natural Human Walk & Bus Preview
 on:
   workflow_dispatch:
   push:
     paths:
       - "drawing_studio/cinema_v20.py"
+      - "drawing_studio/human_walk_v21.py"
+      - "drawing_studio/test_v21.py"
       - "drawing_studio/motion_v19.py"
       - "drawing_studio/test_v20.py"
       - ".github/workflows/cinema-v20-preview.yml"
@@ -36,16 +38,17 @@ jobs:
         run: |
           python -m compileall -q drawing_studio
           python -m unittest discover -s drawing_studio -p 'test_v20.py' -v
+          python -m unittest discover -s drawing_studio -p 'test_v21.py' -v
       - name: Render NEW V20 bus exterior and authentic interior, not prior V19 footage
         run: |
-          python drawing_studio/cinema_v20.py --output drawing_studio/v20_output/v20_corrected_bus_video.mp4 --seconds 6 --fps 18
+          python drawing_studio/cinema_v20.py --output drawing_studio/v21_output/v21_new_human_bus_video.mp4 --seconds 6 --fps 18
       - name: Verify MP4 resolution/duration and distinct scene frames
         run: |
           python - <<'PY'
           from pathlib import Path
           import json,subprocess,hashlib
-          folder=Path("drawing_studio/v20_output")
-          movie=folder/"v20_corrected_bus_video.mp4"
+          folder=Path("drawing_studio/v21_output")
+          movie=folder/"v21_new_human_bus_video.mp4"
           assert movie.exists() and movie.stat().st_size>120000
           frames=["v20_forward_arrival.png","v20_forward_walk.png",
                   "v20_bus_inside.png","v20_bus_passengers.png"]
@@ -63,7 +66,7 @@ jobs:
       - name: Upload checked NEW video and separate front/inside pictures only
         uses: actions/upload-artifact@v4
         with:
-          name: corrected-2d-bus-interior-v20-${{ github.run_number }}
-          path: drawing_studio/v20_output/*
+          name: corrected-v21-real-human-walking-${{ github.run_number }}
+          path: drawing_studio/v21_output/*
           if-no-files-found: error
           retention-days: 14
