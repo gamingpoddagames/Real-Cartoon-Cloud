@@ -1,4 +1,4 @@
-name: Comedy Studio V8 - Real Look Preview
+name: Comedy Studio V9 - Pure 2D Hand-Drawn Preview
 on:
   push:
     paths:
@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   render:
-    name: Verify and render realistic 2D comedy V8
+    name: Verify real V9 ink-drawn people and render video
     runs-on: ubuntu-latest
     timeout-minutes: 28
     env:
@@ -65,7 +65,7 @@ jobs:
       - name: Upload verified artifacts (no publishing)
         uses: actions/upload-artifact@v4
         with:
-          name: comedy-v2-${{ github.run_number }}-${{ github.event.inputs.quality || 'preview' }}
+          name: comedy-v9-ink-${{ github.run_number }}-${{ github.event.inputs.quality || 'preview' }}
           path: |
             comedy_studio/v2/output/bus_street.png
             comedy_studio/v2/output/bus_interior.png
