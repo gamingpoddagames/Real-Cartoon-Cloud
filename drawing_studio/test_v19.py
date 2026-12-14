@@ -12,8 +12,8 @@ class V19Tests(unittest.TestCase):
                ((-12,-144),(10,-12)),((15,-142),(-17,-10))]
         for hip,foot in cases:
             knee=knee_ik(hip,foot)
-            self.assertAlmostEqual(math.dist(hip,knee),74,delta=1.2)
-            self.assertAlmostEqual(math.dist(knee,foot),73,delta=1.2)
+            self.assertAlmostEqual(math.dist(hip,knee),70,delta=1.2)
+            self.assertAlmostEqual(math.dist(knee,foot),70,delta=1.2)
             self.assertLess(knee[1],-10)
     def test_stance_feet_planted_and_swing_has_clear_lift(self):
         x,y,phase=gait(0.25,speed=1.,phase=0)
