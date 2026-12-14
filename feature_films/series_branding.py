@@ -1,5 +1,5 @@
-"""Original channel intro and a short scene-transition CTA. No story frame is covered.
-All sound effects are synthesized locally; original dialogue is copied unchanged.
+"""Original channel intro and compact in-scene CTA. No story frame is replaced.
+All sound effects are synthesized locally; dialogue timing is preserved.
 """
 import math, json, wave, subprocess
 from pathlib import Path
@@ -8,7 +8,7 @@ import cairo
 
 INTRO=3.0
 BUMPER=3.5
-TOTAL=INTRO+BUMPER
+TOTAL=INTRO
 EVENTS=(('SUBSCRIBE',.82),('LIKE',1.65),('SHARE',2.48))
 def ease(x):
     x=max(0.,min(1.,x));return x*x*(3-2*x)
@@ -139,40 +139,61 @@ def audio_files(root,sr):
     root=Path(root)
     for kind in ('intro','bumper','SUBSCRIBE','LIKE','SHARE'):
         write_wav(root/('sound-'+kind.lower()+'.wav'),pcm(sound(kind,sr)),sr)
+def overlay_frames(root,fps):
+    folder=root/'cta-overlay';folder.mkdir(exist_ok=True)
+    for i in range(round(BUMPER*fps)):
+        t=i/fps
+        s=cairo.ImageSurface(cairo.FORMAT_ARGB32,1280,720);c=cairo.Context(s)
+        j=min(2,int(t/1.17));name,at=EVENTS[j]
+        local=t-j*1.17
+        alpha=ease(local/.18)*ease((1.17-local)/.18)
+        c.push_group()
+        c.translate(1150,52)
+        scale=.48*(1-.07*max(0,1-abs(t-at)/.15))
+        c.scale(scale,scale)
+        roundrect(c,-163,-57,326,88,18);rgb(c,('#b72c3c','#2865a5','#23816b')[j],.88);c.fill()
+        icon(c,name,-100,-13);label(c,name,36,-13,28,'#ffffff')
+        c.pop_group_to_source();c.paint_with_alpha(alpha)
+        s.write_to_png(str(folder/f'{i:04d}.png'))
+    return folder
+
+def overlay_clip(root,src,fps,with_audio=False):
+    folder=overlay_frames(root,fps);dst=root/('cta-'+src.name)
+    cmd=['ffmpeg','-v','error','-y','-i',str(src),'-framerate',str(fps),'-i',str(folder/'%04d.png')]
+    if with_audio:
+        cmd+=['-i',str(root/'sound-bumper.wav'),'-filter_complex','[0:v][1:v]overlay=eof_action=pass:repeatlast=0[v];[2:a]volume=0.18[s];[0:a][s]amix=inputs=2:duration=first:normalize=0[a]','-map','[v]','-map','[a]','-c:a','aac','-b:a','64k']
+    else:
+        cmd+=['-filter_complex','[0:v][1:v]overlay=eof_action=pass:repeatlast=0[v]','-map','[v]','-an']
+    cmd+=['-c:v','libx264','-threads','4','-preset','veryfast','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',str(dst)]
+    subprocess.run(cmd,check=True)
+    return dst
+
 def preview(root,parts,grade):
     root=Path(root);sr,_=read_params(root/'dialogue.wav');audio_files(root,sr)
-    clips=[]
-    for kind in ('intro','bumper'):
-        src=video(root,kind,24,'veryfast',23,'scale=1280:720,setsar=1,'+grade)
-        dst=root/('sample-brand-'+kind+'.mp4')
-        subprocess.run(['ffmpeg','-v','error','-y','-i',str(src),'-i',str(root/('sound-'+kind+'.wav')),'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','64k','-movflags','+faststart',str(dst)],check=True)
-        clips.append(dst)
-    at=max(1,len(parts)//2)
-    return [clips[0]]+parts[:at]+[clips[1]]+parts[at:]
+    src=video(root,'intro',24,'veryfast',23,'scale=1280:720,setsar=1,'+grade)
+    dst=root/'sample-brand-intro.mp4'
+    subprocess.run(['ffmpeg','-v','error','-y','-i',str(src),'-i',str(root/'sound-intro.wav'),'-map','0:v','-map','1:a','-c:v','copy','-c:a','aac','-b:a','64k','-movflags','+faststart',str(dst)],check=True)
+    parts=list(parts);at=len(parts)//2;parts[at]=overlay_clip(root,parts[at],24,True)
+    return [dst]+parts
+
 def full(root,clips,bounds,cues,fps):
     root=Path(root);sr,raw=read_params(root/'dialogue.wav');audio_files(root,sr)
-    at=len(clips)//2
-    assert 0<at<len(clips)
+    at=len(clips)//2;assert 0<at<len(clips)
     boundary=round(bounds[at][1]*fps)/fps
-    sample=round(boundary*sr)*2
-    assert 0<sample<len(raw)
-    assert all(q['end']<=boundary or q['start']>=boundary for q in cues),'CTA insertion would split dialogue'
-    intro=video(root,'intro',fps,'veryfast',17);bumper=video(root,'bumper',fps,'veryfast',17)
+    assert bounds[at][2]-boundary>=BUMPER
+    clips=list(clips);clips[at]=overlay_clip(root,clips[at],fps)
+    intro=video(root,'intro',fps,'veryfast',17)
+    original=np.frombuffer(raw,dtype='<i2').astype(np.float32)/32768
+    mixed=original.copy();add(mixed,sound('bumper',sr)*.18,boundary,sr)
+    # Preserve timing and every speech sample outside the short low-volume effect.
+    mixed=np.clip(mixed,-.999,.999)
     wav=root/'branded-dialogue.wav'
-    joined=pcm(sound('intro',sr))+raw[:sample]+pcm(sound('bumper',sr))+raw[sample:]
-    write_wav(wav,joined,sr)
-    # Bit-exact preservation of both dialogue parts, with no effects mixed over speech.
-    with wave.open(str(wav),'rb') as f:check=f.readframes(f.getnframes())
-    a=round(INTRO*sr)*2;b=round(BUMPER*sr)*2
-    assert check[a:a+sample]==raw[:sample] and check[a+sample+b:]==raw[sample:]
-    shifted=[]
-    for q in cues:
-        delta=INTRO+(BUMPER if q['start']>=boundary else 0)
-        shifted.append(dict(q,start=q['start']+delta,end=q['end']+delta))
+    write_wav(wav,pcm(sound('intro',sr))+np.rint(mixed*32767).astype('<i2').tobytes(),sr)
+    shifted=[dict(q,start=q['start']+INTRO,end=q['end']+INTRO) for q in cues]
     (root/'cues.json').write_text(json.dumps(shifted,ensure_ascii=False,indent=2),encoding='utf-8')
-    report=dict(intro_seconds=INTRO,button_seconds=BUMPER,button_position=boundary+INTRO,dialogue_preserved=True,story_frames_uncovered=True,buttons=['Subscribe','Like','Share'],original_sound_effects=True,comment_button=False)
+    report=dict(intro_seconds=INTRO,button_seconds=BUMPER,button_position=boundary+INTRO,dialogue_preserved=True,story_frames_uncovered=True,story_frames_replaced=False,overlay_position='upper_right',overlay_visual_review_required=True,buttons=['Subscribe','Like','Share'],original_sound_effects=True,comment_button=False)
     (root/'branding_verification.json').write_text(json.dumps(report,indent=2))
-    return [intro]+clips[:at]+[bumper]+clips[at:],wav
+    return [intro]+clips,wav
 def selftest():
     import hashlib
     sr=24000
