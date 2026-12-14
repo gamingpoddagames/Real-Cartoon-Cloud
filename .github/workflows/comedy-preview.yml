@@ -1,0 +1,27 @@
+name: Comedy visual preview
+on:
+  push:
+    paths:
+      - 'comedy_studio/**'
+      - '.github/workflows/comedy-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install pillow
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - run: python -m py_compile comedy_studio/bus_preview.py && python comedy_studio/bus_preview.py
+      - run: ffprobe -v error -show_streams out/bus-preview.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: comedy-bus-preview
+          path: out/bus-preview.mp4
+          if-no-files-found: error
