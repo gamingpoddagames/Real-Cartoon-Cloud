@@ -349,14 +349,24 @@ def scene(t=0.0,mode="street",**kw):
         for x,view in zip((188,377,566),("front","threequarter","side")):
             svg+=human(x,390,.93,"male","stand",view=view,t=t)
             svg+=human(x,715,.87,"female","stand",view=view,t=t)
+        names=("Neutral","Smile","Surprised","Talking","Thinking")
         for i,expr in enumerate(("neutral","smile","surprised","talk","angry")):
-            # SVG viewBox crop each head rather than resizing full body
-            x=722+i*109
-            svg+=f'<svg x="{x}" y="73" width="96" height="95" viewBox="-55 -344 110 111">{human(0,0,1.35,"male",expression=expr,t=t)}</svg>'
-            svg+=f'<svg x="{x}" y="445" width="96" height="95" viewBox="-55 -344 110 111">{human(0,0,1.35,"female",expression=expr,t=t)}</svg>'
+            # Head crop uses UNSCALED human coordinates, so the full
+            # forehead, eyes, nose and mouth appear (not a torso crop).
+            x=717+i*108
+            svg+=f'<svg x="{x}" y="77" width="97" height="103" viewBox="-53 -345 106 112">{human(0,0,1,"male",expression=expr,t=t)}</svg>'
+            svg+=f'<svg x="{x}" y="443" width="97" height="103" viewBox="-53 -345 106 112">{human(0,0,1,"female",expression=expr,t=t)}</svg>'
+            svg+=f'<text x="{x+49}" y="195" font-family="DejaVu Sans" font-size="12" text-anchor="middle" fill="#584d48">{names[i]}</text>'
+            svg+=f'<text x="{x+49}" y="552" font-family="DejaVu Sans" font-size="12" text-anchor="middle" fill="#584d48">{names[i]}</text>'
+        for i,pose in enumerate(("wave","talk","rail","walk")):
+            x=751+i*120
+            svg+=f'<svg x="{x}" y="223" width="102" height="177" viewBox="-100 -375 200 380">{human(0,0,1,"male",pose=pose,t=t)}</svg>'
+            svg+=f'<svg x="{x}" y="565" width="102" height="146" viewBox="-100 -375 200 380">{human(0,0,1,"female",pose=pose,t=t)}</svg>'
+        svg+='<text x="715" y="213" font-family="DejaVu Sans" font-size="17" fill="#525f70" font-weight="bold">Male gestures / animation-ready poses</text>'
+        svg+='<text x="715" y="564" font-family="DejaVu Sans" font-size="17" fill="#884e61" font-weight="bold">Female gestures / animation-ready poses</text>'
         svg+='<text x="45" y="50" font-family="DejaVu Sans" font-size="29" fill="#2c3d48" font-weight="bold">REAL CARTOON — 2D CHARACTER DESIGN</text>'
         svg+=line(35,415,1240,415,"#d8ccba",3)
-        svg+='<text x="700" y="63" font-family="DejaVu Sans" font-size="16" fill="#695e55">original editable SVG · front / 3⁄4 / side / expressions</text>'
+        svg+='<text x="700" y="63" font-family="DejaVu Sans" font-size="16" fill="#695e55">editable SVG · front / 3⁄4 / side / expressions</text>'
     elif mode=="village":
         svg=rect(0,0,W,H,"#d9e8d0")
         svg+=path("M0 390 Q500 270 1280 390 V720 H0Z","#96ba84",stroke="none")
