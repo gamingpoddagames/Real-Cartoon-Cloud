@@ -26,7 +26,7 @@ def foot_phase(t,rate,phase,stride):
     ease=u*u*(3-2*u)
     return (-stride/2+stride*ease,-11*sin(pi*u),False)
 
-def knee(hip,ankle,upper=66.,lower=67.):
+def knee(hip,ankle,upper=61.,lower=63.):
     """Constrained 2-bone IK: mildly bending forward knees, no crossing legs."""
     dx=ankle[0]-hip[0];dy=ankle[1]-hip[1]
     actual=hypot(dx,dy)
