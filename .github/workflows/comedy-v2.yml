@@ -1,4 +1,4 @@
-name: Comedy Studio V9 - Pure 2D Hand-Drawn Preview
+name: Comedy Studio V10 - Voiced Hand-Drawn 2D Film
 on:
   push:
     paths:
@@ -22,7 +22,7 @@ concurrency:
   cancel-in-progress: true
 jobs:
   render:
-    name: Verify real V9 ink-drawn people and render video
+    name: Generate verified Sinhala voices, lip-sync and render 2D comedy
     runs-on: ubuntu-latest
     timeout-minutes: 28
     env:
@@ -47,14 +47,31 @@ jobs:
           python comedy_studio/v2/scene.py
           test -s comedy_studio/v2/output/bus_street.png
           test -s comedy_studio/v2/output/bus_interior.png
+      - name: Generate REAL spoken Sinhala audio (two SYNTHETIC neural voices)
+        run: |
+          python comedy_studio/v2/voice_pipeline.py
+          test -s comedy_studio/v2/output/sinhala_dialogue.wav
+          test -s comedy_studio/v2/output/voice_manifest.json
+          python - <<'PY'
+          import json,wave
+          from pathlib import Path
+          root=Path("comedy_studio/v2/output")
+          m=json.loads((root/"voice_manifest.json").read_text())
+          assert len(m["segments"]) == 4
+          assert set(s["voice"] for s in m["segments"]) == {"si-LK-ThiliniNeural","si-LK-SameeraNeural"}
+          assert 10 < m["duration_seconds"] < 45
+          with wave.open(str(root/"sinhala_dialogue.wav")) as w:
+              assert w.getnframes()>w.getframerate()*10
+          print("Verified nonempty two-voice Sinhala audio; length",m["duration_seconds"])
+          PY
       - name: Render original animated video
         shell: bash
         run: |
           QUALITY="${{ github.event.inputs.quality || 'preview' }}"
           case "$QUALITY" in
-            preview) python comedy_studio/v2/render.py --seconds 10 --fps 24 --width 1280 --height 720 ;;
-            hd) python comedy_studio/v2/render.py --seconds 10 --fps 24 --width 1920 --height 1080 ;;
-            4k) python comedy_studio/v2/render.py --seconds 10 --fps 24 --upscale-4k ;;
+            preview) python comedy_studio/v2/render.py --voice-manifest comedy_studio/v2/output/voice_manifest.json --fps 24 --width 1280 --height 720 ;;
+            hd) python comedy_studio/v2/render.py --voice-manifest comedy_studio/v2/output/voice_manifest.json --fps 24 --width 1920 --height 1080 ;;
+            4k) python comedy_studio/v2/render.py --voice-manifest comedy_studio/v2/output/voice_manifest.json --fps 24 --upscale-4k ;;
             *) exit 2 ;;
           esac
           ffprobe -v error -show_entries format=duration,size -of default=noprint_wrappers=1 comedy_studio/v2/output/comedy_v2_preview.mp4
@@ -65,11 +82,14 @@ jobs:
       - name: Upload verified artifacts (no publishing)
         uses: actions/upload-artifact@v4
         with:
-          name: comedy-v9-ink-${{ github.run_number }}-${{ github.event.inputs.quality || 'preview' }}
+          name: comedy-v10-voiced-${{ github.run_number }}-${{ github.event.inputs.quality || 'preview' }}
           path: |
             comedy_studio/v2/output/bus_street.png
             comedy_studio/v2/output/bus_interior.png
             comedy_studio/v2/output/comedy_v2_preview.mp4
             comedy_studio/v2/output/v8_contact_sheet.png
+            comedy_studio/v2/output/voice_manifest.json
+            comedy_studio/v2/output/sinhala_dialogue.wav
+            comedy_studio/v2/output/sinhala_line_*.mp3
           if-no-files-found: error
           retention-days: 7
