@@ -43,6 +43,7 @@ jobs:
       - name: Verify Python sources and create still scenes
         run: |
           python -m compileall -q comedy_studio/v2
+          python -m unittest discover -s comedy_studio/v2 -p 'test_*.py' -v
           python comedy_studio/v2/scene.py
           test -s comedy_studio/v2/output/bus_street.png
           test -s comedy_studio/v2/output/bus_interior.png
