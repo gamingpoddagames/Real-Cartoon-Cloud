@@ -106,7 +106,7 @@ def draw(kind="male",x=0,y=0,scale=1.,state="walk",t=0.,rate=1.0,
         tone=pantshade if far else trouser
         return "".join([
             p(f"M{f(hip[0])} {f(hip[1])} L{f(kx)} {f(ky)} L{f(ax)} {f(ay-4)}","none",INK,sz+3),
-            p(f"M{f(hip[0])} {f(hip[1])} L{f(kx)} {f(ky)} L{f(ax)} {f(ay-4)}","none",tone,INK if False else tone,sz),
+            p(f"M{f(hip[0])} {f(hip[1])} L{f(kx)} {f(ky)} L{f(ax)} {f(ay-4)}","none",tone,sz),
             p(f"M{f(kx-3)} {f(ky+5)} q4 2 8 -1","none",pantshade,1.3),
             p(f"M{f(ax-8)} {f(ay)} Q{f(ax+7)} {f(ay-7)} {f(ax+26)} {f(ay)} L{f(ax+26)} {f(ay+5)} H{f(ax-9)}Z",shoe,INK,1.6)
         ])
