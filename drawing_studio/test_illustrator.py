@@ -21,6 +21,8 @@ class DrawingStudioTests(unittest.TestCase):
             side=human(240,580,1,kind,view="side",expression="neutral")
             self.assertNotEqual(frontal,side)
             self.assertIn('id="human-',side)
+            self.assertIn('id="side-profile-human-',side)
+            ET.fromstring('<svg xmlns="http://www.w3.org/2000/svg">'+side+'</svg>')
         a=human(240,580,1,"male",pose="walk",t=.1)
         b=human(240,580,1,"male",pose="walk",t=.5)
         self.assertNotEqual(a,b)
@@ -30,6 +32,16 @@ class DrawingStudioTests(unittest.TestCase):
         self.assertIn('id="house"',house(820,560,1))
         self.assertIn('id="dog"',dog(820,560,1))
         self.assertIn('id="shop"',shop(820,560,1))
+    def test_separate_character_sheets_have_correct_views(self):
+        from character_layout import make
+        for kind in ("male","female"):
+            svg=make(kind)
+            ET.fromstring(svg)
+            self.assertIn("True side profile",svg)
+            self.assertIn('id="side-profile-human-',svg)
+            self.assertIn("Facial expressions",svg)
+            self.assertIn("Full-body gestures",svg)
+
     def test_png_render_optional(self):
         import tempfile
         from pathlib import Path
