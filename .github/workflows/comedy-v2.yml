@@ -52,7 +52,7 @@ jobs:
         run: |
           QUALITY="${{ github.event.inputs.quality || 'preview' }}"
           case "$QUALITY" in
-            preview) python comedy_studio/v2/render.py --seconds 10 --fps 12 --width 960 --height 540 ;;
+            preview) python comedy_studio/v2/render.py --seconds 10 --fps 15 --width 1280 --height 720 ;;
             hd) python comedy_studio/v2/render.py --seconds 10 --fps 24 --width 1920 --height 1080 ;;
             4k) python comedy_studio/v2/render.py --seconds 10 --fps 24 --upscale-4k ;;
             *) exit 2 ;;
