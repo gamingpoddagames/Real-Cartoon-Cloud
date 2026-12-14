@@ -10,6 +10,7 @@ Human reference constraints:
 The figures are still designed/stylised 2D drawings, not photographs.
 """
 from math import sin, cos, atan2, degrees, hypot
+from human_life_v8 import face_overpaint, cloth_overpaint, defs as life_defs
 
 def F(x): return f"{x:.2f}"
 def clamp(x): return max(0.,min(1.,x))
@@ -17,7 +18,7 @@ def smooth(x):
     x=clamp(x); return x*x*(3-2*x)
 
 def defs():
-    return """<defs>
+    return life_defs() + """<defs>
     <linearGradient id="h7maleSkin" x1=".06" y1=".12" x2=".9" y2=".8">
       <stop stop-color="#d5a580"/><stop offset=".33" stop-color="#ba825f"/>
       <stop offset=".78" stop-color="#a27053"/><stop offset="1" stop-color="#80543c"/></linearGradient>
@@ -94,7 +95,7 @@ def _jointed_arm(sx,sy,elbowx,elbowy,handx,handy,skin,sleeve,color,hand_marker=N
     if hand_marker:q.append('</g>')
     return ''.join(q)
 
-def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,reach=0,lift=0,target_hand=None):
+def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,reach=0,lift=0,target_hand=None,look=.5,nod_override=None,reach_progress=1.0):
     """World-anchored figure; target_hand=(world_x,world_y) for physical bag contact."""
     woman=kind=="woman"
     skin="url(#h7femaleSkin)" if woman else "url(#h7maleSkin)"
@@ -103,7 +104,7 @@ def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,re
     sway=.85*sin(t*.8+seed)+.5*sin(t*1.8+seed)
     breathe=1.0*sin(t*1.1+seed)
     blink=sin(t*1.17+seed*2.11)>.991
-    nod=1.4*sin(t*.9+seed)+gesture*1.6
+    nod=(1.4*sin(t*.9+seed)+gesture*1.6) if nod_override is None else nod_override
     # For dialogue the shoulder right faces the adjacent handbag; eyes follow it.
     q=[f'<g id="v7-human-{kind}" transform="translate({F(x)} {F(foot+sway)}) scale({F(scale)})">',
        '<ellipse cx="2" cy="4" rx="51" ry="9" fill="#2b3231" opacity=".19"/>']
@@ -151,6 +152,8 @@ def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,re
               '<path d="M-13 -218 L-1 -207 L12 -218" stroke="#835f4d" stroke-width="2.1" fill="none"/>']
         for y in (-180,-153,-128):
             q.append(f'<circle cx="-7" cy="{y}" r="2.1" fill="#745e4b"/>')
+    # Fabric depth follows anatomical seams and remains stable across frames.
+    q.append(cloth_overpaint(kind,t,seed,react=gesture))
     # Arms: right hand can physically connect to bag handle at a world coordinate.
     for sign in (-1,1):
         shoulder=sign*45
@@ -162,8 +165,11 @@ def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,re
         marker=None
         if target_hand is not None and sign==1:
             target_world_x,target_world_y=target_hand
-            handx=(target_world_x-x)/scale
-            handy=(target_world_y-foot-sway-breathe)/scale
+            target_local_x=(target_world_x-x)/scale
+            target_local_y=(target_world_y-foot-sway-breathe)/scale
+            alpha=smooth(reach_progress)
+            handx=handx*(1-alpha)+target_local_x*alpha
+            handy=handy*(1-alpha)+target_local_y*alpha
             # A bent elbow follows the anatomical arc from shoulder to target.
             elbow=(shoulder+handx)*.52+9
             ey=(sy+handy)*.5-13
@@ -172,5 +178,6 @@ def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,re
     # Face pivots independently around the neck, never floats away.
     q.append(f'<g transform="rotate({F(nod)} 0 -228)">')
     q.append(face(kind,t,voice,seed))
+    q.append(face_overpaint(kind,t,voice,seed,look=look,react=gesture))
     q.extend(['</g>', '</g>', '</g>'])
     return ''.join(q)
