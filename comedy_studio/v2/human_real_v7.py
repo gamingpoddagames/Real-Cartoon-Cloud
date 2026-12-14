@@ -95,7 +95,7 @@ def _jointed_arm(sx,sy,elbowx,elbowy,handx,handy,skin,sleeve,color,hand_marker=N
     if hand_marker:q.append('</g>')
     return ''.join(q)
 
-def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,reach=0,lift=0,target_hand=None,look=.5,nod_override=None,reach_progress=1.0):
+def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,reach=0,lift=0,target_hand=None,look=.5,nod_override=None,reach_progress=1.0,grip_target=None):
     """World-anchored figure; target_hand=(world_x,world_y) for physical bag contact."""
     woman=kind=="woman"
     skin="url(#h7femaleSkin)" if woman else "url(#h7maleSkin)"
@@ -174,6 +174,13 @@ def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,re
             elbow=(shoulder+handx)*.52+9
             ey=(sy+handy)*.5-13
             marker="v5-grasp-bag"
+        elif grip_target is not None and sign==-1:
+            grip_x,grip_y=grip_target
+            handx=(grip_x-x)/scale
+            handy=(grip_y-foot-sway-breathe)/scale
+            elbow=(shoulder+handx)*.53-8
+            ey=(sy+handy)*.5-10
+            marker="v8-grip-rail"
         q.append(_jointed_arm(shoulder,sy,elbow,ey,handx,handy,skin,top_gradient,top,marker))
     # Face pivots independently around the neck, never floats away.
     q.append(f'<g transform="rotate({F(nod)} 0 -228)">')
