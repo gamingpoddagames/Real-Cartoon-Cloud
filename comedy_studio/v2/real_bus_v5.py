@@ -15,6 +15,7 @@ from cinematic_v3 import defs as base_defs, street as old_street, actor as v3_ac
 from cabin_detail_v6 import interior_fittings, dialogue_fittings
 from human_real_v7 import actor as real_actor, defs as human_defs
 from bus_material_real_v7 import seatback as material_seatback, exterior_finish, defs as material_defs
+from street_real_v7 import street as real_street
 
 def F(v): return f"{v:.2f}"
 
@@ -308,7 +309,7 @@ def dialogue_bus(t):
 
 def world(t):
     if t<4.4:
-        return '<g id="v5-exterior">' + old_street(t) + exterior_bus(t) + '</g>'
+        return '<g id="v5-exterior">' + real_street(t) + exterior_bus(t) + '</g>'
     if t<5.12:
         return interior_establish(t)
     return dialogue_bus(t)
