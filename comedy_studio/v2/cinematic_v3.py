@@ -256,7 +256,7 @@ def seat(x,base,scale,side,front=False):
        '</g>']
     return ''.join(q)
 
-def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,reach=0):
+def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,reach=0,lift=0):
     """One fully layered 2D human at a grounded world location.
 
     Seated knees bend into the front cushion instead of a standing leg clipping
@@ -298,8 +298,8 @@ def actor(x,foot,scale,kind="woman",seated=False,t=0,voice=0,gesture=0,seed=0,re
             q.append(f'<circle cx="-10" cy="-{y}" r="2.5" fill="#725846"/>')
     # Left arm close to chair; right arm gestures, articulated at the elbow.
     for sgn in (-1,1):
-        wristx=sgn*(44+9*sin(t*.75+seed)) + (sgn*arm if sgn==1 else 0) - (108*reach if sgn==-1 else 0)
-        wristy=-94-(42*gesture if sgn==1 else 0)-(115*reach if sgn==-1 else 0)
+        wristx=sgn*(44+9*sin(t*.75+seed)) + (sgn*arm if sgn==1 else 0) - (108*reach if sgn==-1 else 0) + (13*lift if sgn==1 else 0)
+        wristy=-94-(42*gesture if sgn==1 else 0)-(115*reach if sgn==-1 else 0)-(63*lift if sgn==1 else 0)
         elbowx=sgn*(57+gesture*3)-(39*reach if sgn==-1 else 0)
         q += [f'<path d="M{sgn*46} -184 Q{elbowx} -154 {elbowx} -133 L{fmt(wristx)} {fmt(wristy)}" fill="none" stroke="{outline}" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/>',
               f'<path d="M{sgn*46} -184 Q{elbowx} -154 {elbowx} -133 L{fmt(wristx)} {fmt(wristy)}" fill="none" stroke="{skin}" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>',
@@ -419,7 +419,7 @@ def interior(t):
       # Foreground lady and the reserved seat are next to each other on the left.
       seat(276,666,1.00,"left"),
       actor(272,670,1.08,"woman",True,t,.72*max(0,sin(11*t)) if woman_talk else 0,
-            .52 if woman_talk else 0,seed=11),
+            .52 if woman_talk else 0,seed=11,lift=smooth((t-8.5)/.57)),
       seat(474,640,.80,"right"),
       bag(476,556,t),
       # Man points at the bag during the ticket question instead of freezing.
