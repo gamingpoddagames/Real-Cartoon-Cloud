@@ -1,0 +1,84 @@
+name: Real Cartoon - Pure 2D Drawing Studio
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "drawing_studio/**"
+      - ".github/workflows/drawing-studio.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pure-2d-art-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  drawing_and_animation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      PUBLICATION_ENABLED: "false"
+      USE_3D: "false"
+      USE_STOCK_FOOTAGE: "false"
+      ART_STYLE: "original-clean-2d-human-cel"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install free 2D drawing renderer
+        run: |
+          python -m pip install "CairoSVG>=2.7,<3" "Pillow>=10,<13"
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      - name: Verify actual draw engine and all asset categories
+        run: |
+          python -m compileall -q drawing_studio
+          python -m unittest discover -s drawing_studio -p "test_*.py" -v
+      - name: Draw original characters and natural-life places
+        run: |
+          mkdir -p drawing_studio/output
+          python drawing_studio/illustrator.py --mode character_sheet \
+            --output drawing_studio/output/character_sheet.png \
+            --svg drawing_studio/output/character_sheet.svg
+          python drawing_studio/illustrator.py --mode street \
+            --output drawing_studio/output/sri_lanka_bus_street.png \
+            --svg drawing_studio/output/sri_lanka_bus_street.svg
+          python drawing_studio/illustrator.py --mode village \
+            --output drawing_studio/output/living_village.png \
+            --svg drawing_studio/output/living_village.svg
+      - name: Render genuine procedural 2D motion preview
+        run: |
+          python drawing_studio/illustrator.py --mode street \
+            --video --seconds 3 --fps 12 \
+            --output drawing_studio/output/2d_world_motion_preview.mp4
+      - name: Validate SVG, PNG, H264 animation and source assets
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+          import subprocess,json
+          out=Path("drawing_studio/output")
+          for file in ["character_sheet.svg","character_sheet.png",
+                       "sri_lanka_bus_street.svg","sri_lanka_bus_street.png",
+                       "living_village.svg","living_village.png",
+                       "2d_world_motion_preview.mp4"]:
+              path=out/file
+              assert path.exists() and path.stat().st_size>4000,(file,"missing/empty")
+          mp4=out/"2d_world_motion_preview.mp4"
+          meta=json.loads(subprocess.check_output(
+            ["ffprobe","-v","error","-show_streams","-show_format",
+             "-of","json",str(mp4)],text=True))
+          vid=next(s for s in meta["streams"] if s["codec_type"]=="video")
+          assert int(vid["width"])==1280 and int(vid["height"])==720
+          assert 2.8<float(meta["format"]["duration"])<3.3
+          print("PASS: 2D drawings, editable SVG and newly rendered moving MP4")
+          PY
+      - name: Upload 2D original art and animation previews only
+        uses: actions/upload-artifact@v4
+        with:
+          name: real-cartoon-2d-drawing-pack-${{ github.run_number }}
+          path: drawing_studio/output/*
+          if-no-files-found: error
+          retention-days: 14
