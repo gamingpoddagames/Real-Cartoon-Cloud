@@ -2,7 +2,7 @@ name: Real Cartoon Daily Folklore and Animals
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/daily-folklore-animals.yml', 'feature_films/series_queue.json']
+    paths: ['.github/workflows/daily-folklore-animals.yml', 'feature_films/series_queue.json', 'feature_films/render_series.py', 'feature_films/series_branding.py']
   schedule:
     - cron: '30 2 * * *'   # 08:00 Sri Lanka
     - cron: '30 3 * * *'   # 09:00 recovery, existing history gate prevents duplicate
