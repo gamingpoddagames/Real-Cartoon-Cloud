@@ -289,12 +289,12 @@ def dialogue_bus(t):
     # Physically connected woman, bag and standing man's body. Human V7 draws
     # the shoulder, elbow, wrist and fingers on a single articulated chain.
     bag_x=495-10*pickup
-    bag_y=542+55*pickup
+    bag_y=560+55*pickup
     bag_translation_x=7*ease((t-7.3)/.7)-104*ease((t-8.55)/.7)
     bag_translation_y=-17*ease((t-8.55)/.7)
     hand_target=(bag_x+bag_translation_x,bag_y+bag_translation_y-65)
     target=hand_target if pickup>0 else None
-    q.append(real_actor(274,677,1.12,"woman",True,t,
+    q.append(real_actor(274,730,1.12,"woman",True,t,
                         .72*max(0,sin(t*11)) if lady_speaks else 0,
                         .32 if lady_speaks else 0,seed=11,target_hand=target))
     q.append(v3_bag(bag_x,bag_y,t))
