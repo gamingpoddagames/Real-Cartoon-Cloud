@@ -18,7 +18,7 @@ def p(d,fill="none",stroke=INK,sw=2,extra=""):
 def e(x,y,rx,ry,color,stroke="none",sw=1):
     return f'<ellipse cx="{F(x)}" cy="{F(y)}" rx="{F(rx)}" ry="{F(ry)}" fill="{color}" stroke="{stroke}" stroke-width="{F(sw)}"/>'
 
-def knee_ik(hip,ankle,upper=74.,lower=73.,bend=1.):
+def knee_ik(hip,ankle,upper=70.,lower=70.,bend=1.):
     """Analytical two-link chain, knee forward and never through floor."""
     hx,hy=hip;ax,ay=ankle
     dx=ax-hx;dy=ay-hy
@@ -87,7 +87,7 @@ def actor(x,y,scale=1.,kind="male",pose="walk",view="threequarter",t=0.,
         else:
             fx,fy,_=foot_info
             ankle=((hx+fx*.75) if not right else (hx+fx*.9+sign*5),-5+fy)
-            knee=knee_ik(hip,ankle,74,73,bend=1)
+            knee=knee_ik(hip,ankle,70,70,bend=1)
         kx,ky=knee;ax,ay=ankle
         dark="#4c3e37"
         sw=23 if not far else 21
@@ -232,7 +232,7 @@ def actor(x,y,scale=1.,kind="male",pose="walk",view="threequarter",t=0.,
         head.append(p(f"M-7 {F(base_top+68)} Q3 {F(base_top+71)} 12 {F(base_top+68)}",
                       stroke="#874f47",sw=1.8))
     # Hair/facial features rotate a small amount around the *real* neck.
-    q.append(f'<g transform="rotate({F(head_tilt)} 0 {F(base_top+75)})">{"".join(head)}</g>')
+    q.append(f'<g transform="translate(0 28) rotate({F(head_tilt)} 0 {F(base_top+75)})">{"".join(head)}</g>')
     q.append('</g>')
     return ''.join(q)
 
