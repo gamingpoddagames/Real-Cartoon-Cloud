@@ -2,7 +2,7 @@ name: Real Cartoon Daily Folklore and Animals
 on:
   push:
     branches: [main]
-    paths: ['.github/workflows/daily-folklore-animals.yml']
+    paths: ['.github/workflows/daily-folklore-animals.yml', 'feature_films/series_queue.json']
   schedule:
     - cron: '30 2 * * *'   # 08:00 Sri Lanka
     - cron: '30 3 * * *'   # 09:00 recovery, existing history gate prevents duplicate
@@ -64,7 +64,19 @@ jobs:
           REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
         run: |
           python -m pip install google-api-python-client google-auth google-auth-httplib2
-          python studio/feature_films/series_select.py
+          if [ "$SERIES_TEST" = '1' ] && [ "$FEATURE_KIND" = 'jungle' ]; then
+            python - <<'PY'
+          import json,pathlib,os
+          bank=json.loads(pathlib.Path('studio/feature_films/series_queue.json').read_text())['jungle']
+          draft=next(s for s in bank if s['id']=='jungle-elephant-little-rabbit')
+          draft['series_approved']=True  # preview artifact only; never public on push
+          pathlib.Path('selected').mkdir(exist_ok=True)
+          pathlib.Path('selected/series_selected.json').write_text(json.dumps({'jungle':draft},ensure_ascii=False))
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('id='+draft['id']+'\n')
+          PY
+          else
+            python studio/feature_films/series_select.py
+          fi
       - uses: actions/upload-artifact@v4
         if: steps.choose.outputs.id != ''
         with:
