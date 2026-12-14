@@ -36,12 +36,18 @@ def knee_ik(hip,ankle,upper=70.,lower=70.,bend=1.):
 def gait(t, speed=1.45, phase=0):
     """Contact, recoil, passing and flight with stance-driven body response."""
     cycle=(t*speed+phase)%1.
-    foot_x=26*cos(2*pi*cycle)
-    if cycle<.55:
-        foot_y=0.0  # ground contact
+    # True walk direction to screen-right: the planted foot tracks back
+    # *relative to the walking pelvis* as that pelvis advances right.
+    # This avoids treadmill/reverse-walking feet in V19.
+    stride=26.0
+    stance=.60
+    if cycle<stance:
+        foot_x=(stride/2)-stride*(cycle/stance)
+        foot_y=0.0
     else:
-        lift=(cycle-.55)/.45
-        foot_y=-18*sin(pi*lift)**1.5
+        swing=(cycle-stance)/(1.0-stance)
+        foot_x=(-stride/2)+stride*smooth(swing)
+        foot_y=-18*sin(pi*swing)**1.5
     return foot_x,foot_y,cycle
 
 def actor(x,y,scale=1.,kind="male",pose="walk",view="threequarter",t=0.,
