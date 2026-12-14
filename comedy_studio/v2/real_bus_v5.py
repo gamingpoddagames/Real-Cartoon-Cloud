@@ -14,6 +14,7 @@ from html import escape
 from cinematic_v3 import defs as base_defs, street as old_street, actor as v3_actor, bag as v3_bag
 from cabin_detail_v6 import interior_fittings, dialogue_fittings
 from human_real_v7 import actor as real_actor, defs as human_defs
+from bus_material_real_v7 import seatback as material_seatback, exterior_finish, defs as material_defs
 
 def F(v): return f"{v:.2f}"
 
@@ -22,7 +23,7 @@ def ease(v):
     v=clamp(v);return v*v*(3-2*v)
 
 def defs():
-    return base_defs() + human_defs() + """<defs>
+    return base_defs() + human_defs() + material_defs() + """<defs>
     <linearGradient id="v5shell" x2="0" y2="1"><stop stop-color="#df6759"/><stop offset=".25" stop-color="#be4840"/><stop offset=".72" stop-color="#9d3636"/><stop offset="1" stop-color="#632c30"/></linearGradient>
     <linearGradient id="v5glass" x2=".15" y2="0" x1=".75" y1="1"><stop stop-color="#cae2de"/><stop offset=".5" stop-color="#6fa0a6"/><stop offset="1" stop-color="#3a6873"/></linearGradient>
     <linearGradient id="v5floor" x2="0" y2="1"><stop stop-color="#a9a99e"/><stop offset=".6" stop-color="#767c77"/><stop offset="1" stop-color="#3f4a49"/></linearGradient>
@@ -90,6 +91,7 @@ def exterior_bus(t):
        '<rect x="418" y="244" width="117" height="17" rx="3" fill="#ded3ad" stroke="#54443c" stroke-width="3"/>',
        '<text x="477" y="257" font-family="DejaVu Sans" font-size="12" text-anchor="middle" fill="#384548">WP BUS 2026</text>',
        '<path d="M25 30 H859" stroke="#f8b6a4" stroke-width="4" opacity=".56"/>']
+    q.append(exterior_finish(t))
     q += [tyre(173,265,phase),tyre(722,265,phase)]
     # Wheel arch lips and suspension shadow are drawn after tyres, as in real bodywork.
     for cx in (173,722):
@@ -107,18 +109,9 @@ def moving_landscape(t, clip):
     return ''.join(q)+'</g>'
 
 def seatback(cx,y,s,side,row):
-    # Each seat faces forwards; viewer from the rear sees the *backs* of seats.
-    w=95*s;h=127*s;top=y-h
-    return (
-        f'<g id="v5-row-{row}-{side}" transform="translate({F(cx)} {F(y)})">'
-        f'<ellipse cx="0" cy="0" rx="{F(w*.61)}" ry="{F(13*s)}" fill="#263c3a" opacity=".22"/>'
-        f'<path d="M{F(-w*.44)} {F(-h*.12)} L{F(-w*.39)} {F(-h*.9)} Q{F(-w*.33)} {F(-h*1.10)} 0 {F(-h*1.1)} Q{F(w*.36)} {F(-h*1.1)} {F(w*.40)} {F(-h*.91)} L{F(w*.44)} {F(-h*.12)}Z" fill="#354e4b" stroke="#304847" stroke-width="{F(5*s)}"/>'
-        f'<path d="M{F(-w*.32)} {F(-h*.19)} L{F(-w*.31)} {F(-h*.90)} Q0 {F(-h*1.05)} {F(w*.30)} {F(-h*.90)} L{F(w*.33)} {F(-h*.19)}Z" fill="url(#v5seat)" stroke="#a5bcaa" stroke-width="{F(3*s)}"/>'
-        f'<path d="M{F(-w*.32)} {F(-h*.34)} Q0 {F(-h*.18)} {F(w*.32)} {F(-h*.34)}" fill="none" stroke="#c1cbb4" opacity=".36" stroke-width="{F(3*s)}"/>'
-        f'<path d="M{F(-w*.34)} {F(-h*.05)} V{F(38*s)} M{F(w*.35)} {F(-h*.05)} V{F(38*s)}" stroke="#69736b" stroke-width="{F(8*s)}"/>'
-        f'<path d="M{F(-w*.48)} {F(-h*.56)} V{F(-h*.08)} M{F(w*.47)} {F(-h*.56)} V{F(-h*.08)}" stroke="#cfbd9d" stroke-width="{F(8*s)}" fill="none"/>'
-        '</g>'
-    )
+    """Authentic padded seat/back frame with tubular support from V7 materials."""
+    return material_seatback(cx,y,s,side,row)
+
 
 def rider_back(x,y,s,style,t):
     # Occupant seated forward facing: back of the head, spine, arms hidden by chair.
