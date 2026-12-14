@@ -298,7 +298,7 @@ def dialogue_bus(t):
     q.append(real_actor(
         274,730,1.12,"woman",True,t,
         voice=woman_perf["voice"],gesture=woman_perf["gesture"],seed=11,
-        look=woman_perf["look"],nod_override=woman_perf["nod"],
+        look=woman_perf["look"],nod_override=woman_perf["nod"],emotion=woman_perf["react"],
         target_hand=hand_target if pickup>.015 else None,
         reach_progress=pickup))
     # The physically fixed chrome grab pole is behind the standing passenger,
@@ -308,7 +308,7 @@ def dialogue_bus(t):
     q.append(real_actor(
         855,697,1.05,"man",False,t,
         voice=man_perf["voice"],gesture=man_perf["gesture"],seed=15,
-        look=man_perf["look"],nod_override=man_perf["nod"],
+        look=man_perf["look"],nod_override=man_perf["nod"],emotion=man_perf["react"],
         reach=man_perf["reach"],grip_target=(740,389)))
     q += ['<rect width="1280" height="720" fill="url(#v5sun)" opacity=".12"/>',
           '</g>']
