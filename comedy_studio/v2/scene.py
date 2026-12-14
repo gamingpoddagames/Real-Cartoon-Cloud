@@ -9,6 +9,7 @@ from PIL import Image, ImageDraw, ImageFont
 from backgrounds import background
 from vehicles import bus
 from characters import cast
+from living_world import exterior_back, exterior_front, interior_back, interior_front, finish_grade
 
 ROOT=Path(__file__).resolve().parent
 DEFAULT_STORY=ROOT/"story.json"
@@ -26,12 +27,25 @@ def scene_svg(t):
     mode = "exterior" if exterior else "interior"
     # A slow camera push-in on the interior gives some depth without spurious rotations.
     if exterior:
-        art=background(mode,t)+cast(mode,t)+bus(t)
+        # Painterly perspective: distance and pedestrians behind bus; light foreground
+        # detail in front. The bus remains the last principal actor on the street.
+        parallax=2.2*math.sin(t*.53)
+        art=(
+            background(mode,t)
+            +f'<g transform="translate({parallax:.2f} 0)">'+exterior_back(t)+'</g>'
+            +cast(mode,t)
+            +bus(t)
+            +exterior_front(t)
+        )
     else:
-        zoom=1+min(.045,max(0,(t-4.4)*.007))
-        tx=-640*(zoom-1);ty=-350*(zoom-1)
-        art=background(mode,t)+cast(mode,t)
+        # Human-sized bus vibration only: no full-body rotation or camera flipping.
+        zoom=1+min(.032,max(0,(t-4.4)*.005))
+        vibration=0.75*math.sin(t*6.7)+0.4*math.sin(t*11.2)
+        tx=-640*(zoom-1)
+        ty=-350*(zoom-1)+vibration
+        art=background(mode,t)+interior_back(t)+cast(mode,t)+interior_front(t)
         art=f'<g transform="translate({tx:.2f},{ty:.2f}) scale({zoom:.5f})">{art}</g>'
+    art+=finish_grade(t)
     return (
         '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">'
         +art+'</svg>'
