@@ -246,10 +246,11 @@ jobs:
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
           cp ../../selected/series_selected.json .
-          cp ../../studio/feature_films/{render_series,series_direction,finalize_series,cue_direction,canopy_camera,andare_direction,body_repair_2d,aerial_landscape,thumbnail_polish,cinematic_color,painted_forest}.py .
+          cp ../../studio/feature_films/{render_series,series_direction,finalize_series,cue_direction,canopy_camera,andare_direction,body_repair_2d,aerial_landscape,thumbnail_polish,cinematic_color,painted_forest,series_branding}.py .
           test "$(git hash-object body_repair_2d.py)" = '446e60334d0343b0f0ece37ce35b0ab1dee24ae2'
           python cinematic_color.py .
-          python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py
+          python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py series_branding.py
+          python series_branding.py
           if [ "$SERIES_TEST" = '1' ]; then
             SERIES_SHORT_SAMPLE=1 FEATURE_MOTION_SAMPLE=1 python render_series.py
           else
@@ -258,10 +259,11 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.detect.outputs.run == 'true' && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == true))
         with:
-          name: painted-forest-preview-${{ matrix.kind }}
+          name: branded-preview-${{ matrix.kind }}
           path: |
             cartoon/forest2d/feature_output/series-review.mp4
             cartoon/forest2d/feature_output/thumbnail.jpg
+            cartoon/forest2d/feature_output/sound-*.wav
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: steps.detect.outputs.run == 'true' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.preview_only == false))
@@ -270,8 +272,10 @@ jobs:
           path: |
             cartoon/forest2d/feature_output/*.mp4
             !cartoon/forest2d/feature_output/chunk_*.mp4
+            !cartoon/forest2d/feature_output/brand-*.mp4
             !cartoon/forest2d/feature_output/*-mobile.mp4
             cartoon/forest2d/feature_output/verification.json
+            cartoon/forest2d/feature_output/branding_verification.json
             cartoon/forest2d/feature_output/thumbnail.jpg
             cartoon/forest2d/feature_output/thumbnail_manifest.json
             cartoon/forest2d/feature_output/youtube_metadata.json
@@ -351,6 +355,9 @@ jobs:
           if m['genre_kind']=='andare':assert v['story_type']=='traditional_folktale' and v['folk_key'] and v['sources']
           assert (v['stream_verification']['width'],v['stream_verification']['height'])==(3840,2160)
           assert '4K' in m['title']
+          brand=json.loads((p/'branding_verification.json').read_text())
+          assert brand['dialogue_preserved'] and brand['story_frames_uncovered'] and brand['original_sound_effects']
+          assert brand['buttons']==['Subscribe','Like','Share'] and brand['comment_button'] is False
           if m['genre_kind']=='animal':assert v['color_theme']=='painted_tropical_forest_v3'
           if m['genre_kind']=='andare':assert v['folk_key']!='andare-ate-kings-sugar' and 'සීනි' not in m['title']
           tm=json.loads((p/'thumbnail_manifest.json').read_text())
