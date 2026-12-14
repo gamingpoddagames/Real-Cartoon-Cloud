@@ -133,26 +133,32 @@ def rider_back(x,y,s,style,t):
     )
 
 def driver_rear(t):
-    # IMPORTANT: viewed from back of bus; driver looks through windscreen,
-    # occupies FRONT-RIGHT separate compartment, never the passenger seats.
+    """RHD cab in front-right of the windscreen, back-facing to passengers.
+
+    Draw wheel behind driver (forward in the bus), seat and hands correctly,
+    never a steering wheel over the passenger's chest.
+    """
     sway=1.3*sin(t*1.8)
     return (
       '<g id="v5-driver-front-right">'
-      '<rect x="727" y="371" width="128" height="32" rx="6" fill="#434f50"/>'
-      '<path d="M748 389 L741 444 M838 389 L846 443" stroke="#475451" stroke-width="9"/>'
+      '<path d="M716 354 Q761 333 857 351 L869 418 Q798 438 713 419Z" fill="#586662" stroke="#364e4b" stroke-width="4"/>'
+      '<circle cx="767" cy="344" r="25" fill="none" stroke="#283738" stroke-width="8"/>'
+      '<path d="M767 344 L766 323 M767 344 L747 357 M767 344 L788 356" stroke="#293a3c" stroke-width="4"/>'
+      '<rect x="738" y="373" width="119" height="30" rx="7" fill="#3c5451" stroke="#91a699" stroke-width="4"/>'
+      '<path d="M751 396 L749 446 M841 396 L843 442" stroke="#475451" stroke-width="10"/>'
       f'<g transform="translate({F(sway)} 0)">'
-      '<path d="M742 386 Q744 354 768 343 L808 344 Q832 352 837 386 V426 H733Z" fill="#799184" stroke="#455c51" stroke-width="4"/>'
-      '<path d="M770 348 V400 M809 346 V404" stroke="#9db5a8" stroke-width="3" opacity=".55"/>'
-      '<path d="M767 335 L770 353 Q793 361 810 348 L805 332Z" fill="#a87959"/>'
-      '<ellipse cx="789" cy="312" rx="23" ry="32" fill="#a47757" stroke="#72523e" stroke-width="3"/>'
-      '<path d="M766 306 Q767 277 787 275 Q806 275 812 310 Q791 292 766 311Z" fill="#282822"/>'
-      # Arms extend forward to STEERING, not sideways to passengers.
-      '<path d="M753 363 Q728 356 722 344 M826 365 Q833 354 827 342" stroke="#a47757" stroke-width="12" fill="none" stroke-linecap="round"/>'
+      '<path d="M743 384 Q746 347 769 344 L813 344 Q833 353 835 385 V422 H734Z" fill="#789083" stroke="#445c51" stroke-width="4"/>'
+      '<path d="M774 349 V397 M808 352 V397" stroke="#a2b9a9" stroke-width="3" opacity=".58"/>'
+      '<path d="M772 334 L771 355 Q790 362 808 348 L807 333Z" fill="#ae825f"/>'
+      '<ellipse cx="790" cy="311" rx="23" ry="32" fill="#a47757" stroke="#72523e" stroke-width="3"/>'
+      '<path d="M768 307 Q768 278 789 276 Q807 279 813 310 Q790 294 768 309Z" fill="#292923"/>'
+      '<path d="M751 367 Q731 357 742 346 M827 368 Q815 353 795 345" stroke="#b38664" stroke-width="12" fill="none" stroke-linecap="round"/>'
       '</g>'
-      '<circle cx="783" cy="343" r="29" fill="none" stroke="#2a3b3b" stroke-width="8"/>'
-      '<path d="M783 343 L781 322 M783 343 L757 353 M783 343 L806 354" stroke="#2d3d3b" stroke-width="4"/>'
+      '<path d="M711 204 V465 M861 202 V468" fill="none" stroke="#d2c4a3" stroke-width="7" opacity=".87"/>'
+      '<path d="M711 211 V466 M861 209 V470" fill="none" stroke="#f4e6c7" stroke-width="2" opacity=".55"/>'
       '</g>'
     )
+
 
 def interior_establish(t):
     # Camera installed near rear seats, looking towards windscreen.
@@ -197,14 +203,20 @@ def interior_establish(t):
     for x in (530,590,649,708,766):
         ang=2*sin(t*2.1+x*.014)
         q.append(f'<g transform="rotate({F(ang)} {x} 159)"><path d="M{x} 160 V201" stroke="#767868" stroke-width="5"/><path d="M{x-12} 196 Q{x} 218 {x+12} 196 L{x+7} 185 H{x-7}Z" fill="#d7b97d" stroke="#8e836a" stroke-width="3"/></g>')
-    # Correct depth order: far seats first, then near seats; NO seat overlaps driver.
-    for row,(y,s,lx,rx) in enumerate([(445,.48,436,838),(535,.72,336,939),(655,1.0,216,1063)]):
-        q.append(rider_back(lx,y-6,s*.85,row,t))
-        q.append(rider_back(rx,y-6,s*.85,row+6,t))
-        q.append(seatback(lx,y,s,"left",row))
-        q.append(seatback(rx,y,s,"right",row))
-    # Standing person only on aisle, holding a rail (not overlapping the steering).
-    q += ['<g id="v5-standing-aisle-passenger">',
+    # Genuine 2+2 ordinary-bus bench layout: two cushions on each side
+    # at each depth. Passage between inner seat edges stays clear.
+    for row,(y,s,lx,rx,split) in enumerate([
+        (447,.46,382,890,50),
+        (539,.66,290,982,75),
+        (652,.91,203,1075,93),
+    ]):
+        for side,center,sign in (("left",lx,1),("right",rx,-1)):
+            for seat_number,xx in enumerate((center-sign*split*.5,center+sign*split*.5)):
+                q.append(rider_back(xx,y-6,s*.76,row*4+seat_number+(0 if side=="left" else 10),t))
+                q.append(seatback(xx,y,s*.85,side,row))
+    # Perspective-sized standing rider is in the *mid* aisle and does
+    # not occlude the front-right driving compartment.
+    q += ['<g id="v5-standing-aisle-passenger" transform="translate(154 171) scale(.70)">',
           '<path d="M633 482 L619 650 M659 484 L675 648" stroke="#53616c" stroke-width="20" fill="none" stroke-linecap="round"/>',
           '<path d="M612 650 L622 658 M664 649 L683 657" stroke="#303b40" stroke-width="14" stroke-linecap="round"/>',
           '<path d="M606 361 Q640 342 673 364 L665 487 H611Z" fill="#c18f66" stroke="#645447" stroke-width="4"/>',
