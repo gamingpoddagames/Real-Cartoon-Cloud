@@ -65,6 +65,9 @@ def human(x=0,y=0,scale=1,kind="male",pose="stand",view="threequarter",
     hair="#292524" if female else "#302521"
     side=(view=="side")
     front=(view=="front")
+    if side:
+        from side_profile import figure as proper_side_figure
+        return proper_side_figure(x,y,scale,kind,pose,expression,t,shirt,skin)
     stroke="#43312b"
     swing=sin(t*6)*5 if pose=="walk" else 0
     talking=pose=="talk" or expression in ("talk","surprised")
@@ -169,6 +172,13 @@ def human(x=0,y=0,scale=1,kind="male",pose="stand",view="threequarter",
         head.append(path("M-8 -293 Q1 -298 13 -293",stroke="#7e4f40",sw=2))
     else:
         head.append(path("M-5 -294 Q3 -291 12 -294",stroke="#8f554a",sw=1.8))
+    if view=="threequarter":
+        # Project the near cheek and silhouette to reveal a true off-axis
+        # 3/4 facing pose (not identical to frontal drawing).
+        head.append(path("M19 -329 Q33 -320 29 -307 Q27 -294 16 -288",
+                         stroke=skinshadow,sw=2.1,extra='opacity=".8"'))
+        head.append(path("M3 -314 Q9 -306 11 -301",
+                         stroke="#936954",sw=1.6))
     # Neck->head pivot at y=-284. Optional head movement affects head only.
     q.append(f'<g transform="translate(0 26) rotate({f(head_turn)} 0 -310)">{"".join(head)}</g>')
     return g(x,y,scale,"".join(q),id="human-"+escape(kind)+"-"+escape(pose))
