@@ -352,7 +352,6 @@ def interior(t):
     q=['<g id="v3-interior">',
        '<rect width="1280" height="720" fill="#c4c9c1"/>',
        '<rect width="1280" height="465" fill="#aec9c7"/>',
-       window_landscape(t,"left"),window_landscape(t,"right"),
        # Main front windscreen with clear landscape and driver/right-hand steering.
        '<path d="M474 181 H812 V339 H474Z" fill="#bedbd1" stroke="#697672" stroke-width="12"/>',
        '<g clip-path="url(#v3wind)">',
@@ -365,10 +364,13 @@ def interior(t):
        '<path d="M0 0 H1280 V142 Q640 196 0 142Z" fill="#e9dec7" stroke="#9e9d8b" stroke-width="7"/>',
        '<path d="M0 143 L445 193 L463 429 L0 558Z" fill="#b8afa0" stroke="#7f887e" stroke-width="5"/>',
        '<path d="M1280 143 L829 194 L817 425 L1280 560Z" fill="#b8afa0" stroke="#7f887e" stroke-width="5"/>',
-       '<path d="M450 357 H817 L1248 720 H26Z" fill="url(#v3floor)"/>',
-       '<path d="M460 362 L150 720 M811 362 L1129 720" stroke="#c4b49d" stroke-width="8" opacity=".74"/>',
+       '<path d="M565 357 H713 L805 720 H475Z" fill="url(#v3floor)"/>',
+       '<path d="M565 362 L474 720 M713 362 L805 720" stroke="#c4b49d" stroke-width="8" opacity=".74"/>',
        '<path d="M630 362 L636 720" stroke="#e0d0ad" stroke-width="4" opacity=".25"/>',
        '<path d="M0 146 L440 192 M1280 146 L833 193" stroke="#dad5be" stroke-width="9"/>',
+       # The landscape must be drawn AFTER the opaque walls, but BEFORE glass
+       # frames; the older stage hid the entire moving scenery behind a wall.
+       window_landscape(t,"left"),window_landscape(t,"right"),
        # Distinct left / right side window frames: not fake floating windows.
        '<rect x="17" y="221" width="277" height="244" rx="9" fill="none" stroke="#e9dfc6" stroke-width="15"/>',
        '<rect x="989" y="221" width="277" height="244" rx="9" fill="none" stroke="#e9dfc6" stroke-width="15"/>',
@@ -409,16 +411,16 @@ def interior(t):
       actor(170,637,1.05,"woman",True,t,.75*max(0,sin(11*t)) if woman_talk else 0,
             .46 if woman_talk else 0,seed=11),
       # Bag is placed on the vacant foreground seat, clearly not floating in aisle.
-      seat(447,611,.76,"right"),
-      bag(448,548,t),
-      actor(755,698,1.03,"man",False,t,.7*max(0,sin(10.5*t)) if man_talk else 0,
+      seat(388,611,.77,"right"),
+      bag(386,548,t),
+      actor(701,698,1.03,"man",False,t,.7*max(0,sin(10.5*t)) if man_talk else 0,
             .7 if man_talk else .1,seed=15),
     ]
     # Glossy window edges, bars, and swaying hanging straps are foremost details.
     for xx in (135,245,353,464,575,688,797,909,1022,1137):
         q.append(strap(xx,t,xx*.017))
-    q += ['<path d="M433 185 L428 716 M851 184 L855 715" fill="none" stroke="#d2bea0" stroke-width="10"/>',
-          '<path d="M435 185 L431 715 M853 186 L857 716" fill="none" stroke="#fff0c9" stroke-width="2" opacity=".55"/>',
+    q += ['<path d="M505 184 L501 690 M819 184 L823 691" fill="none" stroke="#d2bea0" stroke-width="8" opacity=".8"/>',
+          '<path d="M507 184 L503 691 M821 185 L825 692" fill="none" stroke="#fff0c9" stroke-width="2" opacity=".45"/>',
           '<rect x="0" y="0" width="1280" height="720" fill="#fbe2ae" opacity=".035"/>',
           '</g>']
     return ''.join(q)
