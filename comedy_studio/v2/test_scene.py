@@ -1,5 +1,9 @@
 """Fast offline checks for the 2D drawing composition, no network or upload."""
 import unittest
+import tempfile
+import wave
+from pathlib import Path
+from soundscape import write_ambience
 from PIL import ImageChops
 from scene import scene_svg, read_story, draw_frame
 
@@ -32,6 +36,27 @@ class ComedyV2Tests(unittest.TestCase):
         self.assertIsNotNone(ImageChops.difference(ext,inside).getbbox())
         for im in (ext,inside):
             self.assertGreater(len(im.resize((120,68)).getcolors(8192) or []),50)
+
+
+    def test_living_street_is_animated_without_repeat_frames(self):
+        a=scene_svg(.5)
+        b=scene_svg(1.3)
+        self.assertNotEqual(a,b)
+        self.assertIn("living-street-back",a)
+        self.assertIn("living-street-front",a)
+        self.assertIn("busPaint",a)
+        self.assertIn("window-haze",scene_svg(6.2))
+
+    def test_original_ambient_sound_is_valid_pcm(self):
+        with tempfile.TemporaryDirectory() as folder:
+            path=write_ambience(Path(folder)/"ambience.wav",seconds=1.0)
+            with wave.open(str(path),"rb") as f:
+                self.assertEqual(f.getnchannels(),1)
+                self.assertEqual(f.getframerate(),16000)
+                self.assertEqual(f.getnframes(),16000)
+                samples=f.readframes(16000)
+                self.assertNotEqual(samples,bytes(len(samples)))
+
 
 
 if __name__=="__main__":
