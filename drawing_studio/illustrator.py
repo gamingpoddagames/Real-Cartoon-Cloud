@@ -46,7 +46,7 @@ def defs():
     <linearGradient id="sky2d" x2="0" y2="1"><stop stop-color="#8ac5de"/><stop offset=".62" stop-color="#d9e7d5"/><stop offset="1" stop-color="#f8e0bd"/></linearGradient>
     <linearGradient id="street2d" x2="0" y2="1"><stop stop-color="#697477"/><stop offset="1" stop-color="#434e56"/></linearGradient>
     <linearGradient id="glass2d" x2="0.1" y2="0" x1=".8" y1="1"><stop stop-color="#c2e0dc"/><stop offset=".35" stop-color="#6196a7"/><stop offset="1" stop-color="#315469"/></linearGradient>
-    <pattern id="inkGrain" width="21" height="23" patternUnits="userSpaceOnUse"><path d="M5 11 l5 -1 M15 19 l3 -1" stroke="#645d57" opacity=".07" stroke-width=".7"/></pattern>
+    <pattern id="inkGrain" width="21" height="23" patternUnits="userSpaceOnUse"><path d="M5 11 l5 -1 M15 19 l3 -1" stroke="#645d57" opacity=".055" stroke-width=".7"/></pattern>
     </defs>"""
 
 @register("human")
@@ -73,8 +73,8 @@ def human(x=0,y=0,scale=1,kind="male",pose="stand",view="threequarter",
     torso=sin(t*1.6)*1.2
     q=[ell(2,3,44,8,"#1f2927",stroke="none"),
        # full legs from hips through properly hinged knees to shoes
-       path(f"M-18 -139 Q-29 -83 {-27+swing:.2f} -49 L{-27+swing:.2f} -11",pants,stroke,18),
-       path(f"M18 -139 Q24 -81 {26-swing:.2f} -48 L{28-swing:.2f} -10",pants,stroke,18),
+       path(f"M-18 -139 Q-29 -83 {-27+swing:.2f} -49 L{-27+swing:.2f} -11",pants,stroke,24),
+       path(f"M18 -139 Q24 -81 {26-swing:.2f} -48 L{28-swing:.2f} -10",pants,stroke,24),
        path("M-17 -130 Q-29 -96 -30 -77",stroke=pantshade,sw=2.3),
        path("M22 -127 Q25 -97 26 -79",stroke=pantshade,sw=2.2),
        path(f"M{-27+swing-11:.2f} -8 Q{-27+swing+9:.2f} -12 {-27+swing+22:.2f} -2 L{-27+swing+19:.2f} 4 L{-27+swing-10:.2f} 4 Z",
