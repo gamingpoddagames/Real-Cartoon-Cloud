@@ -1,0 +1,58 @@
+{
+  "title": "Sri Lankan Bus Comedy — Visual Storyboard",
+  "background": "street",
+  "assets": [
+    {
+      "type": "bus",
+      "x": 775,
+      "y": 556,
+      "scale": 0.83,
+      "animation": "bus",
+      "speed": 0.11,
+      "amplitude": 1,
+      "depth": 1
+    },
+    {
+      "type": "human",
+      "x": 215,
+      "y": 658,
+      "kind": "male",
+      "pose": "walk",
+      "view": "threequarter",
+      "expression": "neutral",
+      "scale": 1.05,
+      "animation": "walk",
+      "speed": 0.25,
+      "amplitude": 1,
+      "depth": 2
+    },
+    {
+      "type": "human",
+      "x": 375,
+      "y": 658,
+      "kind": "female",
+      "pose": "wave",
+      "view": "front",
+      "expression": "smile",
+      "scale": 1.01,
+      "animation": "breathe",
+      "speed": 1,
+      "amplitude": 1,
+      "depth": 3
+    },
+    {
+      "type": "dog",
+      "x": 430,
+      "y": 578,
+      "scale": 0.42,
+      "depth": 4
+    },
+    {
+      "type": "plant",
+      "x": 1195,
+      "y": 533,
+      "scale": 0.55,
+      "depth": 2
+    }
+  ]
+}
