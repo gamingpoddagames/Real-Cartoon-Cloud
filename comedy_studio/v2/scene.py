@@ -23,32 +23,20 @@ def read_story(path=DEFAULT_STORY):
 
 
 def scene_svg(t):
-    exterior = t < 4.4
-    mode = "exterior" if exterior else "interior"
-    # A slow camera push-in on the interior gives some depth without spurious rotations.
-    if exterior:
-        # Painterly perspective: distance and pedestrians behind bus; light foreground
-        # detail in front. The bus remains the last principal actor on the street.
-        parallax=2.2*math.sin(t*.53)
-        art=(
-            background(mode,t)
-            +f'<g transform="translate({parallax:.2f} 0)">'+exterior_back(t)+'</g>'
-            +cast(mode,t)
-            +bus(t)
-            +exterior_front(t)
-        )
+    """A staged 2D camera: outside for bus arrival; inside for the story.
+
+    V3 rebuild is isolated: the older V2 helper modules remain in the repo,
+    so existing Andare/Jungle and former previews are not touched.
+    """
+    from cinematic_v3 import defs, street, hero_bus, interior, shading
+    if t < 4.4:
+        world = street(t) + hero_bus(t)
     else:
-        # Human-sized bus vibration only: no full-body rotation or camera flipping.
-        zoom=1+min(.032,max(0,(t-4.4)*.005))
-        vibration=0.75*math.sin(t*6.7)+0.4*math.sin(t*11.2)
-        tx=-640*(zoom-1)
-        ty=-350*(zoom-1)+vibration
-        art=background(mode,t)+interior_back(t)+cast(mode,t)+interior_front(t)
-        art=f'<g transform="translate({tx:.2f},{ty:.2f}) scale({zoom:.5f})">{art}</g>'
-    art+=finish_grade(t)
+        world = interior(t)
     return (
-        '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">'
-        +art+'</svg>'
+        '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"'
+        ' viewBox="0 0 1280 720">'
+        + defs() + world + shading() + '</svg>'
     )
 
 
