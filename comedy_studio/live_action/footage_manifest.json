@@ -1,0 +1,86 @@
+{
+  "version": 1,
+  "project": "Sinhala Comedy Stories — real-life footage test",
+  "disclaimer": "Licensed real stock footage. It does not depict the fictional bus joke being acted, and the recorded people are not the Sinhala dialogue performers.",
+  "sources": [
+    {
+      "id": "bus_arrives",
+      "role": "exterior",
+      "country": "not verified Sri Lanka",
+      "source_page": "https://www.pexels.com/video/passenger-bus-making-a-stop-on-designated-bus-stops-2950082/",
+      "download": "https://www.pexels.com/download/video/2950082/",
+      "license": "Pexels Free License",
+      "attribution": "George Morina / Pexels",
+      "human_actors": false
+    },
+    {
+      "id": "actual_passengers",
+      "role": "passengers",
+      "country": "unspecified",
+      "source_page": "https://www.pexels.com/video/people-inside-a-bus-855478/",
+      "download": "https://www.pexels.com/download/video/855478/",
+      "license": "Pexels Free License",
+      "attribution": "Pixabay / Pexels",
+      "human_actors": true
+    },
+    {
+      "id": "women_bus",
+      "role": "women",
+      "country": "unspecified",
+      "source_page": "https://www.pexels.com/video/two-women-travelling-by-bus-5711488/",
+      "download": "https://www.pexels.com/download/video/5711488/",
+      "license": "Pexels Free License",
+      "attribution": "Pexels contributor (see source page)",
+      "human_actors": true
+    },
+    {
+      "id": "cabin",
+      "role": "interior",
+      "country": "Japan (as tagged by source)",
+      "source_page": "https://www.pexels.com/video/interior-view-of-public-bus-in-urban-city-31313710/",
+      "download": "https://www.pexels.com/download/video/31313710/",
+      "license": "Pexels Free License",
+      "attribution": "Pexels contributor (see source page)",
+      "human_actors": true
+    },
+    {
+      "id": "sri_lanka_road",
+      "role": "exterior_fallback",
+      "country": "Sri Lanka",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Street_scene_in_Sri_Lanka.webm",
+      "commons_title": "File:Street scene in Sri Lanka.webm",
+      "license": "CC BY-SA 3.0",
+      "attribution": "Cherubino / Wikimedia Commons",
+      "human_actors": false
+    },
+    {
+      "id": "bus_cabin_fallback",
+      "role": "interior_fallback",
+      "country": "Philippines",
+      "source_page": "https://commons.wikimedia.org/wiki/File:Philippine_Bus_Interior.webm",
+      "commons_title": "File:Philippine Bus Interior.webm",
+      "license": "CC0 1.0",
+      "attribution": "Kpubkalanami / Wikimedia Commons",
+      "human_actors": false
+    },
+    {
+      "id": "bus_passenger_fallback",
+      "role": "passengers_fallback",
+      "country": "India",
+      "source_page": "https://commons.wikimedia.org/wiki/File:A_man_boarding_a_moving_bus.webm",
+      "commons_title": "File:A man boarding a moving bus.webm",
+      "license": "CC BY 4.0",
+      "attribution": "Yathra Visheshangal / Wikimedia Commons",
+      "human_actors": true
+    }
+  ],
+  "editing": {
+    "use_genuine_motion_video_only": true,
+    "never_show_drawings": true,
+    "no_ai_images": true,
+    "no_3d": true,
+    "no_synthetic_faces": true,
+    "required_real_human_source": true,
+    "publish": false
+  }
+}
