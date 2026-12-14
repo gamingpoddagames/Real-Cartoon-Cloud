@@ -11,19 +11,25 @@ def ease(v):
     return v*v*(3-2*v)
 
 def shot(t):
-    # Spatially consistent 2D edit: wide right-hand-driver view only once,
-    # then cut to the cross-aisle two-shot. No artificial zoom into the driver.
+    """V8 editor shots grounded to the physically modelled 2D bus.
+
+    The old V7 1.14x cut barely showed people's expressions. These are true
+    close-ups on their faces, hands and the seat, NOT a zoom into the driver.
+    All frames are 16:9 and keep environmental context at important beats.
+    """
     if t < 4.4:
-        return 1.0, 640, 360, "exterior-arrival"
+        return 1.0,640,360,"exterior-arrival"
     if t < 5.12:
-        return 1.0, 640, 360, "interior-establish"
-    if t < 5.95:
-        return 1.04, 640, 362, "two-shot"
+        return 1.0,640,360,"interior-establish"
+    if t < 5.96:
+        return 1.30,565,429,"two-shot"
     if t < 7.23:
-        return 1.14, 550, 402, "woman-reply"
+        return 1.94,350,465,"woman-reply"
+    if t < 7.86:
+        return 1.88,486,525,"bag-reveal"
     if t < 8.43:
-        return 1.12, 565, 469, "bag-reveal"
-    return 1.14, 552, 412, "woman-reaction"
+        return 1.96,786,475,"man-question"
+    return 1.90,382,469,"woman-reaction"
 
 def transform(t):
     zoom,focus_x,focus_y,_=shot(t)
