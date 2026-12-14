@@ -18,7 +18,7 @@ def p(d,fill="none",stroke=INK,sw=2,extra=""):
 def e(x,y,rx,ry,color,stroke="none",sw=1):
     return f'<ellipse cx="{F(x)}" cy="{F(y)}" rx="{F(rx)}" ry="{F(ry)}" fill="{color}" stroke="{stroke}" stroke-width="{F(sw)}"/>'
 
-def knee_ik(hip,ankle,upper=70.,lower=75.,bend=1.):
+def knee_ik(hip,ankle,upper=74.,lower=73.,bend=1.):
     """Analytical two-link chain, knee forward and never through floor."""
     hx,hy=hip;ax,ay=ankle
     dx=ax-hx;dy=ay-hy
