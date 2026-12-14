@@ -6,6 +6,7 @@ from pathlib import Path
 from soundscape import write_ambience
 from PIL import ImageChops
 from scene import scene_svg, read_story, draw_frame
+from director_v4 import shot
 
 
 class ComedyV2Tests(unittest.TestCase):
@@ -51,6 +52,23 @@ class ComedyV2Tests(unittest.TestCase):
         self.assertIn("v3sideright",inside)
         self.assertGreater(inside.count("v3seat"),5)
         self.assertGreater(inside.count("v3cloth"),1)
+
+    def test_v4_camera_cuts_match_story_beats(self):
+        self.assertEqual(shot(0.3)[3],"exterior-arrival")
+        self.assertEqual(shot(5.0)[3],"two-shot")
+        self.assertEqual(shot(6.4)[3],"woman-reply")
+        self.assertEqual(shot(7.7)[3],"bag-reveal")
+        self.assertEqual(shot(9.0)[3],"woman-reaction")
+
+    def test_reach_and_bag_retrieval_animate(self):
+        from cinematic_v3 import interior
+        a=interior(6.1)
+        b=interior(7.75)
+        c=interior(9.2)
+        self.assertNotEqual(a,b)
+        self.assertNotEqual(b,c)
+        self.assertIn("v3-story-bag",a)
+        self.assertIn("v3-story-bag",c)
 
     def test_original_ambient_sound_is_valid_pcm(self):
         with tempfile.TemporaryDirectory() as folder:
