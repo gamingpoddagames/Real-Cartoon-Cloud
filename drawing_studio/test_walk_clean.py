@@ -11,6 +11,7 @@ class WalkBusV22(unittest.TestCase):
         # The earlier backward-knee formula visually broke the whole walk.
         kp=knee((0.,-129.),(0.,-6.))
         self.assertGreater(kp[0],0.)  # knee toward nose (screen RIGHT)
+        self.assertLess(kp[0],13.)  # planted leg must be NEAR STRAIGHT
         self.assertLess(kp[1],-40.)
         self.assertGreater(kp[1],-110.)
         # Static bus actor may sway slightly but never moves shoe positions.
