@@ -12,6 +12,7 @@ Design invariants:
 from math import sin,cos,pi
 from html import escape
 from cinematic_v3 import defs as base_defs, street as old_street, actor as v3_actor, bag as v3_bag
+from cabin_detail_v6 import interior_fittings, dialogue_fittings
 
 def F(v): return f"{v:.2f}"
 
@@ -203,6 +204,7 @@ def interior_establish(t):
     for x in (530,590,649,708,766):
         ang=2*sin(t*2.1+x*.014)
         q.append(f'<g transform="rotate({F(ang)} {x} 159)"><path d="M{x} 160 V201" stroke="#767868" stroke-width="5"/><path d="M{x-12} 196 Q{x} 218 {x+12} 196 L{x+7} 185 H{x-7}Z" fill="#d7b97d" stroke="#8e836a" stroke-width="3"/></g>')
+    q.append(interior_fittings(t))
     # Genuine 2+2 ordinary-bus bench layout: two cushions on each side
     # at each depth. Passage between inner seat edges stays clear.
     for row,(y,s,lx,rx,split) in enumerate([
@@ -271,6 +273,7 @@ def dialogue_bus(t):
           seat_profile(275,657,1.15,"left"), seat_profile(496,655,.96,"left"),
           '<path id="v5-dialogue-aisle" d="M610 488 H1260 V720 H615Z" fill="#6b756f" opacity=".38"/>',
           '<path d="M623 506 V720" stroke="#cbbda1" stroke-width="6" opacity=".55"/>']
+    q.append(dialogue_fittings(t))
     lady_speaks=(6.0<=t<7.2) or (8.45<=t<9.9)
     man_speaks=(4.6<=t<5.9) or (7.25<=t<8.4)
     reach=ease((t-7.24)/.34)*(1-ease((t-8.1)/.2))
