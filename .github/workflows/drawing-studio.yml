@@ -82,6 +82,14 @@ jobs:
           test -s drawing_studio/output/real_life_2d_v19.mp4
           test -s drawing_studio/output/bus_seated_rail.png
           test -s drawing_studio/output/street_walk.png
+      - name: Render V20 true-forward 2D bus approach and reference-correct cabin
+        run: |
+          python drawing_studio/cinema_v20.py \
+            --output drawing_studio/output/real_life_2d_v20.mp4 \
+            --seconds 6 --fps 18
+          test -s drawing_studio/output/real_life_2d_v20.mp4
+          test -s drawing_studio/output/v20_bus_inside.png
+          test -s drawing_studio/output/v20_forward_walk.png
       - name: Validate SVG, PNG, H264 animation and source assets
         run: |
           python - <<'PY'
@@ -96,7 +104,10 @@ jobs:
                        "custom_bus_comedy.png","custom_village.png",
                        "2d_world_motion_preview.mp4",
                        "street_start.png","street_walk.png","bus_seated_rail.png",
-                       "bus_life.png","real_life_2d_v19.mp4"]:
+                       "bus_life.png","real_life_2d_v19.mp4",
+                       "v20_forward_arrival.png","v20_forward_walk.png",
+                       "v20_bus_inside.png","v20_bus_passengers.png",
+                       "real_life_2d_v20.mp4"]:
               path=out/file
               assert path.exists() and path.stat().st_size>4000,(file,"missing/empty")
           mp4=out/"2d_world_motion_preview.mp4"
@@ -113,7 +124,14 @@ jobs:
           st=next(s for s in data["streams"] if s["codec_type"]=="video")
           assert int(st["width"])==1280 and int(st["height"])==720
           assert 5.8<float(data["format"]["duration"])<6.2
-          print("PASS: 2D drawings, editable SVG, V19 full articulated 2D motion MP4")
+          v20=out/"real_life_2d_v20.mp4"
+          v20_meta=json.loads(subprocess.check_output(
+            ["ffprobe","-v","error","-show_streams","-show_format",
+             "-of","json",str(v20)],text=True))
+          vv=next(s for s in v20_meta["streams"] if s["codec_type"]=="video")
+          assert int(vv["width"])==1280 and int(vv["height"])==720
+          assert 5.8<float(v20_meta["format"]["duration"])<6.2
+          print("PASS: brand new V20 forward motion + new bus interior MP4")
           PY
       - name: Upload 2D original art and animation previews only
         uses: actions/upload-artifact@v4
