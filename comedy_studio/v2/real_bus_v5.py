@@ -14,6 +14,7 @@ from html import escape
 from cinematic_v3 import defs as base_defs, street as old_street, actor as v3_actor, bag as v3_bag
 from cabin_detail_v6 import interior_fittings, dialogue_fittings
 from human_real_v7 import actor as real_actor, defs as human_defs
+from human_life_v8 import performance
 from bus_material_real_v7 import seatback as material_seatback, exterior_finish, defs as material_defs
 from street_real_v7 import street as real_street
 
@@ -282,25 +283,28 @@ def dialogue_bus(t):
           '<path id="v5-dialogue-aisle" d="M610 488 H1260 V720 H615Z" fill="#6b756f" opacity=".38"/>',
           '<path d="M623 506 V720" stroke="#cbbda1" stroke-width="6" opacity=".55"/>']
     q.append(dialogue_fittings(t))
-    lady_speaks=(6.0<=t<7.2) or (8.45<=t<9.9)
-    man_speaks=(4.6<=t<5.9) or (7.25<=t<8.4)
-    reach=ease((t-7.24)/.34)*(1-ease((t-8.1)/.2))
+    woman_perf=performance(t,"woman")
+    man_perf=performance(t,"man")
     pickup=ease((t-8.6)/.65)
-    # Physically connected woman, bag and standing man's body. Human V7 draws
-    # the shoulder, elbow, wrist and fingers on a single articulated chain.
+    # Bag, seat and articulating woman use one real-world 2D coordinate system.
+    # The original V3 bag drawing has its own small move; compensate exactly.
     bag_x=495-10*pickup
     bag_y=560+55*pickup
     bag_translation_x=7*ease((t-7.3)/.7)-104*ease((t-8.55)/.7)
     bag_translation_y=-17*ease((t-8.55)/.7)
     hand_target=(bag_x+bag_translation_x,bag_y+bag_translation_y-65)
-    target=hand_target if pickup>0 else None
-    q.append(real_actor(274,730,1.12,"woman",True,t,
-                        .72*max(0,sin(t*11)) if lady_speaks else 0,
-                        .32 if lady_speaks else 0,seed=11,target_hand=target))
+    # Bag first so the woman's hand is rendered over the handle, not behind it.
     q.append(v3_bag(bag_x,bag_y,t))
-    q.append(real_actor(855,697,1.05,"man",False,t,
-                        .7*max(0,sin(t*10)) if man_speaks else 0,
-                        .43 if man_speaks else 0,seed=15,reach=reach))
+    q.append(real_actor(
+        274,730,1.12,"woman",True,t,
+        voice=woman_perf["voice"],gesture=woman_perf["gesture"],seed=11,
+        look=woman_perf["look"],nod_override=woman_perf["nod"],
+        target_hand=hand_target if pickup>.015 else None,
+        reach_progress=pickup))
+    q.append(real_actor(
+        855,697,1.05,"man",False,t,
+        voice=man_perf["voice"],gesture=man_perf["gesture"],seed=15,
+        look=man_perf["look"],nod_override=man_perf["nod"],reach=man_perf["reach"]))
     q += ['<path d="M740 153 V686" stroke="#d9c09b" stroke-width="12"/>',
           '<path d="M741 155 L739 686" stroke="#fff0c8" stroke-width="3" opacity=".6"/>',
           '<rect width="1280" height="720" fill="url(#v5sun)" opacity=".12"/>',
