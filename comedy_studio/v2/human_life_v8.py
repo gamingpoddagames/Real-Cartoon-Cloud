@@ -37,7 +37,7 @@ def face_overpaint(gender,t,voice,seed,look=0,react=0):
     tilt=sin(t*1.5+seed)*.4
     jaw=voice*2.0
     q=['<g id="v8-human-face-detail">',
-       '<path d="M-26 -275 Q-23 -294 -1 -298 Q24 -297 32 -277 Q39 -258 24 -236 Q10 -224 1 -225 Q-15 -233 -26 -249Z" fill="url(#v8faceShade)" opacity=".73"/>',
+       '<path d="M-26 -275 Q-23 -294 -1 -298 Q24 -297 32 -277 Q39 -258 24 -236 Q10 -224 1 -225 Q-15 -233 -26 -249Z" fill="url(#v8faceShade)" opacity=".23"/>',
        '<ellipse cx="-18" cy="-241" rx="11" ry="9" fill="url(#v8cheek)"/>',
        '<ellipse cx="18" cy="-241" rx="10" ry="9" fill="url(#v8cheek)"/>',
        '<path d="M-16 -291 Q-25 -283 -27 -269" fill="none" stroke="#f3c9a7" stroke-width="2" opacity=".46"/>',
@@ -107,14 +107,14 @@ def performance(t,kind):
         respond=smooth((t-5.8)/.3)*(1-smooth((t-7.25)/.3))
         retrieve=smooth((t-8.50)/.72)
         emph=smooth((t-8.6)/.25)*(1-smooth((t-9.6)/.35))
-        jaw=(.12+.88*max(0,sin(t*12.1)**1.7)) if speaking else 0
+        jaw=(.12+.88*max(0,sin(t*12.1))**1.7) if speaking else 0
         nod=1.7*sin(t*.88+11)+4.0*respond+3.0*emph
         look=(.48+.17*respond-.38*retrieve)
         gesture=.30*respond+.18*emph
         return dict(voice=jaw,gesture=gesture,nod=nod,look=look)
     speaking=(4.6 <= t < 5.9) or (7.25 <= t < 8.4)
     point=smooth((t-7.3)/.27)*(1-smooth((t-8.12)/.21))
-    jaw=(.14+.86*max(0,sin(t*11.3+.3)**1.7)) if speaking else 0
+    jaw=(.14+.86*max(0,sin(t*11.3+.3))**1.7) if speaking else 0
     nod=1.1*sin(t*1.1+15)+3.1*point
     look=.25-.17*point
     gesture=.25*(1 if speaking else 0)+.69*point
