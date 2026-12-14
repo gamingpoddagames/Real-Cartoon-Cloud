@@ -34,6 +34,23 @@ def prepare(root):
     s=p.read_text(encoding='utf-8');new=replace_colors(s,VILLAGE)
     assert new!=s,'Pinned village palette did not match'
     p.write_text(new,encoding='utf-8')
+    # Recolor only the active house SVG function, preserving geometry and all other scenery.
+    p=root/'village_scenery_v4.py'
+    s=p.read_text(encoding='utf-8')
+    a=s.index('def house(');b=s.index('def paddies(',a)
+    muted={'#DCAB69':'#C5B49A','#D09B61':'#B7A48C','#E0B77B':'#D0BEA4',
+           '#B26740':'#96765E','#9C603B':'#856C58','#BA7145':'#A1846B',
+           '#B17A46':'#A08B72','#EAC187':'#D5C5AD','#B78149':'#A18B73',
+           '#C48C55':'#B5A28A','#E5BA7B':'#CDBCA4','#BE8752':'#AE9B83',
+           '#BA8C4E':'#9C876B','#D1A362':'#B5A087','#E0B779':'#C2AF94',
+           '#CBA05F':'#B09B80','#DEBA78':'#C4B298','#DFC07D':'#C3AF8C',
+           '#AE7D47':'#79634F','#B88C50':'#8D765D','#D1A16C':'#B5A38D',
+           '#BC8B54':'#A39078','#AA7945':'#907D65','#DAA16B':'#B58E72'}
+    house=replace_colors(s[a:b],muted)
+    assert house!=s[a:b],'Pinned house palette did not match'
+    new=s[:a]+house+s[b:]
+    compile(new,str(p),'exec')
+    p.write_text(new,encoding='utf-8')
     p=root/'jungle_animals.py'
     s=p.read_text(encoding='utf-8')
     a=s.index('def forest_detail(');b=s.index('def shaded(',a)
