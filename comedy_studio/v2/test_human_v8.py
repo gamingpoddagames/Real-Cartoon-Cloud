@@ -38,6 +38,14 @@ class HumanLifeV8Tests(unittest.TestCase):
         self.assertIn("v7-human-man",s)
         self.assertIn("v8faceShade",s)
 
+    def test_aisle_man_holds_real_pole_and_woman_reacts(self):
+        man_scene=scene_svg(8.12)
+        reaction_scene=scene_svg(9.2)
+        self.assertIn("v8-grip-rail",man_scene)
+        self.assertIn("v5-grasp-bag",reaction_scene)
+        self.assertGreater(performance(9.2,"woman")["react"],.5)
+        self.assertEqual(performance(6.3,"woman")["react"],0)
+
     def test_hand_reach_is_smooth_and_world_anchored(self):
         start=actor(274,730,1.12,"woman",True,8.59,seed=11,
                     target_hand=(390,500),reach_progress=.02)
