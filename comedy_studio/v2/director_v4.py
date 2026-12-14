@@ -26,7 +26,7 @@ def shot(t):
     if t < 7.23:
         return 1.94,350,465,"woman-reply"
     if t < 7.86:
-        return 1.88,486,525,"bag-reveal"
+        return 1.88,425,525,"bag-reveal"
     if t < 8.43:
         return 1.96,786,475,"man-question"
     return 1.90,382,469,"woman-reaction"
