@@ -14,9 +14,12 @@ class WalkBusV22(unittest.TestCase):
         self.assertLess(kp[1],-40.)
         self.assertGreater(kp[1],-110.)
         # Static bus actor may sway slightly but never moves shoe positions.
-        a=draw("male",state="hold_rail",t=.10)
-        b=draw("male",state="hold_rail",t=1.55)
-        self.assertEqual(a,b)
+        a=pose_metrics("hold_rail",.10)
+        b=pose_metrics("hold_rail",1.55)
+        self.assertEqual(a["feet"],b["feet"])
+        self.assertEqual(a["body_rotation"],0.)
+        self.assertFalse(a["root_travel_allowed"])
+        self.assertIn('data-state="hold_rail"',draw("male",state="hold_rail",t=.10))
 
     def test_planted_foot_does_not_slide_in_world(self):
         for root_v,rate,phase in ((50.,1.,.15),(45.,.90,.20)):
