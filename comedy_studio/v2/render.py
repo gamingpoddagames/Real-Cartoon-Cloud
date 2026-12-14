@@ -11,6 +11,7 @@ Optional authentic recorded narration:
 No publishing, no paid API, no AI images. Original ambient foley is added automatically; Sinhala speech requires a real recording. Upscaling is labelled accurately.
 """
 import argparse
+import json
 from pathlib import Path
 import shutil
 import subprocess
@@ -19,6 +20,7 @@ import time
 
 from scene import draw_frame, read_story
 from soundscape import write_ambience
+import speech_sync
 
 ROOT=Path(__file__).resolve().parent
 OUTPUT=ROOT/"output"
@@ -34,6 +36,21 @@ def build_video(args):
     if args.fps<1 or args.fps>60 or args.seconds<=0 or args.seconds>300:
         raise ValueError("Invalid FPS or duration")
     OUTPUT.mkdir(parents=True,exist_ok=True)
+    voice_audio=None
+    duration=float(args.seconds)
+    if args.voice_manifest:
+        if args.audio:
+            raise ValueError("Select one dialogue source: --audio OR --voice-manifest")
+        path=Path(args.voice_manifest)
+        manifest=speech_sync.install(path)
+        voice_audio=path.parent/manifest["soundtrack_file"]
+        if not voice_audio.is_file() or voice_audio.stat().st_size<10000:
+            raise RuntimeError("Verified Sinhala dialogue WAV is missing or empty")
+        if len(manifest["segments"])!=len(story_dialogue := read_story()["dialogue"]):
+            raise RuntimeError("Sinhala voice count does not match the story")
+        duration=float(manifest["duration_seconds"])
+    else:
+        speech_sync.clear()
     output=Path(args.output) if args.output else OUTPUT/"comedy_v2_preview.mp4"
     output.parent.mkdir(parents=True,exist_ok=True)
     story=read_story()
@@ -44,13 +61,13 @@ def build_video(args):
     ]
     # Automatically add ORIGINAL synthetic environment sounds: traffic/engine/birds,
     # no copyrighted music, no fake Sinhala conversation, no network dependency.
-    ambience=write_ambience(OUTPUT/"environment.wav",args.seconds)
-    if args.audio:
-        audio=Path(args.audio)
+    ambience=write_ambience(OUTPUT/"environment.wav",duration)
+    if args.audio or voice_audio:
+        audio=voice_audio if voice_audio else Path(args.audio)
         if not audio.is_file(): raise FileNotFoundError(audio)
         cmd+=["-i",str(audio),"-i",str(ambience),
               "-filter_complex",
-              "[1:a]volume=1.0[voice];[2:a]volume=0.45[amb];[voice][amb]amix=inputs=2:duration=longest:dropout_transition=0[mix]",
+              "[1:a]volume=1.08[voice];[2:a]volume=0.18[amb];[voice][amb]amix=inputs=2:duration=longest:dropout_transition=0:normalize=0[mix]",
               "-map","0:v:0","-map","[mix]","-shortest",
               "-c:a","aac","-b:a","160k"]
     else:
@@ -62,11 +79,14 @@ def build_video(args):
     cmd+=["-c:v","libx264","-preset",args.preset,"-crf","22",
           "-pix_fmt","yuv420p","-movflags","+faststart",str(output)]
     proc=subprocess.Popen(cmd,stdin=subprocess.PIPE)
-    count=int(args.seconds*args.fps)
+    count=round(duration*args.fps)
     start=time.time()
     try:
         for i in range(count):
-            image=draw_frame(i/args.fps,width,height,story)
+            now=i/args.fps
+            speech_sync.set_frame(now)
+            pose_t=speech_sync.visual_time(now)
+            image=draw_frame(pose_t,width,height,story)
             proc.stdin.write(image.tobytes())
             if i in (0,count//2,count-1):
                 print(f"rendered {i+1}/{count} frames",flush=True)
@@ -92,7 +112,8 @@ def parse_args():
     p.add_argument("--seconds",type=float,default=10)
     p.add_argument("--upscale-4k",action="store_true",help="Export 3840x2160 upscaled from 1080p vector raster")
     p.add_argument("--preset",choices=("ultrafast","veryfast","fast","medium"),default="veryfast")
-    p.add_argument("--audio",default="",help="Optional recorded Sinhala narration file, never synthesized silently")
+    p.add_argument("--audio",default="",help="Optional approved human-recorded Sinhala voice WAV")
+    p.add_argument("--voice-manifest",default="",help="Verified two-speaker Sinhala neural soundtrack metadata (never silently skip voice)")
     p.add_argument("--output",default="")
     return p.parse_args()
 
