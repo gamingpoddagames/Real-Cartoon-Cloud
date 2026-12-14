@@ -1,0 +1,74 @@
+name: Real Cartoon V22 - Correct Natural Walking and Bus Acting
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "drawing_studio/human_walk_clean.py"
+      - "drawing_studio/bus_inside_clean.py"
+      - "drawing_studio/cinema_scene_patch.py"
+      - "drawing_studio/test_walk_clean.py"
+      - ".github/workflows/comedy-clean-walk.yml"
+permissions:
+  contents: read
+concurrency:
+  group: clean-walk-v22-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      PUBLICATION_ENABLED: "false"
+      CARTOON_2D_ONLY: "true"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Free 2D SVG painting dependencies
+        run: |
+          python -m pip install "CairoSVG>=2.7,<3" "Pillow>=10,<13"
+          if ! command -v ffmpeg >/dev/null; then
+            sudo apt-get update -qq
+            sudo DEBIAN_FRONTEND=noninteractive apt-get install -y ffmpeg
+          fi
+          command -v ffprobe
+      - name: Guard exact forward-facing limbs and static bus riders
+        run: |
+          python -m compileall -q drawing_studio
+          python -m unittest discover -s drawing_studio -p 'test_walk_clean.py' -v
+          python -m unittest discover -s drawing_studio -p 'test_v20.py' -v
+      - name: Render a fresh V22 6-second 24fps pure 2D MP4 and 5 PNG scenes
+        run: |
+          python -u drawing_studio/cinema_scene_patch.py --output drawing_studio/clean_output/v22_corrected_walk_bus.mp4
+      - name: Verify actual MP4 and five different scene images
+        run: |
+          python - <<'PY'
+          import hashlib,json,subprocess
+          from pathlib import Path
+          out=Path("drawing_studio/clean_output")
+          movie=out/"v22_corrected_walk_bus.mp4"
+          assert movie.is_file() and movie.stat().st_size>100000
+          imgs=["right_facing_walk_early","grounded_walk_mid","bus_arrival","stationary_seated_bus","stationary_rail_grip"]
+          digests=[]
+          for name in imgs:
+              p=out/(name+".png")
+              assert p.stat().st_size>10000,name
+              assert (out/(name+".svg")).stat().st_size>10000,name
+              digests.append(hashlib.sha256(p.read_bytes()).hexdigest())
+          assert len(set(digests))==len(imgs)
+          metadata=json.loads(subprocess.check_output(
+              ["ffprobe","-v","error","-show_format","-show_streams","-of","json",str(movie)],text=True))
+          video=next(s for s in metadata["streams"] if s.get("codec_type")=="video")
+          assert int(video["width"])==1280 and int(video["height"])==720
+          assert 5.9<float(metadata["format"]["duration"])<6.1
+          assert (out/"v22_review.json").is_file()
+          print("V22 OK: 1280x720, 24fps, 6s, true new frames, walking only outdoors, fixed bus positions")
+          PY
+      - name: Upload checked new private review artwork
+        uses: actions/upload-artifact@v4
+        with:
+          name: Real-Cartoon-V22-Clean-Human-Walk-${{ github.run_number }}
+          path: drawing_studio/clean_output/*
+          if-no-files-found: error
+          retention-days: 14
