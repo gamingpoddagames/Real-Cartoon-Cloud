@@ -20,7 +20,7 @@ def build_voice(dialogue,out):
  for speaker in ('ruwan','mala'):model(speaker,bank)
  roles={'ruwan':'andare','mala':'wife'}
  reverse={v:k for k,v in roles.items()}
- acts={'fear':'surprised','comedy':'talk','happy':'talk','neutral':'talk'}
+ acts={'fear':'surprised','comedy':'talk','happy':'talk','neutral':'talk','laugh':'excited'}
  def read_pcm(path):
   return np.frombuffer(subprocess.check_output(['ffmpeg','-v','error','-i',str(path),'-ac','1','-ar',str(SR),'-f','f32le','-']),dtype='<f4').copy()
  rows=[(roles[speaker],str(i),text) for i,(speaker,text,_) in enumerate(dialogue)]
@@ -34,7 +34,14 @@ def build_voice(dialogue,out):
   pcm=read_pcm(out/f'si_line_{i:03}.wav')
   c['speaker']=reverse[c['speaker']]
   c['start']=cursor;c['end']=cursor+len(pcm)/SR
-  c['text']=c['si'];clips.append(pcm)
+  # The final reaction is a nonverbal laugh, not another spoken joke.
+  # Keep the original V4 voice; mark the synthesized laugh separately.
+  if dialogue[i][2]=='laugh':
+   c['kind']='laugh'
+   c['text']='';c['si']=''
+  else:
+   c['kind']='speech';c['text']=c['si']
+  clips.append(pcm)
   cursor=c['end']+([.42,.42,.75,.85,.45][i] if i<5 else .42)
  duration=math.ceil(cursor+1.25)
  samples=np.zeros(duration*SR,np.float32)
@@ -55,5 +62,5 @@ Style: Default,Noto Sans Sinhala,34,&H00FFFFFF,&H00FFFFFF,&H00202020,&H80000000,
 [Events]
 Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
 """
- (out/'sinhala.ass').write_text(header+'\n'.join(f"Dialogue: 0,{stamp(c['start'])},{stamp(c['end'])},Default,,0,0,0,,{c['si']}" for c in cues)+'\n',encoding='utf8')
+ (out/'sinhala.ass').write_text(header+'\n'.join(f"Dialogue: 0,{stamp(c['start'])},{stamp(c['end'])},Default,,0,0,0,,{c['si']}" for c in cues if c.get('kind')!='laugh')+'\n',encoding='utf8')
  return duration,cues
