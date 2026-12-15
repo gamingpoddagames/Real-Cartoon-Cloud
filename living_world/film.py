@@ -63,7 +63,7 @@ def arm_angles(feet,mode):
  if mode=='point':return [(-13,-5),(55,8)]
  if mode=='slip':return [(-68,-47),(76,124)]
  if mode=='sit':return [(-48,-28),(55,110)]
- if mode=='laugh':return [(-13,-5),(74,165)]
+ if mode=='laugh':return [(-15,-5),(24,-78)]
  if mode=='walk':
   return [(-.85*feet[0][0],8-.85*feet[0][0]),
           (-.85*feet[1][0],8-.85*feet[1][0])]
@@ -223,6 +223,14 @@ def directed_head(name,yaw,face,mouth,embarrassed=False):
   art+=path(f'M{left} {top} Q{mid} {top+8*(1-p)} {right} {top} Q{mid} {bottom} {left} {top}Z','#632a39',INK,2.5)
   art+=path(f'M{left+3} {top+2} Q{mid} {top+7*(1-p)} {right-2} {top+2} Q{mid} {top+10*(1-p)+2} {left+3} {top+2}Z','#fff8e8','none')
  return g(art,'scale(-1 1)') if z<0 else art
+def eye_expression(name,t,mode,mouth=0):
+ if mode=='slip':return 'eyes_shocked'
+ # A laugh never forces the eyes permanently shut. Natural brief blinks,
+ # plus occasional squints at the strongest laugh pulse.
+ phase=(t+(0 if name=='ruwan' else 1.3))%3.8
+ if phase<.12:return 'eyes_blink'
+ if mode=='laugh' and mouth>.65 and (t+.14)%1.1<.10:return 'eyes_blink'
+ return 'eyes_open'
 def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None,gaze=None,pitch=0):
  q=custom if custom is not None else pose(name,travel,mode)
  neck=q['neck'];hip=neck+88
@@ -235,7 +243,7 @@ def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None,gaze=None,pitch
   if i==0:limb=limb.replace('#323042','#575365').replace('#fbfcf4','#d4dce2').replace('#9aa4b4','#858e9c')
   leg.append(limb)
  upper_arm,forearm=arm_layers(name,arms,mode)
- face='eyes_shocked' if mode=='slip' else 'eyes_blink' if (t+(0 if name=='ruwan' else 1.3))%3.8<.12 or mode=='laugh' else 'eyes_open'
+ face=eye_expression(name,t,mode,mouth)
  lip='mouth_o' if mode=='slip' and mouth>.12 else 'mouth_open' if mouth>.25 else 'mouth_smile'
  # All face parts use the same head transform. A glance is a local pose,
  # not a mirrored body or disconnected face.
@@ -422,7 +430,7 @@ def puppy(x,y,t,distance=0):
  s+=ell(-3,-37,43,25,'#cf884a',INK,3)+ell(34,-59,31,29,'#e7ad6b',INK,3)+ell(14,-60,13,24,'#94572e',INK,3)+ell(57,-48,21,14,'#ffe7c3',INK,3)+ell(64,-53,8,6,INK)+ell(42,-66,10,12,'#fff',INK,2)+ell(46,-65,4,7,INK)
  s+=path('M10 -33 L29 -38','none','#d9494b',6)+ell(26,-31,6,6,'#ffd05c',INK,2)+path('M43 -43 Q55 -33 64 -44','none',INK,2)
  return ell(x,y,51,8,'#76613e66')+g(s,f'translate({x} {y})')
-DIALOGUE=[('ruwan','මම තමයි මේ ගමේ වැඩකාරයා!','comedy'),('mala','හරි හරි, පාර බලාගෙන යන්න.','neutral'),('ruwan','මේ කෙසෙල් ලෙල්ල මට සුළු දෙයක්!','happy'),('ruwan','අයියෝ!','fear'),('mala','ලෙල්ල මඟ හැරියා. වතුර වළ මඟ හැරුණේ නෑ නේ!','comedy')]
+DIALOGUE=[('ruwan','මම තමයි මේ ගමේ වැඩකාරයා!','comedy'),('mala','හරි හරි, පාර බලාගෙන යන්න.','neutral'),('ruwan','මේ කෙසෙල් ලෙල්ල මට සුළු දෙයක්!','happy'),('ruwan','අයියෝ!','fear'),('mala','හහ්, හහ්, හා හා හා!','laugh')]
 def mouth_levels(t,cues):
  talk={'ruwan':0,'mala':0}
  for cue in cues:
@@ -448,6 +456,24 @@ def audience_weight(t,cues,speaker):
 def audience_gaze(t,cues,speaker,yaw,pitch):
  w=audience_weight(t,cues,speaker)
  return yaw*(1-w),pitch*(1-w)
+def laughter_state(t,u,cues,level):
+ # Keep the laugh tied to its own sound envelope. A silent visual preview
+ # uses the same bounded reaction beat without requiring a voice model.
+ if cues:
+  laugh=[c for c in cues if c.get('kind')=='laugh' and c['speaker']=='mala']
+  weight=max([0]+[smooth((t-c['start'])/.18)*smooth((c['end']+.25-t)/.25) for c in laugh])
+ else:
+  weight=smooth((u-11.25)/.3)*smooth((14.5-u)/.65)
+  level=weight*(.25+.65*math.sin(t*math.pi*3.2)**2)
+ q=blend_pose(pose('mala'),pose('mala',mode='laugh'),weight)
+ # Belly-hold and shoulder movement, rather than a frozen raised fist.
+ beat=weight*min(1,max(0,level))
+ q['neck']+=1.8*beat
+ q['lean']=weight*5+beat*4
+ angles=[(-13-5*beat,-5+4*beat),(12+12*weight,20-98*weight+5*beat)]
+ q['yaw']=.60*(1-weight)
+ set_angles('mala',q,angles)
+ return q,level,weight
 def frame(t,u,cues):
  x,m,ruwan_pose=choreography(u)
  talk=mouth_levels(t,cues)
@@ -455,13 +481,13 @@ def frame(t,u,cues):
  for i in range(3):
   rr=10+(t*19+i*17)%40;s+=ell(PUDDLE_X,625,rr,rr*.18,'none','#d3edf0',1)
  s+=sprite('banana',BANANA_X,BANANA_Y,0,.58)
- mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-LAND_TIME)/.5)
+ mq,mala_level,laugh=laughter_state(t,u,cues,talk['mala'])
  gaze,pitch=acting_gaze(u)
  gaze,pitch=audience_gaze(t,cues,'ruwan',gaze,pitch)
- mala_gaze,mala_pitch=audience_gaze(t,cues,'mala',.65,10*smooth((u-LAND_TIME)/.6))
- mq['yaw']=.60*(1-audience_weight(t,cues,'mala'))
+ mala_gaze,mala_pitch=audience_gaze(t,cues,'mala',.65,7*laugh+3*laugh*mala_level)
+ mq['yaw']=.60*(1-max(laugh,audience_weight(t,cues,'mala')))
  set_angles('mala',mq,mq['angles'])
- s+=actor('mala',MALA_X,MALA_Y,mode='laugh' if u>LAND_TIME+.5 else 'stand',mouth=talk['mala'],t=t,custom=mq,gaze=mala_gaze,pitch=mala_pitch)
+ s+=actor('mala',MALA_X,MALA_Y,mode='laugh' if laugh>.05 else 'stand',mouth=mala_level,t=t,custom=mq,gaze=mala_gaze,pitch=mala_pitch)
  s+=actor('ruwan',x,624,mode=m,mouth=talk['ruwan'],t=t,custom=ruwan_pose,gaze=gaze,pitch=pitch)
  dog_distance=DOG_DISTANCE*smooth(u/6)
  s+=puppy(DOG_START+dog_distance,674,t,dog_distance)
@@ -609,9 +635,18 @@ def verify():
   (OUT/f'pose_{i:02}.png').write_bytes(data)
  # Regression: a nonempty cue list used to overwrite the character pose.
  # Synthetic envelopes test the real rendering path, not the speech model.
- test_cues=[dict(speaker=speaker,start=1+i*2.7,end=2+i*2.7,mouth=[0,.4,.85,.1])
-            for i,(speaker,_,_) in enumerate(DIALOGUE)]
+ test_cues=[dict(speaker=speaker,start=1+i*2.7,end=2+i*2.7,mouth=[0,.4,.85,.1],kind='laugh' if style=='laugh' else 'speech')
+            for i,(speaker,_,style) in enumerate(DIALOGUE)]
  assert mouth_levels(0,test_cues)=={'ruwan':0,'mala':0}
+ assert DIALOGUE[-1][2]=='laugh' and sum(style!='laugh' for _,_,style in DIALOGUE)==4
+ assert sum(eye_expression('mala',j/FPS,'laugh',.8)=='eyes_open' for j in range(72))>54
+ for j in range(361):
+  t=j/FPS
+  q,level,w=laughter_state(t,t,test_cues,.8)
+  rig('mala',q)
+  assert 0<=w<=1
+  if t<test_cues[-1]['start']:assert w==0
+  if t>test_cues[-1]['end']+.25:assert w==0
  # Face the camera for every actual speaking interval; separate profile
  # samples confirm that the entire face, not just the eye, turns.
  for cue in test_cues:
