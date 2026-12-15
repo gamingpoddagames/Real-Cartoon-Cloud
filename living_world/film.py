@@ -37,7 +37,7 @@ def gait(d):
 def pose(name,travel=0,mode='stand'):
  walking=mode=='walk';sit=mode=='sit';slip=mode=='slip'
  bob=3*math.sin(math.pi*travel/STEP)**2 if walking else 0
- neck=-223-bob if not sit else -139
+ neck=-223-bob if not sit else -108
  hip=neck+88
  feet=gait(travel) if walking else [(-30,0),(30,0)]
  if sit:feet=[(45,0),(100,0)]
@@ -84,15 +84,37 @@ def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
  upper=g(upper,f"rotate({q['lean']} 0 {hip})")
  local=leg[0]+leg[1]+upper
  return ell(x,y+3,57,10,'#65543866')+g(local,f'translate({x} {y})')
+CONTACT_TIME=9.45
+FALL_TIME=9.85
+LAND_TIME=10.60
+def step_into_puddle(u):
+ # Rear foot stays planted until the leading foot lands.
+ f=max(0,min(1,(u-9)/(CONTACT_TIME-9)))
+ x=mix(START+STEP*STEPS,700,f)
+ q=pose('ruwan',mode='point')
+ q['feet']=[(START+STEP*STEPS-30-x,0),
+            (mix(START+STEP*STEPS+30,765,f)-x,
+             0 if f in (0,1) else -20*math.sin(math.pi*f)**2)]
+ q['hands']=blend_pose(pose('ruwan',mode='point'),pose('ruwan'),f)['hands']
+ return x,q
 def choreography(u):
  d=STEP*STEPS*smooth(u/6);x=START+d
  if u<6:return x,'walk',pose('ruwan',d,'walk')
  if u<6.5:return x,'point',blend_pose(pose('ruwan',STEP*STEPS,'walk'),pose('ruwan',mode='point'),(u-6)/.5)
  if u<9:return x,'point',pose('ruwan',mode='point')
- x=mix(START+STEP*STEPS,785,(u-9)/1.35)
- if u<9.65:return x,'slip',blend_pose(pose('ruwan',mode='point'),pose('ruwan',mode='slip'),(u-9)/.65)
- if u<10.35:return x,'slip',blend_pose(pose('ruwan',mode='slip'),pose('ruwan',mode='sit'),(u-9.65)/.70)
- return x,'sit',pose('ruwan',mode='sit')
+ if u<CONTACT_TIME:
+  x,q=step_into_puddle(u)
+  return x,'point',q
+ if u<FALL_TIME:
+  f=(u-CONTACT_TIME)/(FALL_TIME-CONTACT_TIME)
+  x=mix(700,750,f)
+  q=blend_pose(step_into_puddle(CONTACT_TIME)[1],pose('ruwan',mode='slip'),f)
+  return x,'slip',q
+ if u<LAND_TIME:
+  f=(u-FALL_TIME)/(LAND_TIME-FALL_TIME)
+  x=mix(750,785,f)
+  return x,'slip',blend_pose(pose('ruwan',mode='slip'),pose('ruwan',mode='sit'),f)
+ return 785,'sit',pose('ruwan',mode='sit')
 def house(x,y,scale,col):
  s=box(0,0,175,106,col,2,'#9d856b',2)+path('M-14 0 L70 -65 L190 0Z','#d27850','#915033',3)
  for i in range(7):s+=path(f'M{6+i*24} -4 L{70+i*9} {-60+i*8}','none','#b05e40',2)
@@ -153,11 +175,29 @@ def foreground(t):
   x=111+84*i+28*math.sin(t*1.3+i);y=571+17*math.sin(t*2.1+i)
   s+=g(ASSETS['butterfly'],f'translate({x} {y}) scale({.15+.25*abs(math.sin(t*13+i))} .4)')
  return s
-def puppy(x,y,t):
+DOG_START=135
+DOG_DISTANCE=240
+def puppy_paws(distance):
+ # Four staggered stance/swing phases driven by distance, not clock time.
+ stride=40
+ paws=[]
+ for offset in (0,.5,.75,.25):
+  phase=(distance/stride+offset)%1
+  if phase<.65:shift=13-stride*phase;lift=0
+  else:
+   f=(phase-.65)/.35
+   shift=13-stride*phase+stride*smooth(f)
+   lift=10*math.sin(math.pi*f)**2
+  lift*=smooth(distance/20)*smooth((DOG_DISTANCE-distance)/20)
+  paws.append((shift,lift))
+ return paws
+def puppy(x,y,t,distance=0):
  tail=path('M-35 -32 Q-69 -57 -57 -72','none','#9f622f',10)
  tail=g(tail,f'rotate({12*math.sin(t*9)} -35 -32)')
  s=tail
- for dx in [-29,-8,18,35]:s+=path(f'M{dx} -27 L{dx-2} -6','none','#a16537',11)+ell(dx-2,-4,10,6,'#f7d7a6',INK,2)
+ for dx,(shift,lift) in zip([-29,-8,18,35],puppy_paws(distance)):
+  fx=dx+shift;fy=-6-lift
+  s+=path(f'M{dx} -27 Q{(dx+fx)/2} -17 {fx} {fy}','none','#a16537',11)+ell(fx,fy,10,6,'#f7d7a6',INK,2)
  s+=ell(-3,-37,43,25,'#cf884a',INK,3)+ell(34,-59,31,29,'#e7ad6b',INK,3)+ell(14,-60,13,24,'#94572e',INK,3)+ell(57,-48,21,14,'#ffe7c3',INK,3)+ell(64,-53,8,6,INK)+ell(42,-66,10,12,'#fff',INK,2)+ell(46,-65,4,7,INK)
  s+=path('M10 -33 L29 -38','none','#d9494b',6)+ell(26,-31,6,6,'#ffd05c',INK,2)+path('M43 -43 Q55 -33 64 -44','none',INK,2)
  return ell(x,y,51,8,'#76613e66')+g(s,f'translate({x} {y})')
@@ -177,13 +217,14 @@ def frame(t,u,cues):
  for i in range(3):
   rr=10+(t*19+i*17)%40;s+=ell(PUDDLE_X,625,rr,rr*.18,'none','#d3edf0',1)
  s+=sprite('banana',885,648,0,.83)
- mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-10.35)/.5)
- s+=actor('mala',252,604,mode='laugh' if u>10.85 else 'stand',mouth=talk['mala'],t=t,custom=mq)
+ mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-LAND_TIME)/.5)
+ s+=actor('mala',252,604,mode='laugh' if u>LAND_TIME+.5 else 'stand',mouth=talk['mala'],t=t,custom=mq)
  s+=actor('ruwan',x,624,mode=m,mouth=talk['ruwan'],t=t,custom=ruwan_pose)
- s+=puppy(480,663,t)
- if 9<u<10.35:
-  contact=x+ruwan_pose['feet'][1][0]+39>=PUDDLE_X-PUDDLE_RX
-  f=(smooth((u-9)/.35)*(1-smooth((u-9.8)/.55))) if contact else 0
+ dog_distance=DOG_DISTANCE*smooth(u/6)
+ s+=puppy(DOG_START+dog_distance,674,t,dog_distance)
+ if CONTACT_TIME<=u<LAND_TIME:
+  contact=abs(ruwan_pose['feet'][1][1])<1e-6 and x+ruwan_pose['feet'][1][0]+39>=PUDDLE_X-PUDDLE_RX
+  f=(smooth((u-CONTACT_TIME)/.19)*(1-smooth((u-9.95)/.65))) if contact else 0
   if f>0:
    for i in range(10):
     a=math.pi*i/9;s+=ell(PUDDLE_X+math.cos(a)*80*f,624-math.sin(a)*110*f,5,10,'#a2dcef','#527e98',1)
@@ -205,14 +246,28 @@ def verify():
  assert gait(0)==gait(STEP*STEPS)
  x,_,q=choreography(8.99)
  assert max(x+fx+39 for fx,fy in q['feet'])<PUDDLE_X-PUDDLE_RX
- x,_,q=choreography(9.65)
+ x,_,q=choreography(CONTACT_TIME)
  assert q['feet'][1][1]==0 and x+q['feet'][1][0]+39>=PUDDLE_X-PUDDLE_RX
+ for j in range(1,100):
+  t=9+(CONTACT_TIME-9)*j/100
+  x,q=step_into_puddle(t)
+  assert abs(x+q['feet'][0][0]-(START+STEP*STEPS-30))<1e-7
+  assert q['feet'][1][1]<0
+ for j in range(1200):
+  d=j*.2
+  for i,offset in enumerate((0,.5,.75,.25)):
+   phase=(d/40+offset)%1
+   if phase<.64:
+    a=puppy_paws(d)[i];b=puppy_paws(d+.01)[i]
+    assert abs((d+a[0])-(d+.01+b[0]))<1e-6 and a[1]==b[1]==0
+ assert all(y==0 for _,y in puppy_paws(0)+puppy_paws(DOG_DISTANCE))
+ assert pose('ruwan',mode='sit')['neck']+88==-20
  OUT.mkdir(exist_ok=True)
  # Every video frame gets geometry checks, including transitions and both characters.
  prev=None
  for n in range(15*FPS+1):
   u=n/FPS;x,m,q=choreography(u)
-  mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-10.35)/.5)
+  mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-LAND_TIME)/.5)
   for name,state in [('ruwan',q),('mala',mq)]:
    legs,arms=rig(name,state)
    for group,lengths in [(legs,(65,65)),(arms,(49,47))]:
@@ -224,7 +279,7 @@ def verify():
    assert abs(x-px)<10 and abs(q['neck']-pq['neck'])<15
    assert max(math.dist(a,b) for a,b in zip(q['hands'],pq['hands']))<20
   prev=x,q
- for i,t in enumerate([0,.5,1,1.5,2,3,4,5.5,6,6.25,7.5,9.3,9.6,10,10.35,12,15]):
+ for i,t in enumerate([0,.5,1,1.5,2,3,4,5.5,6,6.25,7.5,9.2,CONTACT_TIME,FALL_TIME,10.2,LAND_TIME,12,15]):
   data=cairosvg.svg2png(bytestring=frame(t,t,[]).encode())
   im=Image.open(io.BytesIO(data));assert im.size==(W,H)
   (OUT/f'pose_{i:02}.png').write_bytes(data)
@@ -245,7 +300,7 @@ def verify():
   data=cairosvg.svg2png(bytestring=frame(t,t,test_cues).encode())
   assert Image.open(io.BytesIO(data)).size==(W,H)
   (OUT/f'voice_regression_{i:02}.png').write_bytes(data)
- print('606 gait samples, 361 geometry checks, 17 poses, 361 cue-bearing frames and 7 raster regressions passed')
+ print('606 gait samples, 361 geometry checks, 18 poses, 361 cue-bearing frames, 7 raster regressions, puddle contact and four-paw stance checks passed')
 def render(voiced):
  OUT.mkdir(exist_ok=True)
  if voiced:
@@ -255,7 +310,7 @@ def render(voiced):
  else:duration,cues=15,[]
  def timing(t):
   if not cues:return t
-  points=[(0,0),(cues[0]['end'],2.8),(cues[1]['end'],6),(cues[2]['end'],9),(cues[3]['end'],10.35),(duration,15)]
+  points=[(0,0),(cues[0]['end'],2.8),(cues[1]['end'],6),(cues[2]['end'],9),(cues[3]['end'],LAND_TIME),(duration,15)]
   for (a,x),(b,y) in zip(points,points[1:]):
    if t<=b:return x+(y-x)*max(0,min(1,(t-a)/max(.001,b-a)))
   return 15
