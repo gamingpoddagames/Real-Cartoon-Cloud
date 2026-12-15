@@ -1,0 +1,75 @@
+name: Ruwan Mala Free Cartoon Preview
+on:
+  push:
+    branches: [ruwan-mala-free-preview]
+    paths:
+      - 'stick_preview/**'
+      - '.github/workflows/ruwan-mala-free-preview.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ruwan-mala-free-preview
+  cancel-in-progress: true
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/ruwan-mala-free-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libcairo2 fonts-dejavu-core
+          python -m pip install cairosvg
+          python -m compileall -q stick_preview
+          python stick_preview/render.py --selftest
+          python stick_preview/render.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Ruwan-Mala-Visual-ONLY
+          path: stick_preview/stick_comedy_preview/
+          if-no-files-found: error
+          retention-days: 7
+  voiced:
+    if: github.ref == 'refs/heads/ruwan-mala-free-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libcairo2 fonts-dejavu-core fonts-noto-core
+          python -m pip install cairosvg 'numpy<2' 'piper-tts==1.7.0'
+          python -m pip check
+          python -m compileall -q stick_preview
+      - uses: actions/cache@v4
+        with:
+          path: stick_preview/models
+          key: preview-ashoka-dilu-v1
+      - name: Render with actual Sinhala dialogue
+        run: |
+          mkdir -p stick_preview/stick_comedy_preview
+          set -o pipefail
+          python -u stick_preview/render.py --voice 2>&1 | tee stick_preview/stick_comedy_preview/run.log
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name stick_preview/stick_comedy_preview/Stick_Comedy_Sinhala.mp4 | grep codec_name
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Ruwan-Mala-Sinhala-MP4
+          path: stick_preview/stick_comedy_preview/
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Voice-Diagnostics
+          path: stick_preview/stick_comedy_preview/*.log
+          if-no-files-found: warn
+          retention-days: 7
