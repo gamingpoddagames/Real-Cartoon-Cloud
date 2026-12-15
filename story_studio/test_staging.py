@@ -30,6 +30,28 @@ class SpatialContinuityTests(unittest.TestCase):
             self.assertIn('data-grip-y',svg_scene(self.plan["scenes"][1]))
             self.assertNotIn('story-connected-pole-actor',xml)
 
+    def test_exterior_human_height_matches_bus_and_door(self):
+        import re
+        for shot in (self.plan["scenes"][0], self.plan["scenes"][-1]):
+            root=ET.fromstring(svg_scene(shot))
+            groups=list(root.iter("{http://www.w3.org/2000/svg}g"))
+            bus=next(g for g in groups if g.get("id")=="bus")
+            def scale(group):
+                return float(re.search(r"scale\(([-.0-9]+)\)",group.get("transform","")).group(1))
+            bus_scale=scale(bus)
+            people=[g for g in groups if g.get("id","").startswith("human-")]
+            self.assertEqual(len(people),2)
+            for person in people:
+                # Stand art is ~340 px tall before scaling; vehicle is
+                # ~347 px tall including wheels, door opening ~193 px.
+                adult_height=340*scale(person)
+                bus_height=347*bus_scale
+                door_height=193*bus_scale
+                self.assertGreaterEqual(adult_height/bus_height,.43)
+                self.assertLessEqual(adult_height/bus_height,.60)
+                self.assertLess(adult_height,door_height)
+                self.assertGreater(adult_height/door_height,.78)
+
     def test_seated_woman_stays_seated_across_consecutive_shots(self):
         a,b=self.plan["scenes"][1:3]
         self.assertEqual(a["location"],"bus_inside")
