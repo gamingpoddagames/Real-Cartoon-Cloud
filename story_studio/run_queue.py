@@ -8,12 +8,16 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 from pathlib import Path
 from engine import render
 
 ROOT=Path(__file__).resolve().parent
 STORIES=(ROOT/"stories").resolve()
 MAX_STORIES=24
+# New episodes marked here get playable private MP4s even when the normal
+# batch is in storyboard mode. Older stories are not repeatedly encoded.
+VIDEO_PREVIEW_STORIES={"village_dog_guard_episode_02.json"}
 
 def resolve_story(raw):
     p=Path(raw)
@@ -52,7 +56,18 @@ def run(paths,output,video=False):
             continue
         seen.add(digest)
         folder=output/story.stem
-        result=render(story,folder,make_video=video)
+        make_video=video or story.name in VIDEO_PREVIEW_STORIES
+        result=render(story,folder,make_video=make_video)
+        media=None
+        if make_video:
+            movie=folder/"story_to_cartoon_preview.mp4"
+            info=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-show_format","-of","json",str(movie)],text=True))
+            stream=next(x for x in info["streams"] if x["codec_type"]=="video")
+            if (int(stream["width"]),int(stream["height"]))!=(1280,720) or float(info["format"]["duration"])<=0:
+                raise RuntimeError("Invalid preview video: "+story.name)
+            # Decode the complete movie before putting it in the review package.
+            subprocess.run(["ffmpeg","-v","error","-xerror","-i",str(movie),"-map","0:v:0","-f","null","-"],check=True,timeout=120)
+            media={"file":movie.name,"width":1280,"height":720,"duration_sec":float(info["format"]["duration"]),"decoded":True}
         results.append({
             "file":story.name,"status":"preview-created","sha256":digest,
             "scenes":len(result["storyboard"]["scenes"]),
@@ -60,7 +75,8 @@ def run(paths,output,video=False):
             "characters":sorted({c for s in result["storyboard"]["scenes"] for c in s["cast"]}),
             "publish_ready":result["audit"]["publish_ready"],
             "art_ready":result["audit"]["art_ready"],
-            "artifact_dir":str(folder.relative_to(output))
+            "artifact_dir":str(folder.relative_to(output)),
+            "video":media
         })
     out={"engine":"story-studio-1","all_stories":len(paths),"processed":len(seen),
          "outputs":results,"social_publication":False}
