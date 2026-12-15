@@ -1,0 +1,56 @@
+"""Plain-text Sinhala screenplay adapter. Never invent missing scene actions."""
+import json,re
+LOC={'ගම':'village','කැලෑව':'forest','රාත්‍රිය':'night','බස් නැවතුම':'bus_stop','බස් එක':'bus','බස් රථය':'bus'}
+ROLE={'රුවන්':'ruwan','මාලා':'mala','තාත්තා':'father','මගියා':'passenger','කොන්දොස්තර':'conductor','රියදුරු':'driver','පොලිස් 1':'police1','පොලිස් 2':'police2','හොරා':'thief','අම්මා':'mother','දුව':'girl','ළමයා':'child'}
+ACT={'සිටගෙන':'stand','ඇවිදිනවා':'walk','වාඩිවෙලා':'sit','පදවනවා':'drive','පුදුමයෙන්':'shock'}
+def parse_text(raw):
+ doc={'title':'සිංහල කාටූන්','scenes':[]};scene=None
+ for n,line in enumerate(raw.splitlines(),1):
+  line=line.strip()
+  if not line or line.startswith('#'):continue
+  key,sep,value=line.partition(':')
+  if not sep:raise ValueError(f'Line {n}: scene, action or dialogue label required; free prose cannot be reliably staged')
+  key=key.strip();value=value.strip()
+  if key=='මාතෘකාව':doc['title']=value;continue
+  if key=='දර්ශනය':
+   loc,_,sec=value.partition('|');loc=LOC.get(loc.strip(),loc.strip())
+   scene={'location':loc,'seconds':int(sec.strip()) if sec.strip() else 6,'actors':[],'dialogue':[],'props':[]}
+   doc['scenes'].append(scene);continue
+  if scene is None:raise ValueError(f'Line {n}: start with දර්ශනය')
+  if key=='ක්‍රියාව':
+   parts=[x.strip() for x in value.split('|')]
+   if len(parts)<2:raise ValueError(f'Line {n}: role | action required')
+   role=ROLE.get(parts[0],parts[0]);action=ACT.get(parts[1],parts[1])
+   actor={'role':role,'action':action}
+   if action=='sit':
+    if len(parts)!=3:raise ValueError(f'Line {n}: seat number required')
+    actor['seat']=int(parts[2])-1
+   elif action=='drive':
+    if len(parts)!=2:raise ValueError(f'Line {n}: no position for driver')
+   else:
+    if len(parts)<3:raise ValueError(f'Line {n}: position required')
+    actor['x']=int(parts[2])
+    if action=='walk':
+     if len(parts)!=4:raise ValueError(f'Line {n}: walk destination required')
+     actor['to']=int(parts[3])
+   scene['actors'].append(actor);continue
+  if key=='වස්තුව':
+   parts=[x.strip() for x in value.split('|')]
+   if len(parts)!=3:raise ValueError(f'Line {n}: prop | placement | target')
+   kind={'බෑගය':'bag','කෙසෙල් ලෙල්ල':'banana','ටිකට්':'ticket'}.get(parts[0],parts[0])
+   place={'ආසනය':'seat','ඔඩොක්කුව':'lap','බිම':'ground'}.get(parts[1],parts[1])
+   prop={'kind':kind,'place':place}
+   if place=='seat':prop['seat']=int(parts[2])-1
+   elif place=='lap':prop['actor']=ROLE.get(parts[2],parts[2])
+   elif place=='ground':prop['x']=int(parts[2])
+   else:raise ValueError(f'Line {n}: unsupported prop placement')
+   scene['props'].append(prop);continue
+  role=ROLE.get(key,key)
+  if not any(a['role']==role for a in scene['actors']):raise ValueError(f'Line {n}: speaker {key} not staged')
+  scene['dialogue'].append({'speaker':role,'text':value})
+ return doc
+def load_script(path):
+ text=path.read_text(encoding='utf-8-sig').strip()
+ if not text:raise ValueError('Empty screenplay')
+ if text.startswith('{'):return json.loads(text)
+ return parse_text(text)
