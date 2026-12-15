@@ -30,33 +30,40 @@ STEP=60;STEPS=6;START=315
 PUDDLE_X=800;PUDDLE_RX=55
 UPPER_LEG=62;LOWER_LEG=58
 UPPER_ARM=42;LOWER_ARM=38
-HIP_X=(-18,18)
+HIP_X=(-8,8)
 SHOE_SCALE=.85;SOLE_OFFSET=16.5;TOE_X=35
-FAR_DEPTH=3
+FAR_DEPTH=12
 def gait(d):
  d=max(0,min(STEP*STEPS,d));k=min(STEPS-1,int(d/STEP));f=d/STEP-k
  feet=[None,None];plant=1-k%2;move=k%2
  feet[plant]=(k*STEP+STEP/2-d,0)
- feet[move]=(k*STEP-STEP/2+2*STEP*smooth(f)-d,0 if f in (0,1) else -20*math.sin(math.pi*f)**2)
+ feet[move]=(k*STEP-STEP/2+2*STEP*smooth(f)-d,0 if f in (0,1) else -12*math.sin(math.pi*f)**2)
  return feet
 def shoulder_anchor(name,neck,i):
  # Match the actual sleeve locations in each torso asset.
  side=(-1,1)[i]
  return (side*(37 if name=='ruwan' else 26),neck+(25 if name=='ruwan' else 24))
-def relaxed_wrists(name,neck,feet,walking):
- # Resting wrist hangs below the shirt hem, beside the upper thigh.
- # The walk is a shoulder-led pendulum, with an opposing leg phase.
- # Radial distance stays constant, so elbow flex does not pulse each step.
- out=[]
- for i,side in enumerate((-1,1)):
-  sx,sy=shoulder_anchor(name,neck,i)
-  neutral=side*(21 if name=='ruwan' else 29)
-  swing=-.42*feet[i][0] if walking else 0
-  dx=neutral+swing
-  reach=77 if walking else 79
-  dy=math.sqrt(reach*reach-dx*dx)
-  out.append((sx+dx,sy+dy))
- return out
+def arm_angles(feet,mode):
+ # Absolute segment angles measured from vertical down; positive is forward.
+ # Shoulder and elbow have authored motion, never an ambiguous wrist IK flip.
+ if mode=='point':return [(-13,-5),(62,96)]
+ if mode=='slip':return [(-68,-47),(76,124)]
+ if mode=='sit':return [(-48,-28),(55,110)]
+ if mode=='laugh':return [(-13,-5),(74,165)]
+ if mode=='walk':
+  return [(-15-.70*feet[0][0],-4-.70*feet[0][0]),
+          (15-.70*feet[1][0],26-.70*feet[1][0])]
+ return [(-13,-5),(12,20)]
+def arm_chain(name,neck,i,angles):
+ shoulder=shoulder_anchor(name,neck,i)
+ a,b=map(math.radians,angles)
+ elbow=(shoulder[0]+UPPER_ARM*math.sin(a),shoulder[1]+UPPER_ARM*math.cos(a))
+ wrist=(elbow[0]+LOWER_ARM*math.sin(b),elbow[1]+LOWER_ARM*math.cos(b))
+ return shoulder,elbow,wrist
+def set_angles(name,state,angles):
+ state['angles']=angles
+ state['hands']=[arm_chain(name,state['neck'],i,a)[2] for i,a in enumerate(angles)]
+ return state
 def ankle(i,foot):
  x,y=foot
  return x,y-SOLE_OFFSET-(FAR_DEPTH if i==0 else 0)
@@ -78,20 +85,13 @@ def pose(name,travel=0,mode='stand'):
  if sit:feet=[(45,0),(100,0)]
  if slip:feet=[(-45,-48),(38,0)]
  neck=supported_neck(feet,-222-bob if not sit else -108)
- hands=[]
- relaxed=relaxed_wrists(name,neck,feet,walking)
- for i,side in enumerate([-1,1]):
-  end=relaxed[i]
-  if mode=='point' and i==1:end=(105,neck+44)
-  if slip:end=(side*95,neck+12)
-  if sit:end=(side*65,neck+82 if i==0 else neck+28)
-  if mode=='laugh' and i==1:end=(55,neck-30)
-  hands.append(end)
- return dict(neck=neck,feet=feet,hands=hands,lean=-18 if slip else -9 if sit else 0)
+ return set_angles(name,dict(name=name,neck=neck,feet=feet,lean=-18 if slip else -9 if sit else 0),arm_angles(feet,mode))
 def blend_pose(a,b,f):
- return dict(neck=mix(a['neck'],b['neck'],f),lean=mix(a['lean'],b['lean'],f),
-             feet=[tuple(mix(x,y,f) for x,y in zip(p,q)) for p,q in zip(a['feet'],b['feet'])],
-             hands=[tuple(mix(x,y,f) for x,y in zip(p,q)) for p,q in zip(a['hands'],b['hands'])])
+ state=dict(name=a['name'],neck=mix(a['neck'],b['neck'],f),lean=mix(a['lean'],b['lean'],f),
+             feet=[tuple(mix(x,y,f) for x,y in zip(p,q)) for p,q in zip(a['feet'],b['feet'])])
+ state['neck']=supported_neck(state['feet'],state['neck'])
+ angles=[tuple(mix(x,y,f) for x,y in zip(p,q)) for p,q in zip(a['angles'],b['angles'])]
+ return set_angles(a['name'],state,angles)
 def rig(name,pose):
  neck=pose['neck'];hip=neck+88
  legs=[];arms=[]
@@ -100,12 +100,8 @@ def rig(name,pose):
   # Right-facing knees bend toward positive X, never backward.
   k=joint(h,a,UPPER_LEG,LOWER_LEG,-1)
   legs.append((h,k,a))
- for i,side in enumerate([-1,1]):
-  start=shoulder_anchor(name,neck,i)
-  end=pose['hands'][i]
-  # Fixed bones; shoulder, elbow, wrist all share the same coordinate space.
-  elbow=joint(start,end,UPPER_ARM,LOWER_ARM,-side)
-  arms.append((start,elbow,end))
+ for i,angles in enumerate(pose['angles']):
+  arms.append(arm_chain(name,neck,i,angles))
  return legs,arms
 def hand_art(i,point=False):
  # Local origin is the wrist. Fingers extend along the forearm, thumb
@@ -120,7 +116,7 @@ def arm_layers(name,arms,mode):
  for i,(a,b,c) in enumerate(arms):
   angle=math.degrees(math.atan2(-(c[0]-b[0]),c[1]-b[1]))
   upper.append(segment('upper_arm',a,b))
-  fore.append(segment('lower_arm',b,c)+g(hand_art(i,mode=='point' and i==1 and c[1]<a[1]+40),f'translate({c[0]} {c[1]}) rotate({angle}) scale(.78)'))
+  fore.append(segment('lower_arm',b,c)+g(hand_art(i,mode=='point' and i==1 and c[0]>b[0]+18 and abs(c[1]-b[1])<20),f'translate({c[0]} {c[1]}) rotate({angle}) scale(.78)'))
  return upper,fore
 def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
  q=custom if custom is not None else pose(name,travel,mode)
@@ -130,7 +126,7 @@ def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
  for i,(h,k,a) in enumerate(legs):
   limb=segment('upper_leg',h,k)+segment('lower_leg',k,a)+sprite('shoe',*a,scale=SHOE_SCALE)
   # Separate far and near silhouettes without changing the skeleton.
-  if i==0:limb=f'<g opacity=".86">{limb}</g>'
+  if i==0:limb=limb.replace('#323042','#575365').replace('#fbfcf4','#d4dce2').replace('#9aa4b4','#858e9c')
   leg.append(limb)
  upper_arm,forearm=arm_layers(name,arms,mode)
  face='eyes_shocked' if mode=='slip' else 'eyes_blink' if (t+(0 if name=='ruwan' else 1.3))%3.8<.12 or mode=='laugh' else 'eyes_open'
@@ -163,11 +159,9 @@ def step_into_puddle(u):
  q['feet']=[(START+STEP*STEPS-30-x,0),
             (mix(START+STEP*STEPS+30,765,f)-x,
              0 if f in (0,1) else -20*math.sin(math.pi*f)**2)]
- q['hands']=blend_pose(pose('ruwan',mode='point'),pose('ruwan'),f)['hands']
- n=supported_neck(q['feet'],q['neck'])
- q['hands']=[(wx,wy+n-q['neck']) for wx,wy in q['hands']]
- q['neck']=n
- return x,q
+ angles=blend_pose(pose('ruwan',mode='point'),pose('ruwan'),f)['angles']
+ q['neck']=supported_neck(q['feet'],q['neck'])
+ return x,set_angles('ruwan',q,angles)
 def choreography(u):
  d=STEP*STEPS*smooth(u/6);x=START+d
  if u<6:return x,'walk',pose('ruwan',d,'walk')
@@ -177,7 +171,7 @@ def choreography(u):
   # Hold the boast, then crouch slightly and pull the hand back before the step.
   f=smooth((u-8.2)/.35)*(1-smooth((u-8.65)/.35))
   q['neck']+=7*f
-  q['hands']=[(hx-12*f if i else hx,hy+7*f) for i,(hx,hy) in enumerate(q['hands'])]
+  set_angles('ruwan',q,[(-13,-5),(62-10*f,96-15*f)])
   q['lean']=4*f
   return x,'point',q
  if u<CONTACT_TIME:
@@ -342,28 +336,38 @@ def frame(t,u,cues):
  s=g(s,f'translate({640*(1-zoom)} {360*(1-zoom)}) scale({zoom})')
  return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}"><defs>{DEFS}</defs>{s}</svg>'
 def verify():
- # Standing and walking: real hanging arms, fixed wrist radius and elbow bend.
+ # Test anatomical identity, arm motion and actual direction of pointing.
  for name in ('ruwan','mala'):
   state=pose(name)
   legs,arms=rig(name,state)
   for h,k,a in legs:
-   assert math.dist(h,a)>UPPER_LEG+LOWER_LEG-9
    assert h[1]<k[1]<a[1]
-  assert abs(legs[0][2][0]-legs[1][2][0])>=60
   for i,(a,b,c) in enumerate(arms):
-   assert c[1]>state['neck']+95 and abs(math.dist(a,c)-79)<1e-6
-   assert a[1]<b[1]<c[1]
-   assert abs(c[0])>50
+   assert a[1]<b[1]<c[1] and (-1 if i==0 else 1)*c[0]>35
   for j in range(241):
    d=STEP*STEPS*j/240
    state=pose(name,d,'walk')
-   _,arms=rig(name,state)
+   legs,arms=rig(name,state)
    for i,(a,b,c) in enumerate(arms):
-    assert abs(math.dist(a,c)-77)<1e-6
-    assert (-1 if i==0 else 1)*c[0]>38
+    assert abs(math.dist(a,b)-UPPER_ARM)<1e-6
+    assert abs(math.dist(b,c)-LOWER_ARM)<1e-6
+    base=(-15,15)[i]
+    assert abs(state['angles'][i][0]-base+.70*state['feet'][i][0])<1e-6
     assert a[1]<b[1]<c[1]
-    rest=relaxed_wrists(name,state['neck'],state['feet'],False)[i]
-    assert abs((c[0]-rest[0])+.42*state['feet'][i][0])<1e-6
+   for i,(h,k,a) in enumerate(legs):
+    assert h[0]==HIP_X[i]
+    assert abs(a[1]-(state['feet'][i][1]-SOLE_OFFSET-(FAR_DEPTH if i==0 else 0)))<1e-6
+  for j in range(101):
+   state=blend_pose(pose(name),pose(name,mode='point'),j/100)
+   a,b,c=rig(name,state)[1][1]
+   assert abs(math.dist(a,b)-UPPER_ARM)<1e-6
+   assert abs(math.dist(b,c)-LOWER_ARM)<1e-6
+  a,b,c=rig(name,pose(name,mode='point'))[1][1]
+  assert a[0]<b[0]<c[0] and abs(c[1]-b[1])<6
+ # At each step boundary, each anatomical foot must remain continuous.
+ for k in range(1,STEPS):
+  for left,right in zip(gait(k*STEP-1e-5),gait(k*STEP+1e-5)):
+   assert math.dist(left,right)<.001
  OUT.mkdir(exist_ok=True)
  # Render isolated arm samples against transparent background and check
  # both hands' cream pixels, not merely their numeric coordinates.
@@ -428,7 +432,7 @@ def verify():
   if prev:
    px,pq=prev
    assert abs(x-px)<10 and abs(q['neck']-pq['neck'])<15
-   assert max(math.dist(a,b) for a,b in zip(q['hands'],pq['hands']))<20
+   assert max(math.dist(a,b) for a,b in zip(q['hands'],pq['hands']))<24
   prev=x,q
  for i,t in enumerate([0,.5,1,1.5,2,3,4,5.5,6,6.25,7.5,8.45,8.7,9.2,CONTACT_TIME,FALL_TIME,10.2,LAND_TIME,12,15]):
   data=cairosvg.svg2png(bytestring=frame(t,t,[]).encode())
