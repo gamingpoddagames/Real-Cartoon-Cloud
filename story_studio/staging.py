@@ -28,9 +28,10 @@ def stage_positions(scene):
     pose_map=scene.get("poses",{})
     actors=[]
     if place=="bus_stop":
-        # Bus is on the left side of picture. Bus stop pole is rightmost.
-        # People wait well back from asphalt (road starts at y=576).
-        slots={1:[694],2:[558,841],3:[520,764,954],4:[474,677,866,1007]}
+        # The parked red bus occupies x~600–1040. Put waiting people
+        # on the LEFT-hand pavement x<550; never overlay the bus roof.
+        # Road starts at y=576, while these people's shoes sit on y=554.
+        slots={1:[354],2:[194,430],3:[136,324,518],4:[104,231,372,526]}
         xs=slots.get(min(len(cast),4),slots[4])
         return [Blocking(name,"stand" if pose_map.get(name)=="walk" else pose_map.get(name,"stand"),
                          xs[i],SIDEWALK_FOOT_Y)
