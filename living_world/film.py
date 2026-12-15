@@ -162,58 +162,75 @@ def torso(name,neck,yaw):
   art+=f'<g opacity="{p:.3f}">'+path(f'M{ax-11} {ay-12} Q{ax} {ay-17} {ax+12} {ay-8} L{ax+10} {ay+8} Q{ax} {ay+12} {ax-10} {ay+8}Z',col,INK,2.5)+'</g>'
  return g(art,f'translate(0 {neck})')
 def directed_head(name,yaw,face,mouth,embarrassed=False):
- # One continuously constructed head: nose, eyes, ear and mouth follow yaw.
- # No mirrored entire character or rotating a front view in the image plane.
- z=max(-1,min(1,yaw));p=abs(z);look=1 if z>=0 else -1
- x=16*z
- skin='url(#skin)'
- art=path(f'M-53 -66 Q-61 -119 -20 -138 Q17 -150 46 -124 Q60 -107 59 -79 Q{64+12*max(0,z):.2f} -68 {60+12*max(0,z):.2f} -60 Q59 -25 34 -11 Q0 4 -32 -14 Q-53 -32 -53 -66Z',skin,INK,4) if z>=0 else g(path(f'M-53 -66 Q-61 -119 -20 -138 Q17 -150 46 -124 Q60 -107 59 -79 Q{64+12*p:.2f} -68 {60+12*p:.2f} -60 Q59 -25 34 -11 Q0 4 -32 -14 Q-53 -32 -53 -66Z',skin,INK,4),'scale(-1 1)')
- # Move the visible ear away from the gaze; far ear is naturally concealed.
- earx=-43*z
- if p>.03:art+=f'<g opacity="{p:.3f}">'+ell(earx,-58,10,15,'#efbf98',INK,2.5)+path(f'M{earx-4} -62 Q{earx+5} -66 {earx+4} -54','none','#bc805e',2)+'</g>'
+ # Construct front, three-quarter and profile faces from the same turn
+ # parameter. At full profile only the visible half of the mouth exists.
+ z=max(-1,min(1,yaw));p=abs(z)
+ def lerp(a,b):return a+(b-a)*p
+ art=''
+ if name=='mala':
+  # Ponytail remains attached behind the skull throughout the turn.
+  art+=g(path('M-10 -99 Q-51 -115 -56 -76 Q-65 -43 -41 -19 Q-26 -30 -27 -55 Q-9 -65 -10 -99Z','#322137',INK,3.5)+path('M-43 -90 Q-52 -74 -46 -57','none','#77566e',3),f'translate({-32*p} 0)')
+ # The nose is part of the profile silhouette, not a front-view nose stamp.
+ art+=path(f'M-53 -68 Q-60 -119 -24 -136 Q0 -148 {lerp(24,38)} -136 Q{lerp(60,59)} -119 53 -78 Q{53+18*p} -67 {53+15*p} -62 Q{53+3*p} -57 {53+2*p} -53 Q{53+2*p} -48 {53+4*p} -44 Q{53+5*p} -36 {53-2*p} -31 Q{45+3*p} -15 {lerp(0,14)} -8 Q-34 -11 -48 -35 Q-55 -48 -53 -68Z','url(#skin)',INK,4)
+ # Visible ears become a single rear ear in profile. No floating ear.
+ for side in (-1,1):
+  opacity=1 if side==-1 else 1-p
+  if opacity>.02:
+   ex=side*lerp(51,40)
+   art+=f'<g opacity="{opacity:.3f}">'+ell(ex,-62,9,14,'#efbf98',INK,2.5)+path(f'M{ex-3} -68 Q{ex+5} -68 {ex+3} -56','none','#bc805e',2)+'</g>'
  if name=='ruwan':
-  art+=path('M-53 -88 Q-61 -122 -35 -133 Q2 -148 36 -131 L52 -111 L35 -102 L20 -119 L8 -103 L-5 -117 L-22 -102 L-40 -70Z','#242438',INK,3)
-  art+=path('M-57 -110 Q-64 -151 -15 -155 Q36 -165 57 -122 L44 -112 Q15 -133 -20 -116 L-51 -98Z','url(#red)',INK,4)
-  # Bill moves to the back of the head as the head turns.
-  bill=path('M-47 -116 Q-73 -104 -81 -86 Q-82 -75 -67 -80 Q-43 -91 -24 -111Z','url(#red)',INK,4)
-  art+=g(bill,f'scale({z:.3f} 1)') if p>.015 else ''
-  art+=path('M-33 -143 Q-5 -156 26 -147','none','#ffb19b',4)
+  art+=path(f'M-53 -88 Q-61 -122 -35 -133 Q0 -150 35 -133 L52 -110 L{lerp(32,43)} -104 L{lerp(19,28)} -119 L0 -104 L-19 -119 L-36 -101 L-43 -70Z','#242438',INK,3)
+  # Keep cap and rear bill attached as the head turns.
+  bill=path('M-23 -117 Q-47 -108 -53 -92 Q-54 -84 -42 -87 Q-24 -94 -12 -112Z','url(#red)',INK,3.5)
+  art+=g(bill,f'translate({-29*p} 0)')
+  art+=path('M-57 -110 Q-64 -151 -15 -155 Q0 -159 15 -155 Q64 -151 57 -110 Q29 -126 0 -116 Q-29 -126 -57 -110Z','url(#red)',INK,4)
+  art+=path('M-35 -143 Q0 -158 35 -143','none','#ffb19b',4)
  else:
-  pony=path('M-45 -82 Q-89 -111 -91 -68 Q-95 -43 -70 -23 Q-62 -35 -62 -52 Q-46 -63 -45 -82Z','#322137',INK,4)
-  art=(g(pony,f'scale({z:.3f} 1)') if p>.015 else '')+art
-  art+=path('M-50 -70 Q-73 -114 -24 -139 Q12 -156 45 -130 Q67 -115 62 -85 Q38 -87 21 -117 Q3 -94 -20 -84 Q-30 -66 -50 -70Z','#302338',INK,4)
+  art+=path(f'M-50 -70 Q-73 -114 -24 -139 Q12 -156 45 -130 Q67 -115 60 -85 Q38 -87 {lerp(9,24)} -117 Q-3 -94 -22 -84 Q-34 -66 -50 -70Z','#302338',INK,4)
   art+=path('M-43 -118 Q-18 -137 15 -132','none','#77566e',4)
- for i,side in enumerate((-1,1)):
-  near=side==look
-  ex=x+side*(21-7*p)
-  rx=(16-3*p) if near else max(0,16*(1-p))
-  if rx<2:continue
+  art+=ell(-48,-47,3.5,3.5,'#ffc95e',INK,1)
+ # Far eye vanishes behind the bridge as the face turns. The remaining
+ # eye narrows and moves towards the silhouette of the nose.
+ for i in (0,1):
+  if i==0:
+   ex=lerp(-21,30);rx=16*max(0,1-p/.78)
+  else:
+   ex=lerp(21,36);rx=lerp(16,10)
+  if rx<1.5:continue
   if face=='eyes_blink':
-   art+=path(f'M{ex-rx} -78 Q{ex} -67 {ex+rx} -78','none',INK,3.5)
+   art+=path(f'M{ex-rx} -78 Q{ex} -67 {ex+rx} -78','none',INK,3)
   else:
    ry=23 if face=='eyes_shocked' else 20
-   art+=ell(ex,-77,rx,ry,'#fffdf8',INK,3)
-   pr=min(rx*.63,7)
-   art+=ell(ex+z*rx*.23,-76,pr,10,INK)+ell(ex+z*rx*.23+1,-81,min(2.7,pr*.6),3,'#fff')
+   art+=ell(ex,-77,rx,ry,'#fffdf8',INK,2.7)
+   pr=min(rx*.64,7);px=ex+rx*.23*p
+   art+=ell(px,-76,pr,10,INK)+ell(px+1,-81,min(2.7,pr*.6),3,'#fff')
   art+=path(f'M{ex-rx*.8} -105 Q{ex} {-115 if face=="eyes_shocked" else -112} {ex+rx*.8} -105','none',INK,3)
- mx=21*z
+ if p<.8:
+  # Interior nose curve fades into the outer nose contour.
+  art+=f'<g opacity="{1-p/.8:.3f}">'+path(f'M{lerp(0,35)} -72 q7 8 3 12 q-4 3 -8 0','none','#b57c65',2.2)+'</g>'
+ # A front mouth spans both cheeks. In profile its far half is occluded,
+ # the lips terminate at the facial edge, and the visible opening is narrow.
+ left=lerp(-22,39);right=lerp(22,55);mid=(left+right)/2
+ top=lerp(-43,-44);bottom=lerp(-21,-33)
  if embarrassed:
-  art+=path(f'M{mx-16} -36 Q{mx} -46 {mx+16} -36','none','#632a39',3.5)
+  art+=path(f'M{left} -36 Q{mid} {lerp(-46,-39)} {right} -36','none','#632a39',3)
  elif mouth=='mouth_o':
-  art+=ell(mx,-35,10,12,'#602639',INK,3)
+  art+=ell(mid,-38,lerp(11,5),lerp(12,7),'#602639',INK,2.5)
  elif mouth=='mouth_open':
-  art+=path(f'M{mx-20} -43 Q{mx} -35 {mx+20} -43 Q{mx+13} -15 {mx} -18 Q{mx-15} -20 {mx-20} -43Z','#602639',INK,3)+ell(mx,-25,9,4,'#f4818d')
+  art+=path(f'M{left} {top} Q{mid} {top+4} {right} {top} Q{right+1} {bottom-1} {mid} {bottom} Q{left+3} {bottom} {left} {top}Z','#602639',INK,2.7)
+  art+=ell(mid,bottom-3,lerp(9,3),lerp(4,2),'#f4818d')
  else:
-  art+=path(f'M{mx-20} -43 Q{mx} -30 {mx+20} -43 Q{mx+7} -21 {mx} -25 Q{mx-13} -27 {mx-20} -43Z','#632a39',INK,3)+path(f'M{mx-16} -40 Q{mx} -33 {mx+16} -40 L{mx+11} -35 Q{mx} -29 {mx-11} -35Z','#fff8e8','none')
- return art
+  art+=path(f'M{left} {top} Q{mid} {top+8*(1-p)} {right} {top} Q{mid} {bottom} {left} {top}Z','#632a39',INK,2.5)
+  art+=path(f'M{left+3} {top+2} Q{mid} {top+7*(1-p)} {right-2} {top+2} Q{mid} {top+10*(1-p)+2} {left+3} {top+2}Z','#fff8e8','none')
+ return g(art,'scale(-1 1)') if z<0 else art
 def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None,gaze=None,pitch=0):
  q=custom if custom is not None else pose(name,travel,mode)
  neck=q['neck'];hip=neck+88
  legs,arms=rig(name,q)
  leg=[]
  for i,(h,k,a) in enumerate(legs):
-  pitch=shoe_pitch(q['feet'],i) if mode=='walk' else 0
-  limb=segment('upper_leg',h,k)+segment('lower_leg',k,a)+sprite('shoe',*a,angle=pitch,scale=SHOE_SCALE)
+  foot_pitch=shoe_pitch(q['feet'],i) if mode=='walk' else 0
+  limb=segment('upper_leg',h,k)+segment('lower_leg',k,a)+sprite('shoe',*a,angle=foot_pitch,scale=SHOE_SCALE)
   # Separate far and near silhouettes without changing the skeleton.
   if i==0:limb=limb.replace('#323042','#575365').replace('#fbfcf4','#d4dce2').replace('#9aa4b4','#858e9c')
   leg.append(limb)
@@ -258,12 +275,12 @@ def choreography(u):
   q=pose('ruwan',d,'walk')
   if u<.6:
    f=smooth(u/.6)
-   q['yaw']=mix(-.7,1,f)
+   q['yaw']=mix(0,1,f)
    angles=[tuple(mix(a,b,f) for a,b in zip(w,z)) for w,z in zip(arm_angles(q['feet'],'stand'),q['angles'])]
    return x,'stand',set_angles('ruwan',q,angles)
   if 2.8<=u<4:
    f=smooth((u-2.8)/.30)*(1-smooth((u-3.6)/.4))
-   q['yaw']=mix(1,-.7,f)
+   q['yaw']=mix(1,0,f)
    angles=[tuple(mix(a,b,f) for a,b in zip(w,z)) for w,z in zip(q['angles'],arm_angles(q['feet'],'stand'))]
    return x,'stand',set_angles('ruwan',q,angles)
   return x,'walk',q
@@ -415,11 +432,22 @@ def mouth_levels(t,cues):
    talk[cue['speaker']]=samples[i]
  return talk
 def acting_gaze(u):
- if u<.6:return mix(-.9,1,u/.6),0
- if 2.8<=u<4:return mix(1,-.95,smooth((u-2.8)/.3)*(1-smooth((u-3.6)/.4))),0
+ # Talk to the audience when stationary, face travel while walking,
+ # look at the prop during the physical gag.
+ if u<.6:return mix(0,1,u/.6),0
+ if 2.8<=u<4:return mix(1,0,smooth((u-2.8)/.3)*(1-smooth((u-3.6)/.4))),0
  if 6<=u<CONTACT_TIME:return 1,22*smooth((u-6)/.5)
- if u>=LAND_TIME:return mix(1,-.95,(u-LAND_TIME)/.5),0
+ if u>=LAND_TIME:return mix(1,0,(u-LAND_TIME)/.5),0
  return 1,0
+def audience_weight(t,cues,speaker):
+ # Use actual spoken cue intervals, not audio amplitude (pauses within a
+ # line must not cause the head to flip). Ease turns outside speech.
+ fade=.22
+ return max([0]+[smooth((t-c['start']+fade)/fade)*smooth((c['end']+fade-t)/fade)
+                 for c in cues if c['speaker']==speaker])
+def audience_gaze(t,cues,speaker,yaw,pitch):
+ w=audience_weight(t,cues,speaker)
+ return yaw*(1-w),pitch*(1-w)
 def frame(t,u,cues):
  x,m,ruwan_pose=choreography(u)
  talk=mouth_levels(t,cues)
@@ -429,9 +457,11 @@ def frame(t,u,cues):
  s+=sprite('banana',BANANA_X,BANANA_Y,0,.58)
  mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-LAND_TIME)/.5)
  gaze,pitch=acting_gaze(u)
- mq['yaw']=.60
+ gaze,pitch=audience_gaze(t,cues,'ruwan',gaze,pitch)
+ mala_gaze,mala_pitch=audience_gaze(t,cues,'mala',.65,10*smooth((u-LAND_TIME)/.6))
+ mq['yaw']=.60*(1-audience_weight(t,cues,'mala'))
  set_angles('mala',mq,mq['angles'])
- s+=actor('mala',MALA_X,MALA_Y,mode='laugh' if u>LAND_TIME+.5 else 'stand',mouth=talk['mala'],t=t,custom=mq,gaze=.9,pitch=10*smooth((u-LAND_TIME)/.6))
+ s+=actor('mala',MALA_X,MALA_Y,mode='laugh' if u>LAND_TIME+.5 else 'stand',mouth=talk['mala'],t=t,custom=mq,gaze=mala_gaze,pitch=mala_pitch)
  s+=actor('ruwan',x,624,mode=m,mouth=talk['ruwan'],t=t,custom=ruwan_pose,gaze=gaze,pitch=pitch)
  dog_distance=DOG_DISTANCE*smooth(u/6)
  s+=puppy(DOG_START+dog_distance,674,t,dog_distance)
@@ -534,8 +564,8 @@ def verify():
    for a,b,c in arms:
     assert abs(math.dist(a,b)-UPPER_ARM)<1e-6 and abs(math.dist(b,c)-LOWER_ARM)<1e-6
  assert gait(0)==gait(STEP*STEPS)
- assert acting_gaze(.0)[0]<0 and acting_gaze(3.3)[0]<0
- assert acting_gaze(1.5)[0]>0 and acting_gaze(7)[1]>15 and acting_gaze(12)[0]<0
+ assert abs(acting_gaze(0)[0])<1e-6 and abs(acting_gaze(3.3)[0])<1e-6
+ assert acting_gaze(1.5)[0]>0 and acting_gaze(7)[1]>15 and abs(acting_gaze(12)[0])<1e-6
  assert choreography(3.1)[0]==choreography(3.5)[0]
  assert choreography(1.5)[2]['yaw']==1
  x,_,q=choreography(8.99)
@@ -582,6 +612,18 @@ def verify():
  test_cues=[dict(speaker=speaker,start=1+i*2.7,end=2+i*2.7,mouth=[0,.4,.85,.1])
             for i,(speaker,_,_) in enumerate(DIALOGUE)]
  assert mouth_levels(0,test_cues)=={'ruwan':0,'mala':0}
+ # Face the camera for every actual speaking interval; separate profile
+ # samples confirm that the entire face, not just the eye, turns.
+ for cue in test_cues:
+  assert audience_gaze(cue['start']+.5,test_cues,cue['speaker'],1,22)==(0,0)
+ for name in ('ruwan','mala'):
+  for j,yaw in enumerate((-1,-.75,-.5,-.25,0,.25,.5,.75,1)):
+   for mouth in ('mouth_smile','mouth_open','mouth_o'):
+    head=directed_head(name,yaw,'eyes_open',mouth)
+    svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="300" height="240"><defs>{DEFS}</defs><g transform="translate(150 190)">{head}</g></svg>'
+    data=cairosvg.svg2png(bytestring=svg.encode())
+    assert Image.open(io.BytesIO(data)).size==(300,240)
+    (OUT/f'face_{name}_{j}_{mouth}.png').write_bytes(data)
  for cue in test_cues:
   levels=mouth_levels(cue['start']+.6,test_cues)
   assert levels[cue['speaker']]==.85
