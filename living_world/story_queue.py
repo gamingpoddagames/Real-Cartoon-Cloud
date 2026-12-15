@@ -19,7 +19,7 @@ def choose():
     if p.parent==ROOT/'scripts' and p.suffix in ('.json','.txt') and p.is_file():paths.append(p)
    if paths:return sorted(set(paths))
  # Engine updates run a known regression story. Not a publishing queue.
- return [ROOT/'scripts'/'bus_bag.json']
+ return [ROOT/'scripts'/'prose_smoke.txt', ROOT/'scripts'/'bus_bag.json']
 def selftest():
  import copy
  a=load_script(ROOT/'scripts'/'bus_bag.json')
@@ -54,7 +54,8 @@ def run():
    subprocess.run([sys.executable,str(ROOT/'story_machine.py'),str(p),'--output',str(dest)],check=True)
    quality=json.loads((dest/'quality.json').read_text())
    if quality.get('technical_checks')!='passed' or not (dest/'Story_Sinhala.mp4').is_file():raise RuntimeError('Missing verified render')
-   record['status']='rendered_for_review'
+   record['visual_quality']=quality.get('visual_quality','not_checked')
+   record['status']='rendered_for_review' if record['visual_quality']=='pass' else 'visual_review_required'
   except Exception as e:
    record['error']=str(e)
    (dest/'failure.txt').write_text(traceback.format_exc(),encoding='utf8')
