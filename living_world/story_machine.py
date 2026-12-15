@@ -42,7 +42,7 @@ def compile_script(doc):
     x=a.get('x');require(isinstance(x,(int,float)) and 75<=x<=1200,f'{role}: x outside stage')
     if action=='walk':
      require(loc!='bus','Bus passengers cannot walk while bus is moving in this rig')
-     end=a.get('to');require(isinstance(end,(int,float)) and x<=end<=min(x+360,1200),'Walk must go right, maximum 360px')
+     end=a.get('to');require(isinstance(end,(int,float)) and x<=end<=min(x+300,1200),'Walk must go right, maximum 360px')
   standing=[a for a in people if a['action'] in ('stand','walk','shock')]
   for a,b in zip(sorted(standing,key=lambda a:a['x']),sorted(standing,key=lambda a:a['x'])[1:]):
    require(max(a['x'],a.get('to',a['x']))+85<=b['x'],'Overlapping actor paths')
@@ -82,12 +82,12 @@ def actor(a,t,d,mouth):
  if act=='sit':return B.seated(role,x,y,t,mouth=mouth,gaze=0)
  if role in ('ruwan','mala'):
   mode='walk' if act=='walk' else 'stand'
-  q=F.pose(role,travel,mode)
+  q=F.pose(role,travel/.88,mode)
   if act=='shock':
    q,w=F.shock_state(F.LAND_TIME+min(.48,t));mode='shock'
   gaze=0 if mouth>.05 or act!='walk' else 1
   return g(F.actor(role,0,0,mode=mode,t=t,mouth=mouth,custom=q,gaze=gaze),f'translate({x} {y}) scale(.88)')
- return C.person('farmer' if role=='conductor' else role,x,y,t,.86,travel=travel if act=='walk' else None,mouth=mouth)
+ return C.person('farmer' if role=='conductor' else role,x,y,t,.86,travel=travel/.86 if act=='walk' else None,mouth=mouth)
 def prop(p,actors):
  kind=p['kind'];place=p['place']
  if place=='seat':x,y=B.SEATS[p['seat']]+35,B.SEAT_Y
@@ -153,6 +153,9 @@ def make_voice(doc):
  (OUT/'captions.srt').write_text('\n'.join(f"{i+1}\n{C.st(c['start'])} --> {C.st(c['end'])}\n{c['text']}\n" for i,c in enumerate(cues)),encoding='utf8')
  return duration,timeline,cues
 def render(doc):
+ OUT.mkdir(exist_ok=True,parents=True)
+ (OUT/'Story_Sinhala.mp4').unlink(missing_ok=True)
+ (OUT/'quality.json').unlink(missing_ok=True)
  preflight(doc)
  duration,timeline,cues=make_voice(doc)
  tmp=OUT/'video.partial.mp4';final=OUT/'Story_Sinhala.mp4'
@@ -178,9 +181,13 @@ def render(doc):
  (OUT/'quality.json').write_text(json.dumps({'technical_checks':'passed','visual_quality':'not independently verified','publish_allowed':False,'duration':duration,'scenes':len(timeline)},indent=2))
  tmp.unlink(missing_ok=True)
 def main():
- p=argparse.ArgumentParser();p.add_argument('script');p.add_argument('--check',action='store_true');a=p.parse_args()
- F.load();doc=compile_script(json.loads(pathlib.Path(a.script).read_text(encoding='utf8')))
- OUT.mkdir(exist_ok=True);(OUT/'compiled.json').write_text(json.dumps(doc,ensure_ascii=False,indent=2),encoding='utf8')
+ p=argparse.ArgumentParser();p.add_argument('script');p.add_argument('--check',action='store_true');p.add_argument('--output',type=pathlib.Path);a=p.parse_args()
+ global OUT
+ if a.output:OUT=a.output.resolve()
+ from story_input import load_script
+ F.load();doc=compile_script(load_script(pathlib.Path(a.script)))
+ require(sum(len(s.get('dialogue',[])) for s in doc['scenes'])>0,'At least one spoken line required')
+ OUT.mkdir(exist_ok=True,parents=True);(OUT/'compiled.json').write_text(json.dumps(doc,ensure_ascii=False,indent=2),encoding='utf8')
  if a.check:preflight(doc)
  else:render(doc)
 if __name__=='__main__':main()
