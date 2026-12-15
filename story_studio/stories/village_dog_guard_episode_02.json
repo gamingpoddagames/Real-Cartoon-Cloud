@@ -1,0 +1,87 @@
+{
+  "title": "බල්ලාගේ මුර සේවය",
+  "language": "si-LK",
+  "scenes": [
+    {
+      "location": "village",
+      "dialogue": [
+        {
+          "speaker": "elder_man",
+          "text": "මේ බල්ලා අද ඉඳන් අපේ ගේ මුර කරනවා."
+        },
+        {
+          "speaker": "young_man",
+          "text": "එහෙනම් සීයේ, හොරෙක් ආවොත් අපිට බය වෙන්න දෙයක් නෑනේ!"
+        }
+      ],
+      "actions": [
+        {
+          "character": "dog",
+          "pose": "stand",
+          "description": "බල්ලා ඔවුන් ළඟ සිටී."
+        }
+      ]
+    },
+    {
+      "location": "market",
+      "dialogue": [
+        {
+          "speaker": "young_man",
+          "text": "සීයේ, බල්ලාත් අපේ පස්සෙන් පොළට ඇවිල්ලා!"
+        },
+        {
+          "speaker": "elder_man",
+          "text": "ඒකනේ! මේකා අපිව මුර කරනවා මිසක් ගේ මුර කරන්නේ නෑ!"
+        }
+      ],
+      "actions": [
+        {
+          "character": "dog",
+          "pose": "stand",
+          "description": "බල්ලා දෙදෙනා ළඟ සිටී."
+        }
+      ]
+    },
+    {
+      "location": "village",
+      "dialogue": [
+        {
+          "speaker": "elder_man",
+          "text": "හරි පුතේ, අපි ගෙදර යමු."
+        }
+      ],
+      "actions": [
+        {
+          "character": "young_man",
+          "pose": "walk",
+          "description": "තරුණයා වියළි ගම් පාර දිගේ ඉදිරියට ඇවිදියි."
+        },
+        {
+          "character": "dog",
+          "pose": "walk",
+          "description": "බල්ලා ඔවුන් සමඟ ඇවිදියි."
+        }
+      ]
+    },
+    {
+      "location": "home",
+      "dialogue": [
+        {
+          "speaker": "elder_man",
+          "text": "මේකාට මුර සේවයට පඩියක් දෙන්න ඕනද?"
+        },
+        {
+          "speaker": "young_man",
+          "text": "ඔව් සීයේ! හැබැයි පඩිය කෑම දුන්නොත් මුර වැඩේ කරන්නේ කෑම පිඟානට විතරයි!"
+        }
+      ],
+      "actions": [
+        {
+          "character": "dog",
+          "pose": "stand",
+          "description": "බල්ලා නිවසේ සිටී."
+        }
+      ]
+    }
+  ]
+}
