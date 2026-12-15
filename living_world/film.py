@@ -36,7 +36,9 @@ def gait(d):
  return feet
 def shoulder_anchor(name,neck,i):
  # Match the actual sleeve locations in each torso asset.
- return ((-1 if i==0 else 1)*(37 if name=='ruwan' else 28),neck+24)
+ if name=='ruwan':
+  return ((-39,40)[i],neck+(29,32)[i])
+ return ((-27,25)[i],neck+27)
 def relaxed_wrists(name,neck,feet,walking):
  # Resting wrist hangs below the shirt hem, beside the upper thigh.
  # The walk is a shoulder-led pendulum, with an opposing leg phase.
@@ -44,10 +46,10 @@ def relaxed_wrists(name,neck,feet,walking):
  out=[]
  for i,side in enumerate((-1,1)):
   sx,sy=shoulder_anchor(name,neck,i)
-  neutral=side*(18 if name=='ruwan' else 23)
-  swing=-.70*feet[i][0] if walking else 0
+  neutral=side*(12 if name=='ruwan' else 23)
+  swing=-.85*feet[i][0] if walking else 0
   dx=neutral+swing
-  reach=92 if walking else 94
+  reach=94 if walking else 95.5
   dy=math.sqrt(reach*reach-dx*dx)
   out.append((sx+dx,sy+dy))
  return out
@@ -88,12 +90,27 @@ def rig(name,pose):
   elbow=joint(start,end,49,47,1)
   arms.append((start,elbow,end))
  return legs,arms
+def hand_art(i,point=False):
+ # Local origin is the wrist. Fingers extend along the forearm, thumb
+ # faces inward. Left/right gloves are mirrored, not identical stamps.
+ if point:
+  return path('M-6 -2 L-7 10 Q-8 15 -3 16 L2 15 L2 30 Q2 36 7 35 L10 15 Q16 14 14 7 L7 -2Z','#fffdf3',INK,2.5)+path('M-4 10 Q1 7 5 12','none','#b8a99a',1.7)
+ art=path('M-6 -2 Q0 -5 6 -2 L8 6 Q14 8 14 13 Q14 17 10 17 L10 23 Q9 28 4 27 Q1 29 -2 27 Q-6 28 -8 24 Q-12 25 -13 19 L-12 12 Q-12 7 -7 6Z','#fffdf3',INK,2.6)
+ art+=path('M-7 17 L-7 23 M-2 19 L-2 26 M4 19 L4 26 M8 8 Q3 10 4 15','none','#b8a99a',1.6)
+ return art if i==0 else g(art,'scale(-1 1)')
+def arm_layers(name,arms,mode):
+ upper=[];fore=[]
+ for i,(a,b,c) in enumerate(arms):
+  angle=math.degrees(math.atan2(-(c[0]-b[0]),c[1]-b[1]))
+  upper.append(segment('upper_arm',a,b))
+  fore.append(segment('lower_arm',b,c)+g(hand_art(i,mode=='point' and i==1),f'translate({c[0]} {c[1]}) rotate({angle})'))
+ return upper,fore
 def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
  q=custom if custom is not None else pose(name,travel,mode)
  neck=q['neck'];hip=neck+88
  legs,arms=rig(name,q)
  leg=[segment('upper_leg',h,k)+segment('lower_leg',k,a)+sprite('shoe',*a) for h,k,a in legs]
- arm=[segment('upper_arm',a,b)+segment('lower_arm',b,c)+sprite('hand',*c,angle=math.degrees(math.atan2(-(c[0]-b[0]),c[1]-b[1]))) for a,b,c in arms]
+ upper_arm,forearm=arm_layers(name,arms,mode)
  face='eyes_shocked' if mode=='slip' else 'eyes_blink' if (t+(0 if name=='ruwan' else 1.3))%3.8<.12 or mode=='laugh' else 'eyes_open'
  lip='mouth_o' if mode=='slip' and mouth>.12 else 'mouth_open' if mouth>.25 else 'mouth_smile'
  # All face parts use the same head transform. A glance is a local pose,
@@ -102,7 +119,9 @@ def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
  head_scale=.88 if name=='ruwan' else .9
  head=sprite(name+'_head',0,0)+sprite(face,0,0)+sprite(lip,0,0)
  head=g(head,f'translate(0 {neck}) rotate({head_angle}) scale({head_scale})')
- upper=arm[0]+sprite(name+'_body',0,neck)+arm[1]+head
+ # Both upper arms emerge from under their sleeves. Only the near
+ # forearm may cross the shirt, never the shoulder cap.
+ upper=upper_arm[0]+forearm[0]+upper_arm[1]+sprite(name+'_body',0,neck)+forearm[1]+head
  # Lean only upper body, never rotate planted shoes around the hip.
  upper=g(upper,f"rotate({q['lean']} 0 {hip})")
  local=leg[0]+leg[1]+upper
@@ -299,7 +318,7 @@ def verify():
   state=pose(name)
   _,arms=rig(name,state)
   for i,(a,b,c) in enumerate(arms):
-   assert c[1]>state['neck']+105 and abs(math.dist(a,c)-94)<1e-6
+   assert c[1]>state['neck']+105 and abs(math.dist(a,c)-95.5)<1e-6
    assert a[1]<b[1]<c[1]
    assert abs(c[0])>42
   for j in range(241):
@@ -307,10 +326,10 @@ def verify():
    state=pose(name,d,'walk')
    _,arms=rig(name,state)
    for i,(a,b,c) in enumerate(arms):
-    assert abs(math.dist(a,c)-92)<1e-6
+    assert abs(math.dist(a,c)-94)<1e-6
     assert a[1]<b[1]<c[1]
     rest=relaxed_wrists(name,state['neck'],state['feet'],False)[i]
-    assert abs((c[0]-rest[0])+.70*state['feet'][i][0])<1e-6
+    assert abs((c[0]-rest[0])+.85*state['feet'][i][0])<1e-6
  OUT.mkdir(exist_ok=True)
  # Render isolated arm samples against transparent background and check
  # both hands' cream pixels, not merely their numeric coordinates.
@@ -323,8 +342,9 @@ def verify():
    svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}"><defs>{DEFS}</defs>{art}</svg>'
    data=cairosvg.svg2png(bytestring=svg.encode())
    im=Image.open(io.BytesIO(data)).convert('RGBA')
-   for wx,wy in state['hands']:
-    cx,cy=round(640+wx),round(620+wy)
+   for a,b,c in rig(name,state)[1]:
+    dx,dy=c[0]-b[0],c[1]-b[1]
+    cx,cy=round(640+c[0]+13*dx/47),round(620+c[1]+13*dy/47)
     patch=im.crop((cx-9,cy-9,cx+10,cy+10))
     cream=sum(1 for r,g,b,a in patch.getdata() if r>235 and g>230 and b>210 and a>245)
     assert cream>=20,('occluded hand',name,j,wx,wy,cream)
