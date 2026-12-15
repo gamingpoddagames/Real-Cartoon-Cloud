@@ -23,9 +23,14 @@ jobs:
           python-version: '3.11'
       - name: Install free renderer
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg libcairo2 fonts-dejavu-core
-          pip install cairosvg pillow
+          # Use Ubuntu's signed official repositories only for these packages.
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          apt_options=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update -qq
+          sudo apt-get "${apt_options[@]}" install -y --no-install-recommends ffmpeg libcairo2 fonts-dejavu-core
+          python -m pip install --retries 5 --timeout 60 cairosvg pillow
+          python -m pip check
+          ffmpeg -version | head -n 1
       - name: Validate art and movement
         run: |
           python -m compileall -q living_world
@@ -63,9 +68,12 @@ jobs:
           python-version: '3.11'
       - name: Install free renderer and Sinhala voice engine
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y ffmpeg libcairo2 fonts-dejavu-core fonts-noto-core
-          pip install cairosvg pillow 'numpy<2' 'piper-tts==1.7.0'
+          # Use Ubuntu's signed official repositories only for these packages.
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          apt_options=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update -qq
+          sudo apt-get "${apt_options[@]}" install -y --no-install-recommends ffmpeg libcairo2 fonts-dejavu-core fonts-noto-core
+          python -m pip install --retries 5 --timeout 60 cairosvg pillow 'numpy<2' 'piper-tts==1.7.0'
           python -m pip check
       - uses: actions/cache@v4
         with:
