@@ -5,6 +5,7 @@ on:
     paths:
       - living_world/story_machine.py
       - living_world/story_input.py
+      - living_world/story_director.py
       - living_world/story_queue.py
       - living_world/scripts/**
       - living_world/bus_cabin.py
@@ -12,7 +13,7 @@ on:
   workflow_dispatch:
     inputs:
       screenplay:
-        description: 'Sinhala text screenplay or JSON; leave empty for queue'
+        description: 'Sinhala prose, text screenplay or JSON; leave empty for queue'
         required: false
         type: string
 permissions:
@@ -24,11 +25,15 @@ jobs:
   voiced:
     if: github.ref == 'refs/heads/living-world-sprite-preview'
     runs-on: ubuntu-24.04
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       ORIGINAL_CARTOON_VOICE_SOURCE: ${{ github.workspace }}/original-cartoon/forest2d
       CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/living_world/models
       CARTOON_VOICE_STUDIO_RATE: '1.08'
+      OLLAMA_HOST: '127.0.0.1:11434'
+      OLLAMA_MODELS: ${{ github.workspace }}/.ollama-models
+      OLLAMA_NUM_PARALLEL: '1'
+      STUDIO_VISUAL_QA: '1'
     steps:
       - uses: actions/checkout@v4
         with:
@@ -61,6 +66,27 @@ jobs:
           python living_world/story_machine.py living_world/scripts/village_text.txt --check --output /tmp/studio-text-check
           python living_world/story_machine.py living_world/scripts/bus_bag.json --check --output /tmp/studio-bus-check
           python living_world/story_queue.py --selftest
+          python living_world/story_director_test.py
+      - name: Cache free local director model
+        uses: actions/cache@v4
+        with:
+          path: .ollama-models
+          key: story-director-qwen3vl-4b-instruct-v1
+      - name: Start local director and visual reviewer
+        run: |
+          set -euo pipefail
+          mkdir -p "$OLLAMA_MODELS"
+          curl -fsSL --retry 3 https://ollama.com/install.sh -o /tmp/install-ollama.sh
+          sh /tmp/install-ollama.sh
+          # Stop default service so this job owns its localhost model cache.
+          sudo systemctl stop ollama 2>/dev/null || true
+          nohup ollama serve > /tmp/ollama.log 2>&1 &
+          for i in $(seq 1 45); do
+            if curl -fsS http://127.0.0.1:11434/api/tags >/dev/null; then break; fi
+            sleep 2
+          done
+          curl -fsS http://127.0.0.1:11434/api/tags >/dev/null
+          ollama pull qwen3-vl:4b-instruct
       - name: Render queued stories
         env:
           SCREENPLAY: ${{ inputs.screenplay }}
