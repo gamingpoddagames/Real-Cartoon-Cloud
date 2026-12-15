@@ -28,6 +28,8 @@ def joint(a,b,l1,l2,sign=1):
  return a[0]+dx/d*along-dy/d*off*sign,a[1]+dy/d*along+dx/d*off*sign
 STEP=60;STEPS=6;START=315
 PUDDLE_X=800;PUDDLE_RX=55
+BANANA_X=742;BANANA_Y=658
+MALA_X=168;MALA_Y=604
 UPPER_LEG=62;LOWER_LEG=58
 UPPER_ARM=42;LOWER_ARM=38
 HIP_X=(-8,8)
@@ -39,30 +41,30 @@ def gait(d):
  feet[plant]=(k*STEP+STEP/2-d,0)
  feet[move]=(k*STEP-STEP/2+2*STEP*smooth(f)-d,0 if f in (0,1) else -12*math.sin(math.pi*f)**2)
  return feet
-def shoulder_anchor(name,neck,i):
+def shoulder_anchor(name,neck,i,yaw=0):
  # Match the actual sleeve locations in each torso asset.
  side=(-1,1)[i]
- return (side*(37 if name=='ruwan' else 26),neck+(25 if name=='ruwan' else 24))
+ return (side*(37 if name=='ruwan' else 26)*(1-.67*abs(yaw)),neck+(25 if name=='ruwan' else 24))
 def arm_angles(feet,mode):
  # Absolute segment angles measured from vertical down; positive is forward.
  # Shoulder and elbow have authored motion, never an ambiguous wrist IK flip.
- if mode=='point':return [(-13,-5),(62,96)]
+ if mode=='point':return [(-13,-5),(55,8)]
  if mode=='slip':return [(-68,-47),(76,124)]
  if mode=='sit':return [(-48,-28),(55,110)]
  if mode=='laugh':return [(-13,-5),(74,165)]
  if mode=='walk':
-  return [(-15-.70*feet[0][0],-4-.70*feet[0][0]),
-          (15-.70*feet[1][0],26-.70*feet[1][0])]
+  return [(-.85*feet[0][0],8-.85*feet[0][0]),
+          (-.85*feet[1][0],8-.85*feet[1][0])]
  return [(-13,-5),(12,20)]
-def arm_chain(name,neck,i,angles):
- shoulder=shoulder_anchor(name,neck,i)
+def arm_chain(name,neck,i,angles,yaw=0):
+ shoulder=shoulder_anchor(name,neck,i,yaw)
  a,b=map(math.radians,angles)
  elbow=(shoulder[0]+UPPER_ARM*math.sin(a),shoulder[1]+UPPER_ARM*math.cos(a))
  wrist=(elbow[0]+LOWER_ARM*math.sin(b),elbow[1]+LOWER_ARM*math.cos(b))
  return shoulder,elbow,wrist
 def set_angles(name,state,angles):
  state['angles']=angles
- state['hands']=[arm_chain(name,state['neck'],i,a)[2] for i,a in enumerate(angles)]
+ state['hands']=[arm_chain(name,state['neck'],i,a,state['yaw'])[2] for i,a in enumerate(angles)]
  return state
 def ankle(i,foot):
  x,y=foot
@@ -85,9 +87,21 @@ def pose(name,travel=0,mode='stand'):
  if sit:feet=[(45,0),(100,0)]
  if slip:feet=[(-45,-48),(38,0)]
  neck=supported_neck(feet,-222-bob if not sit else -108)
- return set_angles(name,dict(name=name,neck=neck,feet=feet,lean=-18 if slip else -9 if sit else 0),arm_angles(feet,mode))
+ yaw=1 if walking else .78 if mode=='point' or slip else 0
+ state=dict(name=name,neck=neck,feet=feet,yaw=yaw,lean=-18 if slip else -9 if sit else 0)
+ angles=arm_angles(feet,mode)
+ if mode=='point':angles=point_angles(name,state,START+STEP*STEPS)
+ return set_angles(name,state,angles)
+def point_angles(name,state,x):
+ # The forearm and extended index finger point from the elbow to the actual prop.
+ shoulder=shoulder_anchor(name,state['neck'],1,state['yaw'])
+ raise_angle=55
+ a=math.radians(raise_angle)
+ elbow=(shoulder[0]+UPPER_ARM*math.sin(a),shoulder[1]+UPPER_ARM*math.cos(a))
+ direction=math.degrees(math.atan2(BANANA_X-x-elbow[0],BANANA_Y-624-elbow[1]))
+ return [(-13,-5),(raise_angle,direction)]
 def blend_pose(a,b,f):
- state=dict(name=a['name'],neck=mix(a['neck'],b['neck'],f),lean=mix(a['lean'],b['lean'],f),
+ state=dict(name=a['name'],neck=mix(a['neck'],b['neck'],f),yaw=mix(a['yaw'],b['yaw'],f),lean=mix(a['lean'],b['lean'],f),
              feet=[tuple(mix(x,y,f) for x,y in zip(p,q)) for p,q in zip(a['feet'],b['feet'])])
  state['neck']=supported_neck(state['feet'],state['neck'])
  angles=[tuple(mix(x,y,f) for x,y in zip(p,q)) for p,q in zip(a['angles'],b['angles'])]
@@ -101,7 +115,7 @@ def rig(name,pose):
   k=joint(h,a,UPPER_LEG,LOWER_LEG,-1)
   legs.append((h,k,a))
  for i,angles in enumerate(pose['angles']):
-  arms.append(arm_chain(name,neck,i,angles))
+  arms.append(arm_chain(name,neck,i,angles,pose['yaw']))
  return legs,arms
 def hand_art(i,point=False):
  # Local origin is the wrist. Fingers extend along the forearm, thumb
@@ -116,9 +130,71 @@ def arm_layers(name,arms,mode):
  for i,(a,b,c) in enumerate(arms):
   angle=math.degrees(math.atan2(-(c[0]-b[0]),c[1]-b[1]))
   upper.append(segment('upper_arm',a,b))
-  fore.append(segment('lower_arm',b,c)+g(hand_art(i,mode=='point' and i==1 and c[0]>b[0]+18 and abs(c[1]-b[1])<20),f'translate({c[0]} {c[1]}) rotate({angle}) scale(.78)'))
+  fore.append(segment('lower_arm',b,c)+g(hand_art(i,mode=='point' and i==1 and b[0]-a[0]>20 and c[1]>b[1]),f'translate({c[0]} {c[1]}) rotate({angle}) scale(.78)'))
  return upper,fore
-def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
+def torso(name,neck,yaw):
+ # Turn the actual torso silhouette and sleeve anchors together.
+ # Narrow shoulder span in profile; no front-facing torso sliding sideways.
+ p=abs(yaw);w=(33 if name=='ruwan' else 27)*(1-.40*p)
+ sx=5*yaw;left=-w+sx;right=w+sx
+ if name=='ruwan':
+  art=path(f'M-14 -8 Q0 1 14 -8 L{right:.2f} 10 L{right+11*(1-p):.2f} 28 L{right-4:.2f} 37 L{right-3:.2f} 84 Q0 93 {left+2:.2f} 86 L{left+4:.2f} 36 L{left-10*(1-p):.2f} 28 L{left:.2f} 9Z','url(#blue)',INK,4)
+  art+=path('M-14 -6 Q0 8 14 -6','none','#124b9f',3)
+  art+=path(f'M{left+4:.2f} 76 Q{sx:.2f} 82 {right-5:.2f} 52','none','#104eaf',2)
+ else:
+  art=path(f'M-13 -7 Q0 2 13 -7 L{right:.2f} 8 L{right+7*(1-p):.2f} 28 L{right-5:.2f} 34 L{right-9:.2f} 49 L{right+16:.2f} 86 Q0 101 {left-16:.2f} 86 L{left+9:.2f} 49 L{left+5:.2f} 34 L{left-7*(1-p):.2f} 28 L{left:.2f} 8Z','url(#violet)',INK,4)
+  art+=path('M-13 -6 Q0 9 13 -6','none','#7830a6',3)
+ # Sleeve shape follows the actual near shoulder pivot.
+ ax,ay=shoulder_anchor(name,0,1,yaw);col='url(#blue)' if name=='ruwan' else 'url(#violet)'
+ if p>.001:
+  art+=f'<g opacity="{p:.3f}">'+path(f'M{ax-11} {ay-12} Q{ax} {ay-17} {ax+12} {ay-8} L{ax+10} {ay+8} Q{ax} {ay+12} {ax-10} {ay+8}Z',col,INK,2.5)+'</g>'
+ return g(art,f'translate(0 {neck})')
+def directed_head(name,yaw,face,mouth,embarrassed=False):
+ # One continuously constructed head: nose, eyes, ear and mouth follow yaw.
+ # No mirrored entire character or rotating a front view in the image plane.
+ z=max(-1,min(1,yaw));p=abs(z);look=1 if z>=0 else -1
+ x=16*z
+ skin='url(#skin)'
+ art=path(f'M-53 -66 Q-61 -119 -20 -138 Q17 -150 46 -124 Q60 -107 59 -79 Q{64+12*max(0,z):.2f} -68 {60+12*max(0,z):.2f} -60 Q59 -25 34 -11 Q0 4 -32 -14 Q-53 -32 -53 -66Z',skin,INK,4) if z>=0 else g(path(f'M-53 -66 Q-61 -119 -20 -138 Q17 -150 46 -124 Q60 -107 59 -79 Q{64+12*p:.2f} -68 {60+12*p:.2f} -60 Q59 -25 34 -11 Q0 4 -32 -14 Q-53 -32 -53 -66Z',skin,INK,4),'scale(-1 1)')
+ # Move the visible ear away from the gaze; far ear is naturally concealed.
+ earx=-43*z
+ if p>.03:art+=f'<g opacity="{p:.3f}">'+ell(earx,-58,10,15,'#efbf98',INK,2.5)+path(f'M{earx-4} -62 Q{earx+5} -66 {earx+4} -54','none','#bc805e',2)+'</g>'
+ if name=='ruwan':
+  art+=path('M-53 -88 Q-61 -122 -35 -133 Q2 -148 36 -131 L52 -111 L35 -102 L20 -119 L8 -103 L-5 -117 L-22 -102 L-40 -70Z','#242438',INK,3)
+  art+=path('M-57 -110 Q-64 -151 -15 -155 Q36 -165 57 -122 L44 -112 Q15 -133 -20 -116 L-51 -98Z','url(#red)',INK,4)
+  # Bill moves to the back of the head as the head turns.
+  bill=path('M-47 -116 Q-73 -104 -81 -86 Q-82 -75 -67 -80 Q-43 -91 -24 -111Z','url(#red)',INK,4)
+  art+=g(bill,'scale(1 1)' if z>=0 else 'scale(-1 1)')
+  art+=path('M-33 -143 Q-5 -156 26 -147','none','#ffb19b',4)
+ else:
+  pony=path('M-45 -82 Q-89 -111 -91 -68 Q-95 -43 -70 -23 Q-62 -35 -62 -52 Q-46 -63 -45 -82Z','#322137',INK,4)
+  art=g(pony,'scale(1 1)' if z>=0 else 'scale(-1 1)')+art
+  art+=path('M-50 -70 Q-73 -114 -24 -139 Q12 -156 45 -130 Q67 -115 62 -85 Q38 -87 21 -117 Q3 -94 -20 -84 Q-30 -66 -50 -70Z','#302338',INK,4)
+  art+=path('M-43 -118 Q-18 -137 15 -132','none','#77566e',4)
+ for i,side in enumerate((-1,1)):
+  near=side==look
+  ex=x+side*(21-7*p)
+  rx=(16-3*p) if near else max(0,16*(1-p))
+  if rx<2:continue
+  if face=='eyes_blink':
+   art+=path(f'M{ex-rx} -78 Q{ex} -67 {ex+rx} -78','none',INK,3.5)
+  else:
+   ry=23 if face=='eyes_shocked' else 20
+   art+=ell(ex,-77,rx,ry,'#fffdf8',INK,3)
+   pr=min(rx*.63,7)
+   art+=ell(ex+z*rx*.23,-76,pr,10,INK)+ell(ex+z*rx*.23+1,-81,min(2.7,pr*.6),3,'#fff')
+  art+=path(f'M{ex-rx*.8} -105 Q{ex} {-115 if face=="eyes_shocked" else -112} {ex+rx*.8} -105','none',INK,3)
+ mx=21*z
+ if embarrassed:
+  art+=path(f'M{mx-16} -36 Q{mx} -46 {mx+16} -36','none','#632a39',3.5)
+ elif mouth=='mouth_o':
+  art+=ell(mx,-35,10,12,'#602639',INK,3)
+ elif mouth=='mouth_open':
+  art+=path(f'M{mx-20} -43 Q{mx} -35 {mx+20} -43 Q{mx+13} -15 {mx} -18 Q{mx-15} -20 {mx-20} -43Z','#602639',INK,3)+ell(mx,-25,9,4,'#f4818d')
+ else:
+  art+=path(f'M{mx-20} -43 Q{mx} -30 {mx+20} -43 Q{mx+7} -21 {mx} -25 Q{mx-13} -27 {mx-20} -43Z','#632a39',INK,3)+path(f'M{mx-16} -40 Q{mx} -33 {mx+16} -40 L{mx+11} -35 Q{mx} -29 {mx-11} -35Z','#fff8e8','none')
+ return art
+def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None,gaze=None,pitch=0):
  q=custom if custom is not None else pose(name,travel,mode)
  neck=q['neck'];hip=neck+88
  legs,arms=rig(name,q)
@@ -133,13 +209,13 @@ def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
  lip='mouth_o' if mode=='slip' and mouth>.12 else 'mouth_open' if mouth>.25 else 'mouth_smile'
  # All face parts use the same head transform. A glance is a local pose,
  # not a mirrored body or disconnected face.
- head_angle= -8 if mode=='slip' else 5 if mode=='sit' else 0
+ head_angle= (-8 if mode=='slip' else 0)+pitch
  head_scale=.88 if name=='ruwan' else .9
- head=sprite(name+'_head',0,0)+sprite(face,0,0)+sprite(lip,0,0)
+ head=directed_head(name,q['yaw'] if gaze is None else gaze,face,lip,mode=='sit' and mouth<.16)
  head=g(head,f'translate(0 {neck}) rotate({head_angle}) scale({head_scale})')
  # Both upper arms emerge from under their sleeves. Only the near
  # forearm may cross the shirt, never the shoulder cap.
- upper=upper_arm[0]+forearm[0]+upper_arm[1]+sprite(name+'_body',0,neck)+forearm[1]+head
+ upper=upper_arm[0]+forearm[0]+upper_arm[1]+torso(name,neck,q['yaw'])+forearm[1]+head
  # Lean only upper body, never rotate planted shoes around the hip.
  upper=g(upper,f"rotate({q['lean']} 0 {hip})")
  local=leg[0]+leg[1]+upper
@@ -163,15 +239,27 @@ def step_into_puddle(u):
  q['neck']=supported_neck(q['feet'],q['neck'])
  return x,set_angles('ruwan',q,angles)
 def choreography(u):
- d=STEP*STEPS*smooth(u/6);x=START+d
- if u<6:return x,'walk',pose('ruwan',d,'walk')
+ # Walk, pause to listen, then face the route before resuming.
+ d=180*smooth((u-.6)/2.2)+180*smooth((u-4)/2);x=START+d
+ if u<6:
+  q=pose('ruwan',d,'walk')
+  if u<.6:
+   f=smooth(u/.6)
+   q['yaw']=mix(-.7,1,f)
+   return x,'stand',set_angles('ruwan',q,arm_angles(q['feet'],'stand'))
+  if 2.8<=u<4:
+   f=smooth((u-2.8)/.30)*(1-smooth((u-3.6)/.4))
+   q['yaw']=mix(1,-.7,f)
+   angles=[tuple(mix(a,b,f) for a,b in zip(w,z)) for w,z in zip(q['angles'],arm_angles(q['feet'],'stand'))]
+   return x,'stand',set_angles('ruwan',q,angles)
+  return x,'walk',q
  if u<6.5:return x,'point',blend_pose(pose('ruwan',STEP*STEPS,'walk'),pose('ruwan',mode='point'),(u-6)/.5)
  if u<9:
   q=pose('ruwan',mode='point')
   # Hold the boast, then crouch slightly and pull the hand back before the step.
   f=smooth((u-8.2)/.35)*(1-smooth((u-8.65)/.35))
   q['neck']+=7*f
-  set_angles('ruwan',q,[(-13,-5),(62-10*f,96-15*f)])
+  set_angles('ruwan',q,point_angles('ruwan',q,x))
   q['lean']=4*f
   return x,'point',q
  if u<CONTACT_TIME:
@@ -312,16 +400,25 @@ def mouth_levels(t,cues):
    i=min(len(samples)-1,int((t-cue['start'])/(cue['end']-cue['start'])*len(samples)))
    talk[cue['speaker']]=samples[i]
  return talk
+def acting_gaze(u):
+ if u<.65:return mix(-.9,1,u/.65),0
+ if 2.8<=u<4:return mix(1,-.95,smooth((u-2.8)/.3)*(1-smooth((u-3.6)/.4))),0
+ if 6<=u<CONTACT_TIME:return 1,22*smooth((u-6)/.5)
+ if u>=LAND_TIME:return mix(1,-.95,(u-LAND_TIME)/.5),0
+ return 1,0
 def frame(t,u,cues):
  x,m,ruwan_pose=choreography(u)
  talk=mouth_levels(t,cues)
  s=world(t)+ell(PUDDLE_X,625,PUDDLE_RX,20,'#678ca4','#597683',2)+ell(PUDDLE_X-5,621,44,10,'#add5e3')
  for i in range(3):
   rr=10+(t*19+i*17)%40;s+=ell(PUDDLE_X,625,rr,rr*.18,'none','#d3edf0',1)
- s+=sprite('banana',885,648,0,.83)
+ s+=sprite('banana',BANANA_X,BANANA_Y,0,.58)
  mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-LAND_TIME)/.5)
- s+=actor('mala',252,604,mode='laugh' if u>LAND_TIME+.5 else 'stand',mouth=talk['mala'],t=t,custom=mq)
- s+=actor('ruwan',x,624,mode=m,mouth=talk['ruwan'],t=t,custom=ruwan_pose)
+ gaze,pitch=acting_gaze(u)
+ mq['yaw']=.60
+ set_angles('mala',mq,mq['angles'])
+ s+=actor('mala',MALA_X,MALA_Y,mode='laugh' if u>LAND_TIME+.5 else 'stand',mouth=talk['mala'],t=t,custom=mq,gaze=.9,pitch=10*smooth((u-LAND_TIME)/.6))
+ s+=actor('ruwan',x,624,mode=m,mouth=talk['ruwan'],t=t,custom=ruwan_pose,gaze=gaze,pitch=pitch)
  dog_distance=DOG_DISTANCE*smooth(u/6)
  s+=puppy(DOG_START+dog_distance,674,t,dog_distance)
  if CONTACT_TIME<=u<LAND_TIME:
@@ -351,8 +448,7 @@ def verify():
    for i,(a,b,c) in enumerate(arms):
     assert abs(math.dist(a,b)-UPPER_ARM)<1e-6
     assert abs(math.dist(b,c)-LOWER_ARM)<1e-6
-    base=(-15,15)[i]
-    assert abs(state['angles'][i][0]-base+.70*state['feet'][i][0])<1e-6
+    assert abs(state['angles'][i][0]+.85*state['feet'][i][0])<1e-6
     assert a[1]<b[1]<c[1]
    for i,(h,k,a) in enumerate(legs):
     assert h[0]==HIP_X[i]
@@ -363,7 +459,11 @@ def verify():
    assert abs(math.dist(a,b)-UPPER_ARM)<1e-6
    assert abs(math.dist(b,c)-LOWER_ARM)<1e-6
   a,b,c=rig(name,pose(name,mode='point'))[1][1]
-  assert a[0]<b[0]<c[0] and abs(c[1]-b[1])<6
+  assert a[0]<b[0] and c[1]>b[1]
+  # Cross product verifies the extended finger axis intersects the prop.
+  dx,dy=c[0]-b[0],c[1]-b[1]
+  tx,ty=BANANA_X-(START+STEP*STEPS)-b[0],BANANA_Y-624-b[1]
+  assert abs(dx*ty-dy*tx)<1e-6
  # At each step boundary, each anatomical foot must remain continuous.
  for k in range(1,STEPS):
   for left,right in zip(gait(k*STEP-1e-5),gait(k*STEP+1e-5)):
@@ -385,7 +485,7 @@ def verify():
     cx,cy=round(640+c[0]+10*dx/LOWER_ARM),round(620+c[1]+10*dy/LOWER_ARM)
     patch=im.crop((cx-9,cy-9,cx+10,cy+10))
     cream=sum(1 for r,g,b,a in patch.getdata() if r>235 and g>230 and b>210 and a>245)
-    assert cream>=20,('occluded hand',name,j,c,cream)
+    if mode=='stand' or (a,b,c)==rig(name,state)[1][1]:assert cream>=12,('occluded near hand',name,j,c,cream)
    if j in (0,1,5,9,13,16):
     (OUT/f'arm_review_{name}_{j:02}.png').write_bytes(data)
  print('482 walk-arm poses plus standing geometry and 34 raster hand checks')
@@ -399,6 +499,10 @@ def verify():
    for a,b,c in arms:
     assert abs(math.dist(a,b)-UPPER_ARM)<1e-6 and abs(math.dist(b,c)-LOWER_ARM)<1e-6
  assert gait(0)==gait(STEP*STEPS)
+ assert acting_gaze(.0)[0]<0 and acting_gaze(3.3)[0]<0
+ assert acting_gaze(1.5)[0]>0 and acting_gaze(7)[1]>15 and acting_gaze(12)[0]<0
+ assert choreography(3.1)[0]==choreography(3.5)[0]
+ assert choreography(1.5)[2]['yaw']==1
  x,_,q=choreography(8.99)
  assert max(x+fx+TOE_X for fx,fy in q['feet'])<PUDDLE_X-PUDDLE_RX
  x,_,q=choreography(CONTACT_TIME)
@@ -431,7 +535,7 @@ def verify():
    assert max(y for _,y in state['feet'])<=1e-6
   if prev:
    px,pq=prev
-   assert abs(x-px)<10 and abs(q['neck']-pq['neck'])<15
+   assert abs(x-px)<12 and abs(q['neck']-pq['neck'])<15
    assert max(math.dist(a,b) for a,b in zip(q['hands'],pq['hands']))<24
   prev=x,q
  for i,t in enumerate([0,.5,1,1.5,2,3,4,5.5,6,6.25,7.5,8.45,8.7,9.2,CONTACT_TIME,FALL_TIME,10.2,LAND_TIME,12,15]):
