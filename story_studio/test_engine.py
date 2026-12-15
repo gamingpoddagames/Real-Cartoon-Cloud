@@ -53,6 +53,31 @@ class StoryStudioTests(unittest.TestCase):
         self.assertEqual(result["scenes"][0]["location"],"bus_inside")
         self.assertNotIn("walk",result["scenes"][0]["poses"].values())
 
+    def test_new_episode_has_distinct_worlds_and_real_timed_motion(self):
+        import re
+        story=load_story(ROOT/"stories"/"village_dog_guard_episode_02.json")
+        scenes=plan(story)["scenes"]
+        self.assertEqual([s["location"] for s in scenes],["village","market","village","home"])
+        ns="{http://www.w3.org/2000/svg}"
+        def groups_at(shot,t):
+            return list(ET.fromstring(svg_scene(shot,t)).iter(ns+"g"))
+        first=groups_at(scenes[0],0)
+        second=groups_at(scenes[0],1.6)
+        self.assertEqual(sum(g.get("id","").endswith("-talk") for g in first),1)
+        self.assertEqual(sum(g.get("id","").endswith("-talk") for g in second),1)
+        def walker(shot,t,prefix):
+            return next(g for g in groups_at(shot,t) if g.get("id","").startswith(prefix))
+        def position(g):
+            return float(re.search(r"translate\(([-.0-9]+)",g.get("transform","")).group(1))
+        for prefix in ("v19-human-male-walk","dog"):
+            g0=walker(scenes[2],0,prefix)
+            g1=walker(scenes[2],1,prefix)
+            self.assertAlmostEqual(position(g1)-position(g0),30,places=2)
+            self.assertNotEqual([p.get("d") for p in g0.iter(ns+"path")],
+                                [p.get("d") for p in g1.iter(ns+"path")])
+        self.assertLess(position(walker(scenes[2],1,"dog")),
+                        position(walker(scenes[2],1,"v19-human-male-walk")))
+
     def test_approved_art_gate_does_not_claim_quality_with_placeholder(self):
         story=parse_script("දර්ශනය: පාසල\nපාසල් ළමයා: ආයුබෝවන්")
         result=plan(story)
