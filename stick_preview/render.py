@@ -76,6 +76,11 @@ def knee(hx,hy,ax,ay,length=56):
  bend=math.sqrt(max(0,length*length-dist*dist/4))
  # Right-facing knee; constant upper/lower leg lengths.
  return (hx+ax)/2+dy/max(dist,.001)*bend,(hy+ay)/2-dx/max(dist,.001)*bend
+def walking_arms(feet,shoulder):
+ # Three-quarter view: maintain clearance from the torso on both sides.
+ # Horizontal swing opposes the corresponding foot's travel.
+ return [(-66-.65*feet[0][0],shoulder+66-abs(feet[0][0])*.12),
+         (66-.65*feet[1][0],shoulder+66-abs(feet[1][0])*.12)]
 def person(x,y,kind,phase,mode='stand',talk=0,t=0):
  # Coordinates are grounded at foot level; upper body and legs share the same hip.
  girl=kind=='mala'; color='#b44fe1' if girl else '#1786ee'; dark='#7837ac' if girl else '#1558b3'
@@ -90,7 +95,7 @@ def person(x,y,kind,phase,mode='stand',talk=0,t=0):
  elif mode=='sit':hip=-36;shoulder=-102;feet=[(-77,0),(85,0)];arms=[(-65,-14),(60,-96)]
  elif mode=='walk':
   # Opposite arm and leg, both hands swing on the travel axis.
-  arms=[(-20-feet[0][0]*.78,shoulder+65),(20-feet[1][0]*.78,shoulder+65)]
+  arms=walking_arms(feet,shoulder)
  elif girl:arms=[(-53,-118),(54,-173)]
  else:arms=[(-52,-114),(60,-191)]
  s=''
@@ -100,16 +105,26 @@ def person(x,y,kind,phase,mode='stand',talk=0,t=0):
   if mode=='walk':kx,ky=knee(hx,hip,fx,fy-10)
   if mode=='sit':ky=-45
   s+=p(f'M{hx} {hip} L{kx} {ky} L{fx} {fy-10}','none',INK,10)+shoe(fx,fy-5,-12 if mode=='slip' and j else 0)
+ arm_layers=[]
  for j,(ax,ay) in enumerate(arms):
-  sx=(-35 if j==0 else 35);ex=(sx+ax)*.5+(-12 if j==0 else 12);ey=(shoulder+ay)*.5+12
-  if mode=='walk':ex=(sx+ax)*.5-7;ey=(shoulder+ay)*.5
-  s+=p(f'M{sx} {shoulder} Q{ex} {ey} {ax} {ay}','none',INK,9)+hand(ax,ay)
+  side=-1 if j==0 else 1
+  sx=side*35;sy=shoulder
+  ex=(sx+ax)*.5+side*12;ey=(shoulder+ay)*.5+12
+  if mode=='walk':
+   # Attach to sleeve hem, not under the middle of the shirt.
+   sx=side*41;sy=shoulder+23
+   ex=(sx+ax)*.5+side*8;ey=(sy+ay)*.5
+  arm_layers.append(p(f'M{sx} {sy} Q{ex} {ey} {ax} {ay}','none',INK,9)+hand(ax,ay))
+ # Far arm first; near arm is composited after the torso so it cannot vanish.
+ s+=arm_layers[0]
+ if mode!='walk':s+=arm_layers[1]
  if girl:
   s+=p(f'M-31 {shoulder-4} Q0 {shoulder-17} 31 {shoulder-4} L22 {hip-35} L48 {hip+8} Q0 {hip+24} -48 {hip+8} L-22 {hip-35}Z',color,INK,4)
   s+=p(f'M0 {hip-32} L-13 {hip+9} M18 {hip-29} L30 {hip+8}','none',dark,3)
  else:
   s+=p(f'M-30 {shoulder-6} L-48 {shoulder+9} L-40 {shoulder+29} L-27 {shoulder+20} L-33 {hip+5} Q0 {hip+17} 33 {hip+5} L27 {shoulder+20} L40 {shoulder+29} L48 {shoulder+9} L30 {shoulder-6}Z',color,INK,4)
   s+=p(f'M-23 {hip+3} Q10 {hip-6} 27 {hip-45}','none',dark,4)
+ if mode=='walk':s+=arm_layers[1]
  hy=shoulder-56
  if girl:
   s+=e(-56,hy+2,25,58,'#182130',INK,4)+e(-54,hy-30,16,12,'#b854ea',INK,3)
@@ -216,6 +231,23 @@ if __name__=='__main__':
      assert abs(math.hypot(fx-kx,fy-10-ky)-56)<1e-6
   assert gait(0)==gait(448)
   print('800 gait samples: planted foot and constant leg lengths verified')
+  # Check both visible white hands in actual raster output across an entire cycle.
+  import io
+  from PIL import Image
+  for j in range(33):
+   d=2*STEP*j/32
+   x=WALK_START+d
+   shoulder=-184-2.5*math.sin(math.pi*d/STEP)**2
+   arms=walking_arms(gait(d),shoulder)
+   assert arms[0][0]<-40 and arms[1][0]>40
+   art=person(x,628,'ruwan',0,'walk',0,1)
+   svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720"><defs><radialGradient id="skin"><stop stop-color="#fff6de"/></radialGradient></defs>{art}</svg>'
+   im=Image.open(io.BytesIO(cairosvg.svg2png(bytestring=svg.encode()))).convert('RGBA')
+   for ax,ay in arms:
+    px,py=round(x+ax),round(628+ay+5)
+    red,green,blue,alpha=im.getpixel((px,py))
+    assert min(red,green,blue)>210 and alpha>245,('Hidden hand',j,px,py,(red,green,blue,alpha))
+  print('33 rasterized walk poses: both hands visible')
   for t in [0,1,2,3,4,5,6,9.6,12,15]:
    data=cairosvg.svg2png(bytestring=frame(t,15,[]).encode())
    assert data.startswith(b'\x89PNG')
