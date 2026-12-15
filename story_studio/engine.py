@@ -184,8 +184,10 @@ def load_story(path):
 def plan(story,catalog=None):
     catalog=catalog or read_catalog()
     chars=catalog["character_assets"]
-    result={"version":"story-studio-1","title":story["title"],
+    result={"version":"story-studio-2","title":story["title"],
             "language":story.get("language","si-LK"),"scenes":[]}
+    last_location=None
+    remembered_poses={}
     for i,sc in enumerate(story["scenes"]):
         where=sc["location"]
         if where not in catalog["background_assets"]:
@@ -200,22 +202,41 @@ def plan(story,catalog=None):
         poses={name:("sit" if where=="bus_inside" and name in
                      ("young_woman","elder_woman","school_boy","school_girl")
                      else "stand") for name in cast}
+        # Carry true physical posture between consecutive shots of the SAME
+        # place: a seated woman cannot suddenly stand in a reaction shot,
+        # and a rail-holding passenger does not abandon the pole.
+        if last_location==where:
+            for name in poses:
+                if name in remembered_poses:
+                    poses[name]=remembered_poses[name]
+        expressions={}
         for a in sc.get("actions",[]):
-            if a.get("character") in poses:
+            name=a.get("character")
+            if name in poses:
                 val=a.get("pose","stand")
                 if where=="bus_inside" and val=="walk":
                     val="stand"
-                poses[a["character"]]=val
+                if val in ("react","look") and poses[name] in ("sit","hold_rail"):
+                    expressions[name]=val  # facial expression, NOT body state
+                else:
+                    poses[name]=val
         if where=="bus_inside":
             # A person must NEVER begin walking just because a line says
             # 'walking'. Interior requires an explicit vetted aisle shot.
             for name in poses:
                 if poses[name]=="walk":poses[name]="stand"
+        last_location=where
+        remembered_poses=dict(poses)
+        # Context props come from actual script content, not random assets.
+        full_text=" ".join(d.get("text","") for d in sc.get("dialogue",[]))
+        props=["handbag"] if where=="bus_inside" and any(
+            w in full_text.casefold() for w in ("බෑග්","බෑගය","bag")) else []
         # A line of dialogue implies mouth motion only, never walking.
         result["scenes"].append({
             "index":i+1,"location":where,
             "background_name":catalog["background_assets"][where]["name"],
-            "cast":cast,"poses":poses,
+            "cast":cast,"poses":poses,"expressions":expressions,
+            "props":props,
             "dialogue":sc.get("dialogue",[]),"actions":sc.get("actions",[]),
             "duration_sec":min(4.0,max(2.4,len(sc.get("dialogue",[]))*1.45)),
             "camera":"medium" if len(cast)<3 else "wide",
