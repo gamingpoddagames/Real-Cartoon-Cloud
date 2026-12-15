@@ -1,0 +1,82 @@
+name: Living World - 2D sprite cartoon
+on:
+  push:
+    branches: [living-world-sprite-preview]
+    paths:
+      - living_world/**
+      - .github/workflows/living-world-preview.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: living-world-preview
+  cancel-in-progress: true
+jobs:
+  visual:
+    if: github.ref == 'refs/heads/living-world-sprite-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install free renderer
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libcairo2 fonts-dejavu-core
+          pip install cairosvg pillow
+      - name: Validate art and movement
+        run: |
+          python -m compileall -q living_world
+          python living_world/film.py --selftest
+      - name: Render original living world
+        run: python living_world/film.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Living-World-Visual-Review
+          path: |
+            living_world/output/
+            living_world/assets/
+          if-no-files-found: error
+          retention-days: 14
+  voiced:
+    if: github.ref == 'refs/heads/living-world-sprite-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install free renderer and Sinhala voice engine
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libcairo2 fonts-dejavu-core fonts-noto-core
+          pip install cairosvg pillow 'numpy<2' 'piper-tts==1.7.0'
+          python -m pip check
+      - uses: actions/cache@v4
+        with:
+          path: living_world/models
+          key: living-world-ashoka-dilu-v1
+      - name: Validate asset rig before voice rendering
+        run: python living_world/film.py --selftest
+      - name: Render full voiced preview
+        run: |
+          set -o pipefail
+          python -u living_world/film.py --voice 2>&1 | tee living_world/output/render.log
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name living_world/output/Living_World_Sinhala.mp4 | grep codec_name
+      - uses: actions/upload-artifact@v4
+        if: success()
+        with:
+          name: Living-World-Sinhala-Cartoon
+          path: living_world/output/
+          if-no-files-found: error
+          retention-days: 14
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with:
+          name: Living-World-Diagnostics
+          path: living_world/output/
+          if-no-files-found: warn
+          retention-days: 7
