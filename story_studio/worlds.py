@@ -23,10 +23,12 @@ def world(name,t=0):
             q+=rect(0,540,1280,29,"#d9c9aa")
             q+=rect(0,569,1280,7,"#a79780")
             q+=path("M0 576 H1280",stroke="#f0ddbc",sw=3)
-            q+=rect(1080,457,140,40,"#346b6c","#c9baa0",2,5)
-            q+='<text x="1150" y="482" fill="#fff5d8" font-size="18" text-anchor="middle" font-family="DejaVu Sans">BUS STOP</text>'
-            q+=rect(1144,496,10,76,"#737e76")
-            q+=bus(823,590,.57,t=t)  # bus on road, not footpath
+            # Wide, readable composition: vehicle fits the right half
+            # while pedestrians remain in the unobstructed left half.
+            q+=rect(462,387,112,34,"#346b6c","#c9baa0",2,5)
+            q+='<text x="518" y="409" fill="#fff5d8" font-size="15" text-anchor="middle" font-family="DejaVu Sans">BUS STOP</text>'
+            q+=rect(513,421,8,120,"#737e76")
+            q+=bus(915,605,.86,t=0)  # parked, wheels on asphalt; fully in frame
         return q
     if name=="village":
         q=_floor("#d8e9db","#86ac82",458)
