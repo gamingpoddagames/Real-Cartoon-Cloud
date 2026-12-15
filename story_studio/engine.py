@@ -289,7 +289,7 @@ def audited_images(plan_data):
             "human_motion_verified":False,"sinhala_voice_verified":False,
             "auto_publish_enabled":False}
 
-def character_svg(key,x,y,pose,t,library,credits):
+def character_svg(key,x,y,pose,t,library,credits,street_scale=False):
     rec=library["character_assets"][key]
     target=ROOT/"assets"/"characters"/key
     # Require an approved individual pose file; do not fake walking by sliding
@@ -300,11 +300,11 @@ def character_svg(key,x,y,pose,t,library,credits):
     if uri is None:
         uri=_authorized_png(target/"stand.png","character/"+key+"/stand",credits)
     if uri:
-        size=475 if key in ("school_boy","school_girl") else 530
+        size=(81 if key.startswith("school_") else 102) if street_scale else (475 if key in ("school_boy","school_girl") else 530)
         # Source is independently painted, human reviewed transparent art.
         return f'<image x="{x-160}" y="{y-size}" width="320" height="{size}" preserveAspectRatio="xMidYMax meet" href="{uri}"/>'
     if rec["builtin"]=="dog":
-        return dog(x,y,.68,t=t)
+        return dog(x,y,.22 if street_scale else .68,t=t)
     # Procedural fallback is ONLY a storyboard placeholder, not 2D art
     # at quality of the user's reference character sheet.
     target_pose={"hold_rail":"rail","react":"talk","look":"stand"}.get(pose,pose)
@@ -312,7 +312,7 @@ def character_svg(key,x,y,pose,t,library,credits):
         target_pose="sit"
     if target_pose not in ("sit","walk","stand","wave","rail","talk"):
         target_pose="stand"
-    scale=.78 if key.startswith("school_") else .95
+    scale=(.246 if key.startswith("school_") else .30) if street_scale else (.78 if key.startswith("school_") else .95)
     # Static hold/stand in bus. No moving a walk pose within the interior.
     return human(x,y,scale,kind=rec["kind"],pose=target_pose,view="threequarter",
                  expression="neutral",t=t if target_pose in ("talk","wave") else 0,
@@ -354,7 +354,8 @@ def svg_scene(shot,t=0,catalog=None):
             q.append("</g>")
         else:
             q.append(character_svg(
-                role,actor.x,actor.feet_y,pose,t,catalog,credits
+                role,actor.x,actor.feet_y,pose,t,catalog,credits,
+                street_scale=(loc=="bus_stop")
             ))
     # No Sinhala text overlay until a font shaping/lip-sync gate is verified.
     # Narration captions and voice line timings are exported as JSON instead.
