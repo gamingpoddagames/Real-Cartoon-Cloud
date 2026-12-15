@@ -34,13 +34,25 @@ UPPER_LEG=62;LOWER_LEG=58
 UPPER_ARM=42;LOWER_ARM=38
 HIP_X=(-8,8)
 SHOE_SCALE=.85;SOLE_OFFSET=16.5;TOE_X=35
-FAR_DEPTH=12
+FAR_DEPTH=4
 def gait(d):
+ # One anatomical leg remains planted; the trailing leg lifts and
+ # passes it before landing ahead. Both shoes lock during double support.
  d=max(0,min(STEP*STEPS,d));k=min(STEPS-1,int(d/STEP));f=d/STEP-k
  feet=[None,None];plant=1-k%2;move=k%2
  feet[plant]=(k*STEP+STEP/2-d,0)
- feet[move]=(k*STEP-STEP/2+2*STEP*smooth(f)-d,0 if f in (0,1) else -12*math.sin(math.pi*f)**2)
+ swing=max(0,min(1,(f-.12)/.76))
+ back=k*STEP-STEP/2
+ forward=back+2*STEP
+ world_x=back+(forward-back)*smooth(swing)
+ lift=0 if swing in (0,1) else 24*math.sin(math.pi*swing)**2
+ feet[move]=(world_x-d,-lift)
  return feet
+def shoe_pitch(feet,i):
+ # Heel first before landing, toe trails on lift-off; no planted rotation.
+ x,y=feet[i]
+ if y>=0:return 0
+ return -max(-1,min(1,x/30))*min(16,-y*.65)
 def shoulder_anchor(name,neck,i,yaw=0):
  # Match the actual sleeve locations in each torso asset.
  side=(-1,1)[i]
@@ -82,11 +94,11 @@ def supported_neck(feet,wanted):
  return max(wanted,*limits)
 def pose(name,travel=0,mode='stand'):
  walking=mode=='walk';sit=mode=='sit';slip=mode=='slip'
- bob=1.5*math.sin(math.pi*travel/STEP)**2 if walking else 0
+ bob=1.0*math.sin(math.pi*travel/STEP)**2 if walking else 0
  feet=gait(travel) if walking else [(-30,0),(30,0)]
  if sit:feet=[(45,0),(100,0)]
  if slip:feet=[(-45,-48),(38,0)]
- neck=supported_neck(feet,-222-bob if not sit else -108)
+ neck=supported_neck(feet,-225-bob if not sit else -108)
  yaw=1 if walking else .78 if mode=='point' or slip else 0
  state=dict(name=name,neck=neck,feet=feet,yaw=yaw,lean=-18 if slip else -9 if sit else 0)
  angles=arm_angles(feet,mode)
@@ -200,7 +212,8 @@ def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None,gaze=None,pitch
  legs,arms=rig(name,q)
  leg=[]
  for i,(h,k,a) in enumerate(legs):
-  limb=segment('upper_leg',h,k)+segment('lower_leg',k,a)+sprite('shoe',*a,scale=SHOE_SCALE)
+  pitch=shoe_pitch(q['feet'],i) if mode=='walk' else 0
+  limb=segment('upper_leg',h,k)+segment('lower_leg',k,a)+sprite('shoe',*a,angle=pitch,scale=SHOE_SCALE)
   # Separate far and near silhouettes without changing the skeleton.
   if i==0:limb=limb.replace('#323042','#575365').replace('#fbfcf4','#d4dce2').replace('#9aa4b4','#858e9c')
   leg.append(limb)
@@ -465,6 +478,20 @@ def verify():
   dx,dy=c[0]-b[0],c[1]-b[1]
   tx,ty=BANANA_X-(START+STEP*STEPS)-b[0],BANANA_Y-624-b[1]
   assert abs(dx*ty-dy*tx)<1e-6
+ # Explicitly verify that the trailing foot actually passes the support
+ # foot in every step, and that both shoes lock during double support.
+ for k in range(STEPS):
+  move=k%2;plant=1-move
+  a=gait(k*STEP);b=gait((k+.5)*STEP);c=gait((k+1)*STEP)
+  assert a[move][0]<a[plant][0] and c[move][0]>c[plant][0]
+  assert abs(b[move][0]-b[plant][0])<1e-6 and b[move][1]<-23
+  for f in (.02,.06,.10,.90,.94,.98):
+   d=(k+f)*STEP
+   p=gait(d);p2=gait(d+.001)
+   for i in range(2):
+    assert p[i][1]==p2[i][1]==0
+    assert abs(p[i][0]+d-p2[i][0]-d-.001)<1e-6
+    assert shoe_pitch(p,i)==0
  # At each step boundary, each anatomical foot must remain continuous.
  for k in range(1,STEPS):
   for left,right in zip(gait(k*STEP-1e-5),gait(k*STEP+1e-5)):
@@ -490,6 +517,13 @@ def verify():
    if j in (0,1,5,9,13,16):
     (OUT/f'arm_review_{name}_{j:02}.png').write_bytes(data)
  print('482 walk-arm poses plus standing geometry and 34 raster hand checks')
+ # Dedicated side-view sequence for inspecting both complete strides.
+ for j in range(25):
+  d=j*2*STEP/24
+  art=actor('ruwan',640,620,mode='walk',t=1,custom=pose('ruwan',d,'walk'),gaze=1)
+  svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}"><defs>{DEFS}</defs>{art}</svg>'
+  (OUT/f'leg_cycle_{j:02}.png').write_bytes(cairosvg.svg2png(bytestring=svg.encode()))
+ print('Six trailing-foot passes and 25 rendered leg-cycle poses')
  for k in range(STEPS):
   for j in range(101):
    d=(k+j/100)*STEP;feet=gait(d)
