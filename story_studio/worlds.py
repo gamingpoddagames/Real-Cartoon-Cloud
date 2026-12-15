@@ -17,10 +17,16 @@ def world(name,t=0):
     if name in ("street","bus_stop"):
         q=base_street(t)
         if name=="bus_stop":
+            # Sidewalk/curb is a pedestrian zone; asphalt begins at y=576.
+            # Draw it before the actual bus, so wheels remain visibly in
+            # the vehicle lane and humans can stand on the raised pavement.
+            q+=rect(0,540,1280,29,"#d9c9aa")
+            q+=rect(0,569,1280,7,"#a79780")
+            q+=path("M0 576 H1280",stroke="#f0ddbc",sw=3)
             q+=rect(1080,457,140,40,"#346b6c","#c9baa0",2,5)
             q+='<text x="1150" y="482" fill="#fff5d8" font-size="18" text-anchor="middle" font-family="DejaVu Sans">BUS STOP</text>'
             q+=rect(1144,496,10,76,"#737e76")
-            q+=bus(823,566,.57,t=t)
+            q+=bus(823,590,.57,t=t)  # bus on road, not footpath
         return q
     if name=="village":
         q=_floor("#d8e9db","#86ac82",458)
@@ -112,7 +118,10 @@ def world(name,t=0):
         q+=ceiling()+driver()
         q+=path("M573 477 L715 477 L870 720 H397Z","#697a73","#52615f",4)
         q+=seat_rows()
-        q+=path("M523 167 L523 717 M743 167 L743 717",
-                stroke="#bcc8c1",sw=9)
+        # Separate fixed front-left support and a fully rendered right
+        # standing passenger pole. Both run from bus roof to the floor.
+        from staging import rail_svg
+        q+=path("M523 167 L523 717",stroke="#bcc8c1",sw=9)
+        q+=rail_svg()
         return q
     raise ValueError(f"Unsupported background {name}")
