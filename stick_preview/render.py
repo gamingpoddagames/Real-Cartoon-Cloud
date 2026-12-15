@@ -67,7 +67,7 @@ def gait(distance):
  swing=k%2;plant=1-swing
  feet=[None,None]
  feet[plant]=(base+STEP/2-d,0)
- feet[swing]=(base-STEP/2+2*STEP*smooth(f)-d,-18*math.sin(math.pi*f)**2)
+ feet[swing]=(base-STEP/2+2*STEP*smooth(f)-d,0 if f in (0,1) else -18*math.sin(math.pi*f)**2)
  return feet
 def knee(hx,hy,ax,ay,length=56):
  dx,dy=ax-hx,ay-hy
