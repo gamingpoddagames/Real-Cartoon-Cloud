@@ -23,7 +23,8 @@ class SpatialContinuityTests(unittest.TestCase):
             for a in positions:
                 self.assertEqual(a.feet_y,SIDEWALK_FOOT_Y)
                 self.assertLess(a.feet_y,ROAD_START_Y-8)
-                self.assertGreater(a.x,500)  # to right of parked bus
+                self.assertLess(a.x,550)  # LEFT of bus; not on roof
+                self.assertGreater(a.x,90)
             xml=svg_scene(shot)
             ET.fromstring(xml)
             self.assertIn('data-grip-y',svg_scene(self.plan["scenes"][1]))
