@@ -164,11 +164,11 @@ def directed_head(name,yaw,face,mouth,embarrassed=False):
   art+=path('M-57 -110 Q-64 -151 -15 -155 Q36 -165 57 -122 L44 -112 Q15 -133 -20 -116 L-51 -98Z','url(#red)',INK,4)
   # Bill moves to the back of the head as the head turns.
   bill=path('M-47 -116 Q-73 -104 -81 -86 Q-82 -75 -67 -80 Q-43 -91 -24 -111Z','url(#red)',INK,4)
-  art+=g(bill,'scale(1 1)' if z>=0 else 'scale(-1 1)')
+  art+=g(bill,f'scale({z:.3f} 1)') if p>.015 else ''
   art+=path('M-33 -143 Q-5 -156 26 -147','none','#ffb19b',4)
  else:
   pony=path('M-45 -82 Q-89 -111 -91 -68 Q-95 -43 -70 -23 Q-62 -35 -62 -52 Q-46 -63 -45 -82Z','#322137',INK,4)
-  art=g(pony,'scale(1 1)' if z>=0 else 'scale(-1 1)')+art
+  art=(g(pony,f'scale({z:.3f} 1)') if p>.015 else '')+art
   art+=path('M-50 -70 Q-73 -114 -24 -139 Q12 -156 45 -130 Q67 -115 62 -85 Q38 -87 21 -117 Q3 -94 -20 -84 Q-30 -66 -50 -70Z','#302338',INK,4)
   art+=path('M-43 -118 Q-18 -137 15 -132','none','#77566e',4)
  for i,side in enumerate((-1,1)):
@@ -246,7 +246,8 @@ def choreography(u):
   if u<.6:
    f=smooth(u/.6)
    q['yaw']=mix(-.7,1,f)
-   return x,'stand',set_angles('ruwan',q,arm_angles(q['feet'],'stand'))
+   angles=[tuple(mix(a,b,f) for a,b in zip(w,z)) for w,z in zip(arm_angles(q['feet'],'stand'),q['angles'])]
+   return x,'stand',set_angles('ruwan',q,angles)
   if 2.8<=u<4:
    f=smooth((u-2.8)/.30)*(1-smooth((u-3.6)/.4))
    q['yaw']=mix(1,-.7,f)
@@ -401,7 +402,7 @@ def mouth_levels(t,cues):
    talk[cue['speaker']]=samples[i]
  return talk
 def acting_gaze(u):
- if u<.65:return mix(-.9,1,u/.65),0
+ if u<.6:return mix(-.9,1,u/.6),0
  if 2.8<=u<4:return mix(1,-.95,smooth((u-2.8)/.3)*(1-smooth((u-3.6)/.4))),0
  if 6<=u<CONTACT_TIME:return 1,22*smooth((u-6)/.5)
  if u>=LAND_TIME:return mix(1,-.95,(u-LAND_TIME)/.5),0
