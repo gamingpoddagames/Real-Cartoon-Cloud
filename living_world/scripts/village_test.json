@@ -1,0 +1,54 @@
+{
+  "title": "වැස්සට කුඩය",
+  "scenes": [
+    {
+      "location": "village",
+      "seconds": 5,
+      "actors": [
+        {
+          "role": "ruwan",
+          "action": "walk",
+          "x": 165,
+          "to": 380
+        },
+        {
+          "role": "mala",
+          "action": "stand",
+          "x": 680
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "ruwan",
+          "text": "මම අද කඩේට යනවා!"
+        }
+      ]
+    },
+    {
+      "location": "village",
+      "seconds": 6,
+      "actors": [
+        {
+          "role": "ruwan",
+          "action": "stand",
+          "x": 380
+        },
+        {
+          "role": "mala",
+          "action": "stand",
+          "x": 680
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "mala",
+          "text": "හරි, එනකොට පාන් ගෙඩියක් ගේන්න."
+        },
+        {
+          "speaker": "ruwan",
+          "text": "හරි, හරි. මට මතකයි!"
+        }
+      ]
+    }
+  ]
+}
