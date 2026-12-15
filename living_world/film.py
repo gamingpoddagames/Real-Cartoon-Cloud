@@ -78,8 +78,14 @@ def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
  leg=[segment('upper_leg',h,k)+segment('lower_leg',k,a)+sprite('shoe',*a) for h,k,a in legs]
  arm=[segment('upper_arm',a,b)+segment('lower_arm',b,c)+sprite('hand',*c) for a,b,c in arms]
  face='eyes_shocked' if mode=='slip' else 'eyes_blink' if (t+(0 if name=='ruwan' else 1.3))%3.8<.12 or mode=='laugh' else 'eyes_open'
- lip='mouth_o' if mode=='slip' else 'mouth_open' if mouth>.16 or mode=='laugh' else 'mouth_smile'
- upper=arm[0]+sprite(name+'_body',0,neck)+arm[1]+sprite(name+'_head',0,neck)+sprite(face,0,neck)+sprite(lip,0,neck)
+ lip='mouth_o' if mode=='slip' and mouth>.12 else 'mouth_open' if mouth>.25 else 'mouth_smile'
+ # All face parts use the same head transform. A glance is a local pose,
+ # not a mirrored body or disconnected face.
+ head_angle= -8 if mode=='slip' else 5 if mode=='sit' else 0
+ head_scale=.88 if name=='ruwan' else .9
+ head=sprite(name+'_head',0,0)+sprite(face,0,0)+sprite(lip,0,0)
+ head=g(head,f'translate(0 {neck}) rotate({head_angle}) scale({head_scale})')
+ upper=arm[0]+sprite(name+'_body',0,neck)+arm[1]+head
  # Lean only upper body, never rotate planted shoes around the hip.
  upper=g(upper,f"rotate({q['lean']} 0 {hip})")
  local=leg[0]+leg[1]+upper
@@ -101,7 +107,14 @@ def choreography(u):
  d=STEP*STEPS*smooth(u/6);x=START+d
  if u<6:return x,'walk',pose('ruwan',d,'walk')
  if u<6.5:return x,'point',blend_pose(pose('ruwan',STEP*STEPS,'walk'),pose('ruwan',mode='point'),(u-6)/.5)
- if u<9:return x,'point',pose('ruwan',mode='point')
+ if u<9:
+  q=pose('ruwan',mode='point')
+  # Hold the boast, then crouch slightly and pull the hand back before the step.
+  f=smooth((u-8.2)/.35)*(1-smooth((u-8.65)/.35))
+  q['neck']+=7*f
+  q['hands']=[(hx-12*f if i else hx,hy+7*f) for i,(hx,hy) in enumerate(q['hands'])]
+  q['lean']=4*f
+  return x,'point',q
  if u<CONTACT_TIME:
   x,q=step_into_puddle(u)
   return x,'point',q
@@ -122,14 +135,32 @@ def house(x,y,scale,col):
  s+=path('M35 30 V58 M20 44 H50 M141 30 V58 M127 44 H155','none','#fff2d5',2)
  return g(s,f'translate({x} {y}) scale({scale})')
 def palm(x,y,h,phase,t):
- # Leaves sway around crown; trunk stays fixed.
- s=path(f'M{x-9} {y} Q{x-10} {y-h*.6} {x+14} {y-h} L{x+25} {y-h} Q{x+3} {y-h*.6} {x+9} {y}Z','url(#wood)','#725941',2)
+ # Trunk, crown and leaf bases stay anchored. Only flexible frond tips
+ # bend slowly; asymmetry, layered leaflets and sag avoid a rotating fan.
  top=y-h;cx=x+20
+ s=path(f'M{x-9} {y} Q{x-10} {y-h*.6} {x+14} {top} L{x+25} {top} Q{x+3} {y-h*.6} {x+9} {y}Z','url(#wood)','#725941',2)
+ for j in range(1,13):
+  yy=y-j*h/15;xx=x+20*(j/15)**2
+  s+=path(f'M{xx-5} {yy} q7 3 14 0','none','#97734b',1.3)
+ fronds=[(-89,-5,-49,-48),(-73,-34,-34,-66),(-27,-53,-6,-66),(38,-45,15,-63),(91,-8,48,-48),(78,31,51,0),(-62,36,-43,4)]
  leaves=''
- for i in range(7):
-  a=-155+i*43
-  leaves+=g(path('M0 0 Q45 -31 100 -7 Q64 -2 39 13 Q17 3 0 0Z','url(#leaf)','#42834b',2)+path('M0 0 Q45 -13 89 -7','none','#a1c96b',2),f'rotate({a})')
- return s+g(leaves,f'translate({cx} {top}) rotate({3*math.sin(t*1.6+phase)}) scale({h/200})')
+ for i,(tx,ty,mx,my) in enumerate(fronds):
+  wind=(1.4*math.sin(t*.65+phase+i*.42)+.5*math.sin(t*1.1+phase))*((i%3+1)/3)
+  tx+=wind;ty+=wind*.65
+  col=('#397c46','#508d42','#70a94d','#4b8b44','#689f45','#316f43','#397c46')[i]
+  # quadratic rib from a fixed crown to a slightly flexible tip
+  for j in range(1,12):
+   f=j/12;z=1-f
+   px=2*z*f*mx+f*f*tx;py=2*z*f*my+f*f*ty
+   dx=2*z*mx+2*f*(tx-mx);dy=2*z*my+2*f*(ty-my)
+   norm=max(.01,math.hypot(dx,dy));nx=-dy/norm;ny=dx/norm
+   length=(9+17*math.sin(math.pi*f))*(1-.25*f)
+   for side in (-1,1):
+    ex=px+side*nx*length+dx/norm*12;ey=py+side*ny*length+dy/norm*12+4
+    leaves+=path(f'M{px:.2f} {py:.2f} Q{px+side*nx*length*.8:.2f} {py+side*ny*length*.8:.2f} {ex:.2f} {ey:.2f} Q{px+dx/norm*8:.2f} {py+dy/norm*8:.2f} {px:.2f} {py:.2f}Z',col,'none')
+  leaves+=path(f'M0 0 Q{mx} {my} {tx} {ty}','none','#657b39',1.8)
+ leaves+=ell(0,1,10,7,'#698a41')
+ return s+g(leaves,f'translate({cx} {top}) scale({h/200})')
 def shop():
  s=box(913,290,320,226,'#dfb079',3,'#80543b',4)+box(934,313,276,114,'#634938',2)
  s+=box(925,438,300,72,'#458d97',3,'#32616d',3)
@@ -143,6 +174,17 @@ def shop():
  s+=box(984,264,175,36,'#f8df9e',4,'#6a432a',3)+'<text x="1072" y="288" text-anchor="middle" font-family="DejaVu Sans" font-size="19" font-weight="bold" fill="#624125">TEA SHOP</text>'
  for x in [977,1192]:s+=path(f'M{x-18} 521 l-6 44 M{x+18} 521 l6 44','none','#704929',7)+box(x-29,512,58,12,'#d29c55',4,'#704929',2)
  return s
+def broadleaf(x,y,h,seed,t):
+ rng=random.Random(seed)
+ s=path(f'M{x-15} {y} Q{x-8} {y-h*.45} {x-10} {y-h*.78} L{x+12} {y-h*.78} Q{x+9} {y-h*.4} {x+18} {y}Z','url(#wood)','#624b36',3)
+ for direction in (-1,1):
+  s+=path(f'M{x} {y-h*.52} Q{x+direction*20} {y-h*.68} {x+direction*55} {y-h*.79}','none','#765439',7)
+ for i in range(27):
+  a=rng.uniform(0,math.tau);rad=rng.uniform(0,.8)
+  xx=x+math.cos(a)*h*.47*rad;yy=y-h*.87+math.sin(a)*h*.26*rad
+  scale=rng.uniform(.42,.85)*h/190
+  s+=sprite('leaf_cluster',xx,yy,0,scale)
+ return s
 def world(t):
  s=box(0,0,W,H,'url(#sky)')+ell(1085,88,49,49,'#fff2ac')
  for x,y in [(110,95),(475,72),(875,126)]:
@@ -150,6 +192,7 @@ def world(t):
   s+=ell(x,y,61,20,'#ffffffcc')+ell(x-32,y-11,39,25,'#fff')+ell(x+10,y-17,47,32,'#fff')+ell(x+49,y,39,18,'#fff')
  s+=path('M0 346 Q145 202 344 319 Q540 163 741 306 Q1030 179 1280 315 V720 H0Z','#8dbda0','none')+path('M0 393 Q210 273 466 370 Q712 248 1280 356 V720 H0Z','url(#ground)','none')
  for i,(x,y,h) in enumerate([(35,438,222),(210,420,188),(427,420,212),(806,429,228),(1265,467,264)]):s+=palm(x,y,h,i,t)
+ s+=broadleaf(690,435,195,82,t)
  for x,y,z,c in [(114,345,.86,'#ffe4bf'),(360,326,.72,'#fff0cf'),(592,356,.62,'#fce6cf')]:s+=house(x,y,z,c)
  s+=path('M-90 720 Q115 539 420 466 Q680 397 930 457 Q1150 516 1370 720Z','url(#road)','none')
  s+=path('M-60 720 Q125 540 420 466 M1360 720 Q1150 516 930 457','none','#c5a16c',4)
@@ -164,13 +207,13 @@ def world(t):
  # Animated birds and butterflies in distinct depth planes.
  for i in range(3):
   x=(100+i*90+t*43)%1480-90;y=125+i*19+8*math.sin(t*2+i)
-  s+=g(ASSETS['bird'],f'translate({x} {y}) scale(.62 {0.35+.28*abs(math.sin(t*10+i))})')
+  s+=g(ASSETS['bird'],f'translate({x} {y}) scale(.42 {0.22+.12*math.sin(t*7+i)})')
  return s
 def foreground(t):
  s=''
  for i,x in enumerate([12,48,94,122,1188,1230,1270]):
   y=711-6*(i%2)
-  s+=sprite('leaf_cluster',x,y,3*math.sin(t*2+i),.75)
+  s+=sprite('leaf_cluster',x,y,0,.75)
  for i in range(2):
   x=111+84*i+28*math.sin(t*1.3+i);y=571+17*math.sin(t*2.1+i)
   s+=g(ASSETS['butterfly'],f'translate({x} {y}) scale({.15+.25*abs(math.sin(t*13+i))} .4)')
@@ -279,7 +322,7 @@ def verify():
    assert abs(x-px)<10 and abs(q['neck']-pq['neck'])<15
    assert max(math.dist(a,b) for a,b in zip(q['hands'],pq['hands']))<20
   prev=x,q
- for i,t in enumerate([0,.5,1,1.5,2,3,4,5.5,6,6.25,7.5,9.2,CONTACT_TIME,FALL_TIME,10.2,LAND_TIME,12,15]):
+ for i,t in enumerate([0,.5,1,1.5,2,3,4,5.5,6,6.25,7.5,8.45,8.7,9.2,CONTACT_TIME,FALL_TIME,10.2,LAND_TIME,12,15]):
   data=cairosvg.svg2png(bytestring=frame(t,t,[]).encode())
   im=Image.open(io.BytesIO(data));assert im.size==(W,H)
   (OUT/f'pose_{i:02}.png').write_bytes(data)
@@ -300,17 +343,16 @@ def verify():
   data=cairosvg.svg2png(bytestring=frame(t,t,test_cues).encode())
   assert Image.open(io.BytesIO(data)).size==(W,H)
   (OUT/f'voice_regression_{i:02}.png').write_bytes(data)
- print('606 gait samples, 361 geometry checks, 18 poses, 361 cue-bearing frames, 7 raster regressions, puddle contact and four-paw stance checks passed')
+ print('606 gait samples, 361 geometry checks, 20 poses, 361 cue-bearing frames, 7 raster regressions, puddle contact and four-paw stance checks passed')
 def render(voiced):
  OUT.mkdir(exist_ok=True)
  if voiced:
-  sys.path.insert(0,str(ROOT.parent/'stick_preview'))
-  from voice_batch import build_voice
+  from original_voice import build_voice
   duration,cues=build_voice(DIALOGUE,OUT)
  else:duration,cues=15,[]
  def timing(t):
   if not cues:return t
-  points=[(0,0),(cues[0]['end'],2.8),(cues[1]['end'],6),(cues[2]['end'],9),(cues[3]['end'],LAND_TIME),(duration,15)]
+  points=[(0,0),(cues[0]['end'],2.8),(cues[1]['end'],6),(cues[2]['end'],9),(cues[3]['start'],CONTACT_TIME),(cues[3]['end'],LAND_TIME),(cues[4]['start'],11.25),(duration,15)]
   for (a,x),(b,y) in zip(points,points[1:]):
    if t<=b:return x+(y-x)*max(0,min(1,(t-a)/max(.001,b-a)))
   return 15
