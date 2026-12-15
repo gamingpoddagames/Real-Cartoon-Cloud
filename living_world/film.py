@@ -162,22 +162,27 @@ def puppy(x,y,t):
  s+=path('M10 -33 L29 -38','none','#d9494b',6)+ell(26,-31,6,6,'#ffd05c',INK,2)+path('M43 -43 Q55 -33 64 -44','none',INK,2)
  return ell(x,y,51,8,'#76613e66')+g(s,f'translate({x} {y})')
 DIALOGUE=[('ruwan','මම තමයි මේ ගමේ වැඩකාරයා!','comedy'),('mala','හරි හරි, පාර බලාගෙන යන්න.','neutral'),('ruwan','මේ කෙසෙල් ලෙල්ල මට සුළු දෙයක්!','happy'),('ruwan','අයියෝ!','fear'),('mala','ලෙල්ල මඟ හැරියා. වතුර වළ මඟ හැරුණේ නෑ නේ!','comedy')]
-def frame(t,u,cues):
- x,m,q=choreography(u)
+def mouth_levels(t,cues):
  talk={'ruwan':0,'mala':0}
- for q in cues:
-  if q['start']<=t<q['end']:
-   a=q['mouth'];i=min(len(a)-1,int((t-q['start'])/(q['end']-q['start'])*len(a)));talk[q['speaker']]=a[i]
+ for cue in cues:
+  if cue['start']<=t<cue['end']:
+   samples=cue['mouth']
+   i=min(len(samples)-1,int((t-cue['start'])/(cue['end']-cue['start'])*len(samples)))
+   talk[cue['speaker']]=samples[i]
+ return talk
+def frame(t,u,cues):
+ x,m,ruwan_pose=choreography(u)
+ talk=mouth_levels(t,cues)
  s=world(t)+ell(PUDDLE_X,625,PUDDLE_RX,20,'#678ca4','#597683',2)+ell(PUDDLE_X-5,621,44,10,'#add5e3')
  for i in range(3):
   rr=10+(t*19+i*17)%40;s+=ell(PUDDLE_X,625,rr,rr*.18,'none','#d3edf0',1)
  s+=sprite('banana',885,648,0,.83)
  mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-10.35)/.5)
  s+=actor('mala',252,604,mode='laugh' if u>10.85 else 'stand',mouth=talk['mala'],t=t,custom=mq)
- s+=actor('ruwan',x,624,mode=m,mouth=talk['ruwan'],t=t,custom=q)
+ s+=actor('ruwan',x,624,mode=m,mouth=talk['ruwan'],t=t,custom=ruwan_pose)
  s+=puppy(480,663,t)
  if 9<u<10.35:
-  contact=x+q['feet'][1][0]+39>=PUDDLE_X-PUDDLE_RX
+  contact=x+ruwan_pose['feet'][1][0]+39>=PUDDLE_X-PUDDLE_RX
   f=(smooth((u-9)/.35)*(1-smooth((u-9.8)/.55))) if contact else 0
   if f>0:
    for i in range(10):
@@ -223,7 +228,24 @@ def verify():
   data=cairosvg.svg2png(bytestring=frame(t,t,[]).encode())
   im=Image.open(io.BytesIO(data));assert im.size==(W,H)
   (OUT/f'pose_{i:02}.png').write_bytes(data)
- print('606 gait samples, 361 frame geometry checks, 17 rendered poses')
+ # Regression: a nonempty cue list used to overwrite the character pose.
+ # Synthetic envelopes test the real rendering path, not the speech model.
+ test_cues=[dict(speaker=speaker,start=1+i*2.7,end=2+i*2.7,mouth=[0,.4,.85,.1])
+            for i,(speaker,_,_) in enumerate(DIALOGUE)]
+ assert mouth_levels(0,test_cues)=={'ruwan':0,'mala':0}
+ for cue in test_cues:
+  levels=mouth_levels(cue['start']+.6,test_cues)
+  assert levels[cue['speaker']]==.85
+  assert all(value==0 for name,value in levels.items() if name!=cue['speaker'])
+ for n in range(15*FPS+1):
+  t=n/FPS
+  svg=frame(t,t,test_cues)
+  assert svg.startswith('<svg') and svg.endswith('</svg>')
+ for i,t in enumerate([0,1.6,4.3,7,9.7,12.4,15]):
+  data=cairosvg.svg2png(bytestring=frame(t,t,test_cues).encode())
+  assert Image.open(io.BytesIO(data)).size==(W,H)
+  (OUT/f'voice_regression_{i:02}.png').write_bytes(data)
+ print('606 gait samples, 361 geometry checks, 17 poses, 361 cue-bearing frames and 7 raster regressions passed')
 def render(voiced):
  OUT.mkdir(exist_ok=True)
  if voiced:
@@ -237,12 +259,33 @@ def render(voiced):
   for (a,x),(b,y) in zip(points,points[1:]):
    if t<=b:return x+(y-x)*max(0,min(1,(t-a)/max(.001,b-a)))
   return 15
- proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','image2pipe','-vcodec','png','-framerate',str(FPS),'-i','-','-an','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p',str(OUT/'visual.mp4')],stdin=subprocess.PIPE)
+ # Validate real voice inputs and exercise the first/last and each active cue
+ # before FFmpeg starts. A broken frame must not leave an invalid MP4.
+ for cue in cues:
+  if cue['speaker'] not in ('ruwan','mala') or not 0<=cue['start']<cue['end']<=duration or not cue['mouth']:
+   raise ValueError(f'Invalid speech cue: {cue}')
+  if not all(math.isfinite(v) and 0<=v<=1 for v in cue['mouth']):
+   raise ValueError('Invalid mouth envelope')
+ for t in [0,max(0,duration-1/FPS)]+[(c['start']+c['end'])/2 for c in cues]:
+  cairosvg.svg2png(bytestring=frame(t,timing(t),cues).encode())
+ temp=OUT/'visual.partial.mp4'
+ temp.unlink(missing_ok=True)
+ proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','image2pipe','-vcodec','png','-framerate',str(FPS),'-i','-','-an','-c:v','libx264','-preset','veryfast','-crf','19','-pix_fmt','yuv420p',str(temp)],stdin=subprocess.PIPE)
  frames=math.ceil(duration*FPS)
- for i in range(frames):
-  t=i/FPS;proc.stdin.write(cairosvg.svg2png(bytestring=frame(t,timing(t),cues).encode()))
- proc.stdin.close()
- if proc.wait():raise RuntimeError('encode failed')
+ try:
+  for i in range(frames):
+   t=i/FPS
+   proc.stdin.write(cairosvg.svg2png(bytestring=frame(t,timing(t),cues).encode()))
+  proc.stdin.close()
+  if proc.wait():raise RuntimeError('encode failed')
+  temp.replace(OUT/'visual.mp4')
+ except BaseException:
+  if proc.poll() is None:proc.kill()
+  proc.wait()
+  try:proc.stdin.close()
+  except BrokenPipeError:pass
+  temp.unlink(missing_ok=True)
+  raise
  final=OUT/('Living_World_Sinhala.mp4' if voiced else 'Living_World_Visual.mp4')
  if voiced:
   subprocess.run(['ffmpeg','-v','error','-y','-i','visual.mp4','-i','mixed.wav','-vf','ass=sinhala.ass','-map','0:v','-map','1:a','-c:v','libx264','-pix_fmt','yuv420p','-c:a','aac','-movflags','+faststart',final.name],cwd=OUT,check=True)
