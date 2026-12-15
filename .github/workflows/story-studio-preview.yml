@@ -49,6 +49,12 @@ jobs:
           python -u story_studio/engine.py \
             --story story_studio/stories/bus_comedy_original.txt \
             --output story_studio/output/bus_comedy
+      - name: Render NEW Sinhala comedy episode 01 as MP4
+        run: |
+          python -u story_studio/engine.py \
+            --story story_studio/stories/bus_bag_comedy_episode_01.txt \
+            --output story_studio/output/bus_bag_comedy_episode_01
+          test -s story_studio/output/bus_bag_comedy_episode_01/story_to_cartoon_preview.mp4
       - name: Render different story with village, school and home
         run: |
           python -u story_studio/engine.py \
@@ -95,7 +101,16 @@ jobs:
           queued=json.loads((Path("story_studio/output/all_stories")/"queue_results.json").read_text())
           assert queued["processed"]>=2 and not queued["social_publication"]
           assert all(not s.get("publish_ready",False) for s in queued["outputs"])
-          print("PASS: all story files, roles/worlds, original 2D previews; ART NOT APPROVED; no public uploads")
+          new=Path("story_studio/output/bus_bag_comedy_episode_01")
+          assert (new/"story_to_cartoon_preview.mp4").stat().st_size>50000
+          ep=json.loads((new/"storyboard.json").read_text())
+          assert len(ep["scenes"])==4
+          assert [s["location"] for s in ep["scenes"]]==["bus_stop","bus_inside","bus_inside","bus_stop"]
+          assert all("walk" not in sc["poses"].values()
+                     for sc in ep["scenes"] if sc["location"]=="bus_inside")
+          new_audit=json.loads((new/"asset_audit.json").read_text())
+          assert not new_audit["publish_ready"]
+          print("PASS: NEW EPISODE 01 MP4, 4 shots, safely seated passengers, no public uploads")
           PY
       - name: Private artwork and storyboard review package
         uses: actions/upload-artifact@v4
