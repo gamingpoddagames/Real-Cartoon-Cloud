@@ -43,7 +43,7 @@ Locations: """+str(sorted(SCENE_TYPES))+"""
 Actions: """+str(sorted(ACTIONS))+"""
 Drive only driver in bus; sit only in bus, with optional seat 0..3.
 Stand/walk can omit x/to (automatic staging); walk only right, <=300px, outside bus.
-Shock only mala. Props: """+str(sorted(PROPS))+"""
+Shock only mala. kick_slip only ruwan outdoors: includes kicking, sliding, falling, and banana peel automatically; do not add another banana prop. Props: """+str(sorted(PROPS))+"""
 Props schema: {"kind":"bag","place":"seat","seat":2}, {"kind":"bag","place":"lap","actor":"ruwan"}, or {"kind":"banana","place":"ground","x":700}.
 If a key visual event, animal, setting or action cannot be represented using this library, list it under unsupported. Do not pretend standing depicts a fall, fight, or object interaction. No fake or invented events.
 All scenes need at least one actor. Narrator is offscreen, do not include in actors.
