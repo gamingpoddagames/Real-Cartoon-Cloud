@@ -23,16 +23,14 @@ def parse_text(raw):
    role=ROLE.get(parts[0],parts[0]);action=ACT.get(parts[1],parts[1])
    actor={'role':role,'action':action}
    if action=='sit':
-    if len(parts)!=3:raise ValueError(f'Line {n}: seat number required')
-    actor['seat']=int(parts[2])-1
+    if len(parts)>3:raise ValueError(f'Line {n}: too many seat fields')
+    if len(parts)==3:actor['seat']=int(parts[2])-1
    elif action=='drive':
     if len(parts)!=2:raise ValueError(f'Line {n}: no position for driver')
    else:
-    if len(parts)<3:raise ValueError(f'Line {n}: position required')
-    actor['x']=int(parts[2])
-    if action=='walk':
-     if len(parts)!=4:raise ValueError(f'Line {n}: walk destination required')
-     actor['to']=int(parts[3])
+    if len(parts)>=3:actor['x']=int(parts[2])
+    if action=='walk' and len(parts)==4:actor['to']=int(parts[3])
+    if len(parts)>4:raise ValueError(f'Line {n}: too many action fields')
    scene['actors'].append(actor);continue
   if key=='වස්තුව':
    parts=[x.strip() for x in value.split('|')]
@@ -46,9 +44,29 @@ def parse_text(raw):
    else:raise ValueError(f'Line {n}: unsupported prop placement')
    scene['props'].append(prop);continue
   role=ROLE.get(key,key)
-  if not any(a['role']==role for a in scene['actors']):raise ValueError(f'Line {n}: speaker {key} not staged')
+  if role not in ROLE.values():raise ValueError(f'Line {n}: unrecognized speaker {key}')
+  if not any(a['role']==role for a in scene['actors']):
+   scene['actors'].append({'role':role,'action':'drive' if role=='driver' else 'sit' if scene['location']=='bus' and role!='conductor' else 'stand'})
   scene['dialogue'].append({'speaker':role,'text':value})
+ for scene in doc['scenes']:
+  auto_layout(scene)
  return doc
+def auto_layout(scene):
+ people=scene['actors'];loc=scene['location']
+ if loc=='bus' and not any(a['role']=='driver' for a in people):
+  people.insert(0,{'role':'driver','action':'drive'})
+ used={a['seat'] for a in people if a['action']=='sit' and 'seat' in a}
+ used.update(p['seat'] for p in scene['props'] if p['place']=='seat')
+ for a in people:
+  if a['action']=='sit' and 'seat' not in a:
+   free=next((i for i in range(4) if i not in used),None)
+   if free is None:raise ValueError('No free bus seat')
+   a['seat']=free;used.add(free)
+ ground=[a for a in people if a['action'] not in ('sit','drive')]
+ for i,a in enumerate(ground):
+  if 'x' not in a:
+   a['x']=(825+130*i if loc=='bus' else round(140+900*i/max(1,len(ground))))
+  if a['action']=='walk' and 'to' not in a:a['to']=a['x']+min(180,1200-a['x'])
 def load_script(path):
  text=path.read_text(encoding='utf-8-sig').strip()
  if not text:raise ValueError('Empty screenplay')
