@@ -304,7 +304,7 @@ def character_svg(key,x,y,pose,t,library,credits,street_scale=False,world_name=N
         # Source is independently painted, human reviewed transparent art.
         return f'<image x="{x-160}" y="{y-size}" width="320" height="{size}" preserveAspectRatio="xMidYMax meet" href="{uri}"/>'
     if rec["builtin"]=="dog":
-        return dog(x,y,.34 if street_scale else .68,t=t)
+        return dog(x,y,.34 if street_scale else .68,t=t,walking=(pose=="walk"))
     # Procedural fallback is ONLY a storyboard placeholder, not 2D art
     # at quality of the user's reference character sheet.
     target_pose={"hold_rail":"rail","react":"talk","look":"stand"}.get(pose,pose)
@@ -336,6 +336,13 @@ def svg_scene(shot,t=0,catalog=None):
     placements=stage_positions(shot)
     if loc=="bus_inside" and "handbag" in shot.get("props",[]):
         q.append(handbag_svg(1008,612))
+    # Only the actual dialogue speaker receives a talking pose. Keep
+    # seated/rail-holding/walking physical states intact.
+    lines=shot.get("dialogue",[])
+    speaker=None
+    if lines:
+        segment=float(shot.get("duration_sec",2.4))/len(lines)
+        speaker=lines[min(len(lines)-1,int(max(0,t)/segment))].get("speaker")
     for actor in placements:
         role=actor.role
         pose=actor.pose
@@ -343,7 +350,12 @@ def svg_scene(shot,t=0,catalog=None):
         # Do not move seated passengers or characters who are simply speaking.
         x=actor.x
         if loc=="village" and pose=="walk":
-            x=min(1160, x+max(0,t)*30)
+            if role=="dog":
+                lead=next((p for p in placements if p.role!="dog" and p.pose=="walk"),None)
+                if lead is not None:x=lead.x-145
+            x=min(1160,x+max(0,t)*30)
+        if loc in ("village","market","home") and pose in ("stand","talk","look","react"):
+            pose="talk" if role==speaker else "stand"
         if loc=="bus_inside" and pose in ("hold_rail","rail") and (
                 catalog["character_assets"][role]["builtin"]=="human"):
             # Hand target is converted from the real drawn vertical pole
