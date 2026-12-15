@@ -39,8 +39,17 @@ class SpatialContinuityTests(unittest.TestCase):
             def scale(group):
                 return float(re.search(r"scale\(([-.0-9]+)\)",group.get("transform","")).group(1))
             bus_scale=scale(bus)
-            people=[g for g in groups if g.get("id","").startswith("human-")]
-            self.assertEqual(len(people),2)
+            # Exterior cast is script-specific: opening has two people,
+            # closing punchline has only the young man. Count both SVG rigs.
+            people=[g for g in groups if g.get("id","").startswith(("human-","v19-human-"))]
+            expected=stage_positions(shot)
+            self.assertEqual(len(expected),2 if shot is self.plan["scenes"][0] else 1)
+            self.assertEqual(len(people),len(expected))
+            for person,actor in zip(people,expected):
+                xy=re.search(r"translate\(([-.0-9]+)\s+([-.0-9]+)\)",person.get("transform",""))
+                self.assertIsNotNone(xy)
+                self.assertAlmostEqual(float(xy.group(1)),actor.x,places=2)
+                self.assertAlmostEqual(float(xy.group(2)),actor.feet_y,places=2)
             for person in people:
                 # Stand art is ~340 px tall before scaling; vehicle is
                 # ~347 px tall including wheels, door opening ~193 px.
