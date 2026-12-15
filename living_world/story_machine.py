@@ -47,7 +47,7 @@ def compile_script(doc):
   for a,b in zip(sorted(standing,key=lambda a:a['x']),sorted(standing,key=lambda a:a['x'])[1:]):
    require(max(a['x'],a.get('to',a['x']))+85<=b['x'],'Overlapping actor paths')
   for line in s.get('dialogue',[]):
-   require(isinstance(line,dict) and line.get('speaker') in ids,'Dialogue speaker absent from scene')
+   require(isinstance(line,dict) and line.get('speaker') in (ids|{'narrator'}),'Dialogue speaker absent from scene')
    text=line.get('text','');require(isinstance(text,str) and any('\u0d80'<=c<='\u0dff' for c in text) and len(text)<=350,'Dialogue must be Sinhala, max 350 characters')
   for p in s.get('props',[]):
    require(p.get('kind') in PROPS,'Unsupported prop')
@@ -138,7 +138,7 @@ def make_voice(doc):
   start=cursor;cursor+=.35
   for row in s.get('dialogue',[]):
    role=row['speaker'];line=row['text']
-   audio,voice_id,backend=asyncio.run(sinhala_dub.synth(stub,line,CAST[role],OUT/f'line_{len(cues):03}.wav','talk'))
+   audio,voice_id,backend=asyncio.run(sinhala_dub.synth(stub,line,'narrator' if role=='narrator' else CAST[role],OUT/f'line_{len(cues):03}.wav','talk'))
    require(backend=='voice-studio-v4-piper' and len(audio)>0,'Original voice failed')
    env=[min(1,float(np.sqrt(np.mean(audio[j:j+800]**2)))*7) for j in range(0,len(audio),800)]
    cues.append(dict(speaker=role,scene=s['id'],start=cursor,end=cursor+len(audio)/24000,text=line,mouth=env))
@@ -178,7 +178,16 @@ def render(doc):
  probe=json.loads(subprocess.check_output(['ffprobe','-v','error','-show_streams','-show_format','-of','json',str(final)]))
  require({s['codec_type'] for s in probe['streams']}=={'video','audio'},'Missing stream')
  require(abs(float(probe['format']['duration'])-duration)<.25,'Duration mismatch')
- (OUT/'quality.json').write_text(json.dumps({'technical_checks':'passed','visual_quality':'not independently verified','publish_allowed':False,'duration':duration,'scenes':len(timeline)},indent=2))
+ visual_status='not_checked'
+ if os.environ.get('STUDIO_VISUAL_QA')=='1':
+  from story_director import review
+  # Review frames from the final encoded video, including subtitles and voice timing.
+  for scene,start,end in timeline:
+   for i,fraction in ((0,.08),(4,.5),(8,.92)):
+    at=min(duration-1/FPS,start+(end-start)*fraction)
+    subprocess.run(['ffmpeg','-v','error','-y','-ss',str(at),'-i',str(final),'-frames:v','1',str(OUT/f"{scene['id']}_{i}.png")],check=True)
+  visual_status=review(OUT,doc)['status']
+ (OUT/'quality.json').write_text(json.dumps({'technical_checks':'passed','visual_quality':visual_status,'publish_allowed':False,'duration':duration,'scenes':len(timeline)},indent=2))
  tmp.unlink(missing_ok=True)
 def main():
  p=argparse.ArgumentParser();p.add_argument('script');p.add_argument('--check',action='store_true');p.add_argument('--output',type=pathlib.Path);a=p.parse_args()
