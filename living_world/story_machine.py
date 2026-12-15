@@ -21,13 +21,20 @@ def compile_script(doc):
  require(isinstance(doc,dict) and isinstance(doc.get('scenes'),list),'Expected a screenplay with scenes')
  require(isinstance(doc.get('title'),str) and doc['title'].strip(),'Title required')
  require(1<=len(doc['scenes'])<=30,'Scene count 1..30')
- prev={}
+ prev={};previous_location=None
  for i,s in enumerate(doc['scenes']):
   require(isinstance(s,dict),f'Scene {i+1} must be an object')
   loc=s.get('location');require(loc in SCENE_TYPES,f'Scene {i+1}: unsupported location {loc}')
   s['id']=f'scene_{i+1:02}'
   d=s.setdefault('seconds',6);require(isinstance(d,(int,float)) and 2<=d<=40,'Scene duration 2..40 seconds')
-  people=s.get('actors',[]);require(isinstance(people,list) and 1<=len(people)<=7,'1..7 actors per scene')
+  people=s.get('actors',[]);require(isinstance(people,list),'Actors must be a list')
+  exits=s.get('exits',[]);require(isinstance(exits,list) and all(x in CAST for x in exits),'Invalid exit list')
+  if loc=='bus' and previous_location=='bus':
+   present={a.get('role') for a in people}
+   for role,old in prev.items():
+    if old['action'] in ('sit','drive') and role not in present and role not in exits:
+     people.append(dict(old))
+  require(1<=len(people)<=7,'1..7 actors per scene')
   ids=set();occupied=set()
   for a in people:
    role=a.get('role');require(role in CAST and role not in ids,f'Invalid or repeated actor {role}')
@@ -63,7 +70,7 @@ def compile_script(doc):
    elif place=='ground':
     require(isinstance(p.get('x'),(int,float)) and 30<=p['x']<=1250,'Prop outside stage')
    else:raise ValueError('Unsupported prop attachment')
-  prev={a['role']:a for a in people}
+  prev={a['role']:a for a in people};previous_location=loc
  return doc
 def position(a,t,d):
  act=a['action']
