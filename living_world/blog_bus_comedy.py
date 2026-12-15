@@ -6,6 +6,7 @@ import cairosvg
 from PIL import Image
 import film as F
 import cattle_episode as C
+import bus_cabin as B
 from art import DEFS,path,ell,box,g
 ROOT=pathlib.Path(__file__).resolve().parent
 OUT=ROOT/'bus_comedy_output'
@@ -50,34 +51,38 @@ def scene_frame(key,t,duration):
   s+=character('ruwan',225+d,628,t,.77,travel=d,speaking=m,gaze=0 if m>.1 else 1)
   s+=bag(225+d+42,580)
  else:
-  s=C.interior(t if key=='ending' else 0)
-  s+=C.person('driver',1145,518,t,.66,sitting=True,turn=-1)
-  s+=C.person('passenger',135,568,t,.65,sitting=True)
-  s+=C.person('father',360,568,t,.67,sitting=True)
+  s=B.interior(t if key=='ending' else 0)
+  s+=B.seated('passenger',B.SEATS[0],B.SEAT_Y,t)
+  s+=B.seated('father',B.SEATS[1],B.SEAT_Y,t)
+  s+=B.driver(t)
+  # The reserved bag, the occupied seat and the passenger's lap are
+  # three explicit prop attachment points, not arbitrary floor positions.
+  seat_x=B.SEATS[2];seat_y=B.SEAT_Y
   if key=='reserve':
-   s+=character('ruwan',710+65*u,625,t,.76,speaking=m,gaze=0)
-   s+=bag(590,480-12*(1-u))
+   d=65*u
+   s+=character('ruwan',835+d,645,t,.84,speaking=m,gaze=0)
+   s+=bag(seat_x+35,seat_y)
   elif key=='woman':
-   s+=character('mala',590,570,t,.75,sit=True,speaking=w,gaze=0)
-   s+=bag(673,610)
+   s+=B.seated('mala',seat_x,seat_y,t,mouth=w,gaze=0)
+   s+=bag(seat_x+100,B.FLOOR_Y+12)
   else:
-   s+=character('mala',590,570,t,.75,sit=True,speaking=w,gaze=0 if w>.1 else .25)
+   s+=B.seated('mala',seat_x,seat_y,t,mouth=w,gaze=0)
    if key=='ending':
-    s+=character('ruwan',785,570,t,.75,sit=True,speaking=m,gaze=0)
-    s+=bag(820,496)
+    s+=B.seated('ruwan',B.SEATS[3],seat_y,t,mouth=m,gaze=0)
+    s+=bag(B.SEATS[3]+42,seat_y-7)
    else:
-    s+=character('ruwan',790,640,t,.82,speaking=m,gaze=0 if m>.1 else -.35)
+    s+=character('ruwan',828,650,t,.86,speaking=m,gaze=0 if m>.1 else -.35)
     if key=='punch':
-     s+=bag(673+117*u,610-100*u,-8*math.sin(u*math.pi))
-    else:s+=bag(673,610)
+     s+=bag(F.mix(seat_x+100,864,u),F.mix(B.FLOOR_Y+12,593,u),-8*math.sin(u*math.pi))
+    else:s+=bag(seat_x+100,B.FLOOR_Y+12)
    if key in ('conductor','punch','ending'):
-    s+=C.person('farmer',990,645,t,.76,turn=-.3,mouth=v)
-    s+=box(960,535,22,13,'#fff3d6',1,'#ac9467',1)
+    s+=C.person('farmer',947,655,t,.77,turn=-.3,mouth=v)
+    s+=box(925,549,22,13,'#fff3d6',1,'#ac9467',1)
     if key=='punch':
-     # Comic surprise punctuation, no artificial laugh track.
-     s+=g(F.star_shape(790,330,13+4*math.sin(t*5)**2,t,'#ffda55'),f'translate({15*math.sin(t*3)} {-8*u})')
+     s+=g(F.star_shape(828,330,13+4*math.sin(t*5)**2,t,'#ffda55'),f'translate({15*math.sin(t*3)} {-8*u})')
  return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}"><defs>{DEFS}</defs>{s}</svg>'
 def verify():
+ B.validate()
  OUT.mkdir(exist_ok=True)
  for key,n,_ in SCENES:
   for i,f in enumerate((0,.25,.5,.75,1)):
