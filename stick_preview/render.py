@@ -56,28 +56,53 @@ def shoe(x,y,angle=0):
  return group(p('M-14 -8 Q-7 -17 5 -12 Q13 -9 22 -5 Q33 -2 30 9 L-17 9 Q-23 4 -14 -8Z','#f9f8f3',INK,4)+p('M-15 7 L28 7','none','#8291a4',3)+p('M1 -8 l9 3 M-5 -5 l9 3','none','#8c9aab',2),f'translate({x} {y}) rotate({angle})')
 def hand(x,y):
  return e(x,y,13,12,'#fffdf4',INK,4)+p(f'M{x-5} {y-4} q4 6 10 1','none','#c7bcae',2)
+WALK_START=305
+WALK_END=753
+STEP=56
+def gait(distance):
+ # World-space planted foot, alternating swing; 8 steps cover 448 pixels.
+ d=max(0,min(WALK_END-WALK_START,distance))
+ k=min(7,int(d/STEP));f=d/STEP-k
+ base=k*STEP
+ swing=k%2;plant=1-swing
+ feet=[None,None]
+ feet[plant]=(base+STEP/2-d,0)
+ feet[swing]=(base-STEP/2+2*STEP*smooth(f)-d,-18*math.sin(math.pi*f)**2)
+ return feet
+def knee(hx,hy,ax,ay,length=56):
+ dx,dy=ax-hx,ay-hy
+ dist=math.hypot(dx,dy)
+ if dist>2*length+1e-6:raise ValueError('Unreachable ankle')
+ bend=math.sqrt(max(0,length*length-dist*dist/4))
+ # Right-facing knee; constant upper/lower leg lengths.
+ return (hx+ax)/2+dy/max(dist,.001)*bend,(hy+ay)/2-dx/max(dist,.001)*bend
 def person(x,y,kind,phase,mode='stand',talk=0,t=0):
  # Coordinates are grounded at foot level; upper body and legs share the same hip.
  girl=kind=='mala'; color='#b44fe1' if girl else '#1786ee'; dark='#7837ac' if girl else '#1558b3'
- step=math.sin(phase); bob=3*abs(step) if mode=='walk' else 0
+ distance=x-WALK_START
+ bob=2.5*math.sin(math.pi*distance/STEP)**2 if mode=='walk' else 0
  hip=-107-bob; shoulder=-184-bob
  if mode=='walk':
-  feet=[(-30*step, -max(0,math.cos(phase))*15),(30*step,-max(0,-math.cos(phase))*15)]
- else:feet=[(-26,0),(29,0)]
+  feet=gait(distance)
+ else:feet=[(-28,0),(28,0)]
  if mode=='point':arms=[(-65,-119),(95,-98)]
  elif mode=='slip':arms=[(-105,-210),(104,-220)];feet=[(-46,0),(76,-66)]
  elif mode=='sit':hip=-36;shoulder=-102;feet=[(-77,0),(85,0)];arms=[(-65,-14),(60,-96)]
- elif mode=='walk':arms=[(-51+28*step,-122),(51-28*step,-122)]
+ elif mode=='walk':
+  # Opposite arm and leg, both hands swing on the travel axis.
+  arms=[(-20-feet[0][0]*.78,shoulder+65),(20-feet[1][0]*.78,shoulder+65)]
  elif girl:arms=[(-53,-118),(54,-173)]
  else:arms=[(-52,-114),(60,-191)]
  s=''
  # Back leg, front leg: each has an articulated knee.
  for j,(fx,fy) in enumerate(feet):
-  hx=(-14 if j==0 else 14);kx=(hx+fx)*.5+(8 if mode=='walk' else 0);ky=(hip+fy)*.5
+  hx=(-14 if j==0 else 14);kx=(hx+fx)*.5;ky=(hip+fy)*.5
+  if mode=='walk':kx,ky=knee(hx,hip,fx,fy-10)
   if mode=='sit':ky=-45
   s+=p(f'M{hx} {hip} L{kx} {ky} L{fx} {fy-10}','none',INK,10)+shoe(fx,fy-5,-12 if mode=='slip' and j else 0)
  for j,(ax,ay) in enumerate(arms):
   sx=(-35 if j==0 else 35);ex=(sx+ax)*.5+(-12 if j==0 else 12);ey=(shoulder+ay)*.5+12
+  if mode=='walk':ex=(sx+ax)*.5-7;ey=(shoulder+ay)*.5
   s+=p(f'M{sx} {shoulder} Q{ex} {ey} {ax} {ay}','none',INK,9)+hand(ax,ay)
  if girl:
   s+=p(f'M-31 {shoulder-4} Q0 {shoulder-17} 31 {shoulder-4} L22 {hip-35} L48 {hip+8} Q0 {hip+24} -48 {hip+8} L-22 {hip-35}Z',color,INK,4)
@@ -97,7 +122,7 @@ def person(x,y,kind,phase,mode='stand',talk=0,t=0):
  blink=(t%3.4<.10)
  for ex in [-22,22]:
   if blink:s+=p(f'M{ex-12} {hy-5} q12 7 24 0','none',INK,4)
-  else:s+=e(ex,hy-3,16,21,'#fff',INK,3)+e(ex+5,hy-1,7,10,INK)+e(ex+7,hy-5,2.5,3,'white')
+  else:s+=e(ex,hy-3,16,21,'#fff',INK,3)+e(ex+(8 if mode=='walk' else 5),hy-1,7,10,INK)+e(ex+(10 if mode=='walk' else 7),hy-5,2.5,3,'white')
   s+=p(f'M{ex-13} {hy-28} q13 -8 26 0','none',INK,4)
  s+=e(-36,hy+19,7,4,'#efa49a')+e(36,hy+19,7,4,'#efa49a')
  if mode=='slip':s+=e(0,hy+24,13,17,'#6f2636',INK,3)
@@ -110,8 +135,13 @@ def dog(x,y,t,walk=True):
  s=e(x,y+1,55,8,'#947f6755')
  q=p('M-40 -40 Q-68 -63 -68 -45 Q-69 -23 -45 -23','none','#8e512d',8)
  for i,dx in enumerate([-31,-12,18,36]):
-  shift=math.sin(t*10+i*math.pi)*9 if walk else 0
-  q+=p(f'M{dx} -25 L{dx+shift} -6','none','#8e512d',10)+e(dx+shift,-5,10,6,'#ffe3b2',INK,2)
+  # Each paw has a stance interval with a fixed world position.
+  stride=40;phase=((x-400)/stride+[0,.5,.75,.25][i])%1
+  if phase<.65:shift=13-stride*phase;lift=0
+  else:
+   f=(phase-.65)/.35;shift=-13+26*smooth(f)-stride*(phase-.65)+14*smooth(f)
+   lift=10*math.sin(math.pi*f)**2*min(1,max(0,(880-x)/20))
+  q+=p(f'M{dx} -25 L{dx+shift*.75} -15 L{dx+shift} {-6-lift}','none','#8e512d',10)+e(dx+shift,-5-lift,10,6,'#ffe3b2',INK,2)
  q+=e(-7,-39,44,27,'#d9914c',INK,4)+e(33,-61,29,31,'#e9a65e',INK,4)
  q+=e(15,-63,13,26,'#945329',INK,3)+e(55,-49,21,14,'#ffe4be',INK,3)+e(62,-54,8,6,INK)+e(40,-69,9,12,'white',INK,2)+e(44,-69,4,6,INK)
  q+=p('M9 -32 L26 -39','none','#de3541',7)+e(24,-31,7,7,'#ffd64d',INK,2)
@@ -129,7 +159,7 @@ def frame(t,duration,cues):
  s=BG+e(800,629,90,18,'#749fbd','#547e9a',3)+e(795,625,65,9,'#a9d5e8')+banana(914,650)
  s+=person(245,610,'mala',0,'stand',speech['mala'],t)
  s+=person(x,628,'ruwan',u*7,m,speech['ruwan'],t)
- s+=dog(lerp(400,875,u/15),662,t,u<13)
+ s+=dog(lerp(400,880,u/13),662,t,u<13)
  if 9<u<10.6:
   f=smooth((u-9)/.4)*(1-smooth((u-10)/.6))
   for i in range(9):
@@ -170,7 +200,23 @@ def render(with_voice):
 if __name__=='__main__':
  ap=argparse.ArgumentParser();ap.add_argument('--voice',action='store_true');ap.add_argument('--selftest',action='store_true');args=ap.parse_args()
  if args.selftest:
-  for t in [0,3,6,9.6,12,15]:
+  # Check contact lock and bone lengths over all eight strides.
+  for k in range(8):
+   plant=1-k%2
+   anchor=k*STEP+STEP/2
+   for j in range(100):
+    d=(k+j/100)*STEP
+    feet=gait(d)
+    assert abs(d+feet[plant][0]-anchor)<1e-7 and feet[plant][1]==0
+    hip=-107-2.5*math.sin(math.pi*d/STEP)**2
+    for i,(fx,fy) in enumerate(feet):
+     hx=-14 if i==0 else 14
+     kx,ky=knee(hx,hip,fx,fy-10)
+     assert abs(math.hypot(kx-hx,ky-hip)-56)<1e-6
+     assert abs(math.hypot(fx-kx,fy-10-ky)-56)<1e-6
+  assert gait(0)==gait(448)
+  print('800 gait samples: planted foot and constant leg lengths verified')
+  for t in [0,1,2,3,4,5,6,9.6,12,15]:
    data=cairosvg.svg2png(bytestring=frame(t,15,[]).encode())
    assert data.startswith(b'\x89PNG')
   print('Six keyframes rasterized')
