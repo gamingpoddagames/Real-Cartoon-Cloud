@@ -13,7 +13,7 @@ OUT=ROOT/'studio_output'
 W,H,FPS=1280,720,24
 SCENE_TYPES={'village','forest','night','bus_stop','bus'}
 CAST={'ruwan':'andare','mala':'wife','father':'farmer','passenger':'villager','conductor':'villager','driver':'farmer','police1':'king','police2':'villager','thief':'andare','mother':'mother','girl':'girl','child':'son'}
-ACTIONS={'stand','walk','sit','drive','shock'}
+ACTIONS={'stand','walk','sit','drive','shock','kick_slip'}
 PROPS={'bag','banana','ticket'}
 def require(ok,msg):
  if not ok:raise ValueError(msg)
@@ -33,6 +33,7 @@ def compile_script(doc):
    role=a.get('role');require(role in CAST and role not in ids,f'Invalid or repeated actor {role}')
    ids.add(role);action=a.setdefault('action','stand');require(action in ACTIONS,f'Unsupported action: {action}')
    require(action!='shock' or role=='mala','Shock rig currently supports Mala')
+   require(action!='kick_slip' or (role=='ruwan' and loc in ('village','forest')),'Kick-slip action requires Ruwan in a dry outdoor setting')
    if role=='driver':require(action=='drive' and loc=='bus','Driver must occupy driver station')
    if action=='drive':require(role=='driver' and loc=='bus','Driving requires bus driver')
    if action=='sit':
@@ -40,16 +41,18 @@ def compile_script(doc):
     require(seat not in occupied,'Two actors on the same seat');occupied.add(seat)
    elif action!='drive':
     x=a.get('x');require(isinstance(x,(int,float)) and 75<=x<=1200,f'{role}: x outside stage')
+    if action=='kick_slip':require(130<=x<=1050,'Kick and fall must stay in frame')
     if action=='walk':
      require(loc!='bus','Bus passengers cannot walk while bus is moving in this rig')
      end=a.get('to');require(isinstance(end,(int,float)) and x<=end<=min(x+300,1200),'Walk must go right, maximum 360px')
-  standing=[a for a in people if a['action'] in ('stand','walk','shock')]
+  standing=[a for a in people if a['action'] in ('stand','walk','shock','kick_slip')]
   for a,b in zip(sorted(standing,key=lambda a:a['x']),sorted(standing,key=lambda a:a['x'])[1:]):
-   require(max(a['x'],a.get('to',a['x']))+85<=b['x'],'Overlapping actor paths')
+   require(max(a['x'],a.get('to',a['x']),a['x']+115 if a['action']=='kick_slip' else a['x'])+115<=b['x'],'Overlapping actor paths')
   for line in s.get('dialogue',[]):
    require(isinstance(line,dict) and line.get('speaker') in (ids|{'narrator'}),'Dialogue speaker absent from scene')
    text=line.get('text','');require(isinstance(text,str) and any('\u0d80'<=c<='\u0dff' for c in text) and len(text)<=350,'Dialogue must be Sinhala, max 350 characters')
   for p in s.get('props',[]):
+   require(not (p.get('kind')=='banana' and any(a['action']=='kick_slip' for a in people)),'Kick-slip includes its own attached banana prop')
    require(p.get('kind') in PROPS,'Unsupported prop')
    place=p.get('place')
    if place=='seat':
@@ -80,11 +83,17 @@ def actor(a,t,d,mouth):
  role=a['role'];act=a['action'];x,y,travel=position(a,t,d)
  if act=='drive':return B.driver(t)
  if act=='sit':return B.seated(role,x,y,t,mouth=mouth,gaze=0)
+ if act=='kick_slip':
+  # Reuse the proven contact/slide/fall choreography as one parametric clip.
+  u=9+6*min(1,max(0,t/d));px,mode,q=F.choreography(u)
+  bx,by,angle=F.peel_position(u);gaze,pitch=F.acting_gaze(u)
+  art=F.sprite('banana',bx,by,angle,.48)+F.actor(role,px,624,mode=mode,mouth=mouth,t=t,custom=q,gaze=gaze,pitch=pitch)+F.impact_stars(px,q,u)
+  return g(art,f'translate({x-675*.88} {y-624*.88}) scale(.88)')
  if role in ('ruwan','mala'):
   mode='walk' if act=='walk' else 'stand'
   q=F.pose(role,travel/.88,mode)
   if act=='shock':
-   q,w=F.shock_state(F.LAND_TIME+min(.48,t));mode='shock'
+   q,w=F.shock_state(F.LAND_TIME+min(.48,t));mode='shock' if w>.05 else 'stand'
   gaze=0 if mouth>.05 or act!='walk' else 1
   return g(F.actor(role,0,0,mode=mode,t=t,mouth=mouth,custom=q,gaze=gaze),f'translate({x} {y}) scale(.88)')
  return C.person('farmer' if role=='conductor' else role,x,y,t,.86,travel=travel/.86 if act=='walk' else None,mouth=mouth)
