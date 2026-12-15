@@ -329,33 +329,33 @@ def svg_scene(shot,t=0,catalog=None):
     else:
         background=world(loc,t)
     q=[background]
-    cast=shot["cast"]
-    # Distinct actor slots in one shared physical 2D view. Do not draw driver
-    # in front of dashboard: interior plate already contains driver.
-    acting_cast=[name for name in cast if not (loc=="bus_inside" and name=="driver")]
-    slots={1:[638],2:[436,816],3:[276,630,976],4:[195,493,799,1064]}
-    xs=slots.get(min(len(acting_cast),4),slots[4])
-    foot_y=697 if loc=="bus_inside" else 652
-    if loc=="bus_inside":
-        # A standing passenger must occupy the central aisle, not the seat
-        # row. Seated passengers belong at right/left upholstered benches.
-        aisle=[637,680]
-        benches=[866,398,1011,261]
-        count_aisle=count_seat=0
-        positions=[]
-        for name in acting_cast[:4]:
-            pose=shot["poses"].get(name,"stand")
-            if pose=="sit":
-                positions.append(benches[min(count_seat,len(benches)-1)])
-                count_seat+=1
-            else:
-                positions.append(aisle[min(count_aisle,len(aisle)-1)])
-                count_aisle+=1
-        xs=positions
-    for idx,name in enumerate(acting_cast[:4]):
-        pose=shot["poses"].get(name,"stand")
-        if loc=="bus_inside" and pose=="walk":pose="stand"
-        q.append(character_svg(name,xs[idx],foot_y,pose,t,catalog,credits))
+    from staging import stage_positions,rail_hand_local,handbag_svg,RAIL_X,RAIL_HAND_Y
+    from human_walk_clean import draw as jointed_human
+    placements=stage_positions(shot)
+    if loc=="bus_inside" and "handbag" in shot.get("props",[]):
+        q.append(handbag_svg(1008,612))
+    for actor in placements:
+        role=actor.role
+        pose=actor.pose
+        if loc=="bus_inside" and pose in ("hold_rail","rail") and (
+                catalog["character_assets"][role]["builtin"]=="human"):
+            # Hand target is converted from the real drawn vertical pole
+            # into this actor's local coordinate system. The foot and hand
+            # stay planted for all frames, unlike the old raised-arm sketch.
+            scale=.93
+            local_hand=rail_hand_local(actor,scale)
+            q.append(f'<g id="story-connected-pole-actor" data-grip-world-x="{RAIL_X}" '
+                     f'data-grip-world-y="{RAIL_HAND_Y}" data-feet-y="{actor.feet_y}">')
+            q.append(jointed_human(
+                catalog["character_assets"][role]["kind"],
+                actor.x,actor.feet_y,scale,
+                state="hold_rail",t=0,rail=local_hand
+            ))
+            q.append("</g>")
+        else:
+            q.append(character_svg(
+                role,actor.x,actor.feet_y,pose,t,catalog,credits
+            ))
     # No Sinhala text overlay until a font shaping/lip-sync gate is verified.
     # Narration captions and voice line timings are exported as JSON instead.
     return '<svg xmlns="http://www.w3.org/2000/svg" width="1280" height="720" viewBox="0 0 1280 720">'+defs()+''.join(q)+'</svg>'
