@@ -73,8 +73,10 @@ def action_from(text,inside=False):
         return "stand" if inside else "walk"
     if any(k in n for k in ("අත්වැට","අල්ලගෙන","handrail","hold rail")):
         return "hold_rail"
-    if any(k in n for k in ("හිනාව","සිනා","wave","අත වන")):
+    if any(k in n for k in ("wave","අත වන")):
         return "wave"
+    if any(k in n for k in ("හිනාව","සිනා","laugh","smile")):
+        return "react"
     return "talk"
 
 def parse_script(source,catalog=None):
@@ -313,6 +315,22 @@ def svg_scene(shot,t=0,catalog=None):
     slots={1:[638],2:[436,816],3:[276,630,976],4:[195,493,799,1064]}
     xs=slots.get(min(len(acting_cast),4),slots[4])
     foot_y=697 if loc=="bus_inside" else 652
+    if loc=="bus_inside":
+        # A standing passenger must occupy the central aisle, not the seat
+        # row. Seated passengers belong at right/left upholstered benches.
+        aisle=[637,680]
+        benches=[866,398,1011,261]
+        count_aisle=count_seat=0
+        positions=[]
+        for name in acting_cast[:4]:
+            pose=shot["poses"].get(name,"stand")
+            if pose=="sit":
+                positions.append(benches[min(count_seat,len(benches)-1)])
+                count_seat+=1
+            else:
+                positions.append(aisle[min(count_aisle,len(aisle)-1)])
+                count_aisle+=1
+        xs=positions
     for idx,name in enumerate(acting_cast[:4]):
         pose=shot["poses"].get(name,"stand")
         if loc=="bus_inside" and pose=="walk":pose="stand"
