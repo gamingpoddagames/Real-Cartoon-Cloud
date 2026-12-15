@@ -1,0 +1,217 @@
+{
+  "title": "බෑග් එකට ටිකට්",
+  "scenes": [
+    {
+      "location": "bus_stop",
+      "seconds": 6,
+      "actors": [
+        {
+          "role": "ruwan",
+          "action": "walk",
+          "x": 175,
+          "to": 390
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "ruwan",
+          "text": "අද නම් ඉස්සරහ සීට් එකක් අල්ලගන්න ඕනෑ!"
+        }
+      ]
+    },
+    {
+      "location": "bus",
+      "seconds": 6,
+      "actors": [
+        {
+          "role": "driver",
+          "action": "drive"
+        },
+        {
+          "role": "father",
+          "action": "sit",
+          "seat": 0
+        },
+        {
+          "role": "passenger",
+          "action": "sit",
+          "seat": 1
+        },
+        {
+          "role": "ruwan",
+          "action": "stand",
+          "x": 885
+        }
+      ],
+      "props": [
+        {
+          "kind": "bag",
+          "place": "seat",
+          "seat": 2
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "ruwan",
+          "text": "බෑග් එක මෙතන තියලා මම වතුර බෝතලයක් ගන්නම්."
+        }
+      ]
+    },
+    {
+      "location": "bus",
+      "seconds": 6,
+      "actors": [
+        {
+          "role": "driver",
+          "action": "drive"
+        },
+        {
+          "role": "father",
+          "action": "sit",
+          "seat": 0
+        },
+        {
+          "role": "passenger",
+          "action": "sit",
+          "seat": 1
+        },
+        {
+          "role": "mala",
+          "action": "sit",
+          "seat": 2
+        }
+      ],
+      "props": [
+        {
+          "kind": "bag",
+          "place": "ground",
+          "x": 650
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "mala",
+          "text": "අනේ, මේ බෑග් එක කාගේද?"
+        }
+      ]
+    },
+    {
+      "location": "bus",
+      "seconds": 7,
+      "actors": [
+        {
+          "role": "driver",
+          "action": "drive"
+        },
+        {
+          "role": "father",
+          "action": "sit",
+          "seat": 0
+        },
+        {
+          "role": "passenger",
+          "action": "sit",
+          "seat": 1
+        },
+        {
+          "role": "mala",
+          "action": "sit",
+          "seat": 2
+        },
+        {
+          "role": "ruwan",
+          "action": "stand",
+          "x": 885
+        }
+      ],
+      "props": [
+        {
+          "kind": "bag",
+          "place": "ground",
+          "x": 650
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "ruwan",
+          "text": "නෝනා, මගේ බෑග් එකට සීට් එක අල්ලලා ගියේ!"
+        },
+        {
+          "speaker": "mala",
+          "text": "බෑග් එකට වාඩිවෙන්න පුළුවන්ද මහත්තයෝ?"
+        }
+      ]
+    },
+    {
+      "location": "bus",
+      "seconds": 7,
+      "actors": [
+        {
+          "role": "driver",
+          "action": "drive"
+        },
+        {
+          "role": "mala",
+          "action": "sit",
+          "seat": 2
+        },
+        {
+          "role": "ruwan",
+          "action": "stand",
+          "x": 745
+        },
+        {
+          "role": "conductor",
+          "action": "stand",
+          "x": 890
+        }
+      ],
+      "props": [
+        {
+          "kind": "bag",
+          "place": "ground",
+          "x": 650
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "conductor",
+          "text": "බෑග් එකත් මගියෙක් නම් ටිකට් දෙකක් ගන්න!"
+        }
+      ]
+    },
+    {
+      "location": "bus",
+      "seconds": 6,
+      "actors": [
+        {
+          "role": "driver",
+          "action": "drive"
+        },
+        {
+          "role": "mala",
+          "action": "sit",
+          "seat": 2
+        },
+        {
+          "role": "ruwan",
+          "action": "sit",
+          "seat": 3
+        }
+      ],
+      "props": [
+        {
+          "kind": "bag",
+          "place": "lap",
+          "actor": "ruwan"
+        }
+      ],
+      "dialogue": [
+        {
+          "speaker": "ruwan",
+          "text": "අම්මෝ! එහෙනම් මේක මගේ ඔඩොක්කුවේ ඉඳීවි!"
+        }
+      ]
+    }
+  ]
+}
