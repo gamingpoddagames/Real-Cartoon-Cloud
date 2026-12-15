@@ -259,10 +259,22 @@ def bench(x=0,y=0,scale=1,t=0,**kw):
 @register("dog")
 def dog(x=0,y=0,scale=1,t=0,**kw):
     wag=sin(t*8)*12
-    q=ell(-4,-45,52,29,"#b98b5c","#694d37",2)
+    walking=bool(kw.get("walking",False))
+    def legs(far):
+        out=""
+        for i,leg in enumerate((-28,24)):
+            phase=t*8+(i+int(far))*pi
+            swing=sin(phase)*12 if walking else 0
+            lift=max(0,cos(phase))*7 if walking else 0
+            x=leg+(-5 if far else 4)
+            color="#75573d" if far else "#a77c51"
+            out+=path(f"M{x} -42 Q{f(x+swing*.45)} -21 {f(x+swing)} {f(-5-lift)}",stroke=color,sw=12)
+            out+=ell(x+swing+3,-4-lift,9,5,color)
+        return out
+    q=legs(True)
+    q+=ell(-4,-45,52,29,"#b98b5c","#694d37",2)
     q+=path(f"M-44 -55 Q-89 {f(-78+wag)} -78 {f(-101+wag)}",stroke="#a97d50",sw=11)
-    for leg in (-28,24):
-        q+=path(f"M{leg} -35 L{leg+4} -4",stroke="#8b6748",sw=13)
+    q+=legs(False)
     q+=ell(45,-71,24,26,"#a7774f","#694d37",2)
     q+=path("M37 -90 Q17 -122 17 -79Z","#674735","#694d37",2)
     q+=ell(57,-72,4.4,4.5,"#251f1d")
