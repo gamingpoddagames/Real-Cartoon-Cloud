@@ -34,6 +34,23 @@ def gait(d):
  feet[plant]=(k*STEP+STEP/2-d,0)
  feet[move]=(k*STEP-STEP/2+2*STEP*smooth(f)-d,0 if f in (0,1) else -20*math.sin(math.pi*f)**2)
  return feet
+def shoulder_anchor(name,neck,i):
+ # Match the actual sleeve locations in each torso asset.
+ return ((-1 if i==0 else 1)*(37 if name=='ruwan' else 28),neck+24)
+def relaxed_wrists(name,neck,feet,walking):
+ # Resting wrist hangs below the shirt hem, beside the upper thigh.
+ # The walk is a shoulder-led pendulum, with an opposing leg phase.
+ # Radial distance stays constant, so elbow flex does not pulse each step.
+ out=[]
+ for i,side in enumerate((-1,1)):
+  sx,sy=shoulder_anchor(name,neck,i)
+  neutral=side*(18 if name=='ruwan' else 23)
+  swing=-.70*feet[i][0] if walking else 0
+  dx=neutral+swing
+  reach=92 if walking else 94
+  dy=math.sqrt(reach*reach-dx*dx)
+  out.append((sx+dx,sy+dy))
+ return out
 def pose(name,travel=0,mode='stand'):
  walking=mode=='walk';sit=mode=='sit';slip=mode=='slip'
  bob=3*math.sin(math.pi*travel/STEP)**2 if walking else 0
@@ -43,9 +60,9 @@ def pose(name,travel=0,mode='stand'):
  if sit:feet=[(45,0),(100,0)]
  if slip:feet=[(-45,-48),(38,0)]
  hands=[]
+ relaxed=relaxed_wrists(name,neck,feet,walking)
  for i,side in enumerate([-1,1]):
-  swing=-feet[i][0]*.65 if walking else 0
-  end=(side*66+swing,neck+88-abs(swing)*.2)
+  end=relaxed[i]
   if mode=='point' and i==1:end=(116,neck+46)
   if slip:end=(side*102,neck+12)
   if sit:end=(side*74,neck+89 if i==0 else neck+28)
@@ -65,10 +82,10 @@ def rig(name,pose):
   k=joint(h,a,65,65,-1)
   legs.append((h,k,a))
  for i,side in enumerate([-1,1]):
-  start=(side*(37 if name=='ruwan' else 28),neck+24)
+  start=shoulder_anchor(name,neck,i)
   end=pose['hands'][i]
   # Fixed bones; shoulder, elbow, wrist all share the same coordinate space.
-  elbow=joint(start,end,49,47,side)
+  elbow=joint(start,end,49,47,1)
   arms.append((start,elbow,end))
  return legs,arms
 def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
@@ -76,7 +93,7 @@ def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
  neck=q['neck'];hip=neck+88
  legs,arms=rig(name,q)
  leg=[segment('upper_leg',h,k)+segment('lower_leg',k,a)+sprite('shoe',*a) for h,k,a in legs]
- arm=[segment('upper_arm',a,b)+segment('lower_arm',b,c)+sprite('hand',*c) for a,b,c in arms]
+ arm=[segment('upper_arm',a,b)+segment('lower_arm',b,c)+sprite('hand',*c,angle=math.degrees(math.atan2(-(c[0]-b[0]),c[1]-b[1]))) for a,b,c in arms]
  face='eyes_shocked' if mode=='slip' else 'eyes_blink' if (t+(0 if name=='ruwan' else 1.3))%3.8<.12 or mode=='laugh' else 'eyes_open'
  lip='mouth_o' if mode=='slip' and mouth>.12 else 'mouth_open' if mouth>.25 else 'mouth_smile'
  # All face parts use the same head transform. A glance is a local pose,
@@ -277,6 +294,43 @@ def frame(t,u,cues):
  s=g(s,f'translate({640*(1-zoom)} {360*(1-zoom)}) scale({zoom})')
  return f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}"><defs>{DEFS}</defs>{s}</svg>'
 def verify():
+ # Standing and walking: real hanging arms, fixed wrist radius and elbow bend.
+ for name in ('ruwan','mala'):
+  state=pose(name)
+  _,arms=rig(name,state)
+  for i,(a,b,c) in enumerate(arms):
+   assert c[1]>state['neck']+105 and abs(math.dist(a,c)-94)<1e-6
+   assert a[1]<b[1]<c[1]
+   assert abs(c[0])>42
+  for j in range(241):
+   d=STEP*STEPS*j/240
+   state=pose(name,d,'walk')
+   _,arms=rig(name,state)
+   for i,(a,b,c) in enumerate(arms):
+    assert abs(math.dist(a,c)-92)<1e-6
+    assert a[1]<b[1]<c[1]
+    rest=relaxed_wrists(name,state['neck'],state['feet'],False)[i]
+    assert abs((c[0]-rest[0])+.70*state['feet'][i][0])<1e-6
+ OUT.mkdir(exist_ok=True)
+ # Render isolated arm samples against transparent background and check
+ # both hands' cream pixels, not merely their numeric coordinates.
+ for name in ('ruwan','mala'):
+  for j in range(17):
+   mode='stand' if j==0 else 'walk'
+   d=(j-1)*2*STEP/15 if j else 0
+   state=pose(name,d,mode)
+   art=actor(name,640,620,mode=mode,t=1,custom=state)
+   svg=f'<svg xmlns="http://www.w3.org/2000/svg" width="{W}" height="{H}"><defs>{DEFS}</defs>{art}</svg>'
+   data=cairosvg.svg2png(bytestring=svg.encode())
+   im=Image.open(io.BytesIO(data)).convert('RGBA')
+   for wx,wy in state['hands']:
+    cx,cy=round(640+wx),round(620+wy)
+    patch=im.crop((cx-9,cy-9,cx+10,cy+10))
+    cream=sum(1 for r,g,b,a in patch.getdata() if r>235 and g>230 and b>210 and a>245)
+    assert cream>=20,('occluded hand',name,j,wx,wy,cream)
+   if j in (0,1,5,9,13,16):
+    (OUT/f'arm_review_{name}_{j:02}.png').write_bytes(data)
+ print('482 walk-arm poses plus standing geometry and 34 raster hand checks')
  for k in range(STEPS):
   for j in range(101):
    d=(k+j/100)*STEP;feet=gait(d)
