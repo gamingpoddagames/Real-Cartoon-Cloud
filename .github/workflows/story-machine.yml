@@ -1,0 +1,77 @@
+name: Universal Sinhala Story Machine
+on:
+  push:
+    branches: [living-world-sprite-preview]
+    paths:
+      - living_world/story_machine.py
+      - living_world/scripts/**
+      - living_world/bus_cabin.py
+      - .github/workflows/story-machine.yml
+  workflow_dispatch:
+    inputs:
+      screenplay:
+        description: 'JSON screenplay; leave empty to render bus sample'
+        required: false
+        type: string
+permissions:
+  contents: read
+concurrency:
+  group: story-machine-preview
+  cancel-in-progress: true
+jobs:
+  voiced:
+    if: github.ref == 'refs/heads/living-world-sprite-preview'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      ORIGINAL_CARTOON_VOICE_SOURCE: ${{ github.workspace }}/original-cartoon/forest2d
+      CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/living_world/models
+      CARTOON_VOICE_STUDIO_RATE: '1.08'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: c16e57f16e2e69ca075199f81ce20ca507348b05
+          path: original-cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install renderer and Sinhala voice engine
+        run: |
+          test -s /etc/apt/sources.list.d/ubuntu.sources
+          apt_options=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_options[@]}" -o APT::Update::Error-Mode=any update -qq
+          sudo apt-get "${apt_options[@]}" install -y --no-install-recommends ffmpeg libcairo2 fonts-noto-core fonts-dejavu-core
+          python -m pip install --retries 5 --timeout 60 cairosvg pillow 'numpy<2' 'piper-tts==1.7.0'
+          python -m pip check
+      - uses: actions/cache@v4
+        with:
+          path: living_world/models
+          key: living-world-ashoka-dilu-v1
+      - name: Check every scene and character rig
+        run: |
+          python -m compileall -q living_world
+          python living_world/story_machine.py living_world/scripts/village_test.json --check
+          python living_world/story_machine.py living_world/scripts/bus_bag.json --check
+      - name: Render supplied screenplay
+        env:
+          SCREENPLAY: ${{ inputs.screenplay }}
+        run: |
+          set -o pipefail
+          input=living_world/scripts/bus_bag.json
+          if [ -n "$SCREENPLAY" ]; then
+            printf '%s' "$SCREENPLAY" > /tmp/story.json
+            input=/tmp/story.json
+          fi
+          python -u living_world/story_machine.py "$input" 2>&1 | tee living_world/studio_output/render.log
+          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name living_world/studio_output/Story_Sinhala.mp4 | grep codec_name
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: Story-Machine-Review
+          path: living_world/studio_output/
+          if-no-files-found: warn
+          retention-days: 14
