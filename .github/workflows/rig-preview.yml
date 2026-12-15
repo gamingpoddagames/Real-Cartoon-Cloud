@@ -1,0 +1,44 @@
+name: Drawing to Rig — Independent Animation Preview
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - rig_studio/rig_preview.py
+      - .github/workflows/rig-preview.yml
+permissions:
+  contents: read
+concurrency:
+  group: independent-rig-preview
+  cancel-in-progress: true
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install free rendering dependencies
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y ffmpeg libcairo2
+          python -m pip install cairosvg pillow
+      - name: Validate contacts and render 24 FPS private preview
+        run: python rig_studio/rig_preview.py --out rig_studio/output
+      - name: Verify video and package drawings
+        run: |
+          python - <<'PY'
+          import json, pathlib, subprocess
+          p=pathlib.Path("rig_studio/output")
+          a=json.loads((p/"motion_checks.json").read_text())
+          assert a["leg_samples"]==208 and a["stance_foot_no_sliding"]
+          assert not a["publication_enabled"]
+          s=json.loads(subprocess.check_output(["ffprobe","-v","error","-show_streams","-of","json",str(p/"walking_preview.mp4")],text=True))["streams"][0]
+          assert (s["width"],s["height"],s["r_frame_rate"],int(s["nb_frames"]))==(1280,720,"24/1",104)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-rig-preview-${{ github.run_number }}
+          path: rig_studio/output/
+          if-no-files-found: error
