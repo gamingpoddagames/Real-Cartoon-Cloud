@@ -33,37 +33,65 @@ def gait(d):
  feet[plant]=(k*STEP+STEP/2-d,0)
  feet[move]=(k*STEP-STEP/2+2*STEP*smooth(f)-d,0 if f in (0,1) else -20*math.sin(math.pi*f)**2)
  return feet
-def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0):
+def pose(name,travel=0,mode='stand'):
  walking=mode=='walk';sit=mode=='sit';slip=mode=='slip'
  bob=3*math.sin(math.pi*travel/STEP)**2 if walking else 0
- neck=-216-bob if not sit else -139
+ neck=-223-bob if not sit else -139
  hip=neck+88
  feet=gait(travel) if walking else [(-30,0),(30,0)]
- if sit:feet=[(-72,0),(65,0)]
+ if sit:feet=[(45,0),(100,0)]
  if slip:feet=[(-30,0),(65,-48)]
- torso=name+'_body'
- legs=[]
- for i,(fx,fy) in enumerate(feet):
-  h=((-12,12)[i],hip);a=(fx,fy-17)
-  if sit:k=(fx*.55,-53)
-  else:k=joint(h,a,65,65,1)
-  legs.append(segment('upper_leg',h,k)+segment('lower_leg',k,a)+sprite('shoe',*a,0))
- arms=[]
+ hands=[]
  for i,side in enumerate([-1,1]):
-  start=(side*37,neck+24)
   swing=-feet[i][0]*.65 if walking else 0
-  end=(side*66+swing,neck+95-abs(swing)*.2)
+  end=(side*66+swing,neck+88-abs(swing)*.2)
   if mode=='point' and i==1:end=(116,neck+46)
   if slip:end=(side*102,neck+12)
-  if sit:end=(side*74,neck+97 if i==0 else neck+28)
+  if sit:end=(side*74,neck+89 if i==0 else neck+28)
   if mode=='laugh' and i==1:end=(55,neck-30)
-  elbow=((start[0]+end[0])/2+side*9,(start[1]+end[1])/2+5)
-  arms.append(segment('upper_arm',start,elbow)+segment('lower_arm',elbow,end)+sprite('hand',*end))
- face='eyes_shocked' if slip else 'eyes_blink' if (t+(0 if name=='ruwan' else 1.3))%3.8<.12 or mode=='laugh' else 'eyes_open'
- lip='mouth_o' if slip else 'mouth_open' if mouth>.16 or mode=='laugh' else 'mouth_smile'
- local=legs[0]+arms[0]+legs[1]+sprite(torso,0,neck)+arms[1]+sprite(name+'_head',0,neck)+sprite(face,0,neck)+sprite(lip,0,neck)
- # Tilt only during the fall; walking feet remain in world coordinates.
- return ell(x,y+3,57,10,'#655438',sw=0)+g(local,f'translate({x} {y}) rotate({-19 if slip else 0} 0 {hip})')
+  hands.append(end)
+ return dict(neck=neck,feet=feet,hands=hands,lean=-18 if slip else -9 if sit else 0)
+def blend_pose(a,b,f):
+ return dict(neck=mix(a['neck'],b['neck'],f),lean=mix(a['lean'],b['lean'],f),
+             feet=[tuple(mix(x,y,f) for x,y in zip(p,q)) for p,q in zip(a['feet'],b['feet'])],
+             hands=[tuple(mix(x,y,f) for x,y in zip(p,q)) for p,q in zip(a['hands'],b['hands'])])
+def rig(name,pose):
+ neck=pose['neck'];hip=neck+88
+ legs=[];arms=[]
+ for i,(fx,fy) in enumerate(pose['feet']):
+  h=((-12,12)[i],hip);a=(fx,fy-17)
+  # Right-facing knees bend toward positive X, never backward.
+  k=joint(h,a,65,65,-1)
+  legs.append((h,k,a))
+ for i,side in enumerate([-1,1]):
+  start=(side*(37 if name=='ruwan' else 28),neck+24)
+  end=pose['hands'][i]
+  # Fixed bones; shoulder, elbow, wrist all share the same coordinate space.
+  elbow=joint(start,end,49,47,side)
+  arms.append((start,elbow,end))
+ return legs,arms
+def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None):
+ q=custom if custom is not None else pose(name,travel,mode)
+ neck=q['neck'];hip=neck+88
+ legs,arms=rig(name,q)
+ leg=[segment('upper_leg',h,k)+segment('lower_leg',k,a)+sprite('shoe',*a) for h,k,a in legs]
+ arm=[segment('upper_arm',a,b)+segment('lower_arm',b,c)+sprite('hand',*c) for a,b,c in arms]
+ face='eyes_shocked' if mode=='slip' else 'eyes_blink' if (t+(0 if name=='ruwan' else 1.3))%3.8<.12 or mode=='laugh' else 'eyes_open'
+ lip='mouth_o' if mode=='slip' else 'mouth_open' if mouth>.16 or mode=='laugh' else 'mouth_smile'
+ upper=arm[0]+sprite(name+'_body',0,neck)+arm[1]+sprite(name+'_head',0,neck)+sprite(face,0,neck)+sprite(lip,0,neck)
+ # Lean only upper body, never rotate planted shoes around the hip.
+ upper=g(upper,f"rotate({q['lean']} 0 {hip})")
+ local=leg[0]+leg[1]+upper
+ return ell(x,y+3,57,10,'#65543866')+g(local,f'translate({x} {y})')
+def choreography(u):
+ d=STEP*STEPS*smooth(u/6);x=START+d
+ if u<6:return x,'walk',pose('ruwan',d,'walk')
+ if u<6.5:return x,'point',blend_pose(pose('ruwan',STEP*STEPS,'walk'),pose('ruwan',mode='point'),(u-6)/.5)
+ if u<9:return x,'point',pose('ruwan',mode='point')
+ x=mix(START+STEP*STEPS,785,(u-9)/1.35)
+ if u<9.65:return x,'slip',blend_pose(pose('ruwan',mode='point'),pose('ruwan',mode='slip'),(u-9)/.65)
+ if u<10.35:return x,'slip',blend_pose(pose('ruwan',mode='slip'),pose('ruwan',mode='sit'),(u-9.65)/.70)
+ return x,'sit',pose('ruwan',mode='sit')
 def house(x,y,scale,col):
  s=box(0,0,175,106,col,2,'#9d856b',2)+path('M-14 0 L70 -65 L190 0Z','#d27850','#915033',3)
  for i in range(7):s+=path(f'M{6+i*24} -4 L{70+i*9} {-60+i*8}','none','#b05e40',2)
@@ -131,12 +159,10 @@ def puppy(x,y,t):
  for dx in [-29,-8,18,35]:s+=path(f'M{dx} -27 L{dx-2} -6','none','#a16537',11)+ell(dx-2,-4,10,6,'#f7d7a6',INK,2)
  s+=ell(-3,-37,43,25,'#cf884a',INK,3)+ell(34,-59,31,29,'#e7ad6b',INK,3)+ell(14,-60,13,24,'#94572e',INK,3)+ell(57,-48,21,14,'#ffe7c3',INK,3)+ell(64,-53,8,6,INK)+ell(42,-66,10,12,'#fff',INK,2)+ell(46,-65,4,7,INK)
  s+=path('M10 -33 L29 -38','none','#d9494b',6)+ell(26,-31,6,6,'#ffd05c',INK,2)+path('M43 -43 Q55 -33 64 -44','none',INK,2)
- return ell(x,y,51,8,'#76613e')+g(s,f'translate({x} {y+1.4*math.sin(t*3)})')
+ return ell(x,y,51,8,'#76613e66')+g(s,f'translate({x} {y})')
 DIALOGUE=[('ruwan','මම තමයි මේ ගමේ වැඩකාරයා!','comedy'),('mala','හරි හරි, පාර බලාගෙන යන්න.','neutral'),('ruwan','මේ කෙසෙල් ලෙල්ල මට සුළු දෙයක්!','happy'),('ruwan','අයියෝ!','fear'),('mala','ලෙල්ල මඟ හැරියා. වතුර වළ මඟ හැරුණේ නෑ නේ!','comedy')]
 def frame(t,u,cues):
- d=STEP*STEPS*smooth(u/6);x=START+d
- m='walk' if u<6 else 'point' if u<9 else 'slip' if u<10.35 else 'sit'
- if u>=9:x=mix(START+STEP*STEPS,785,(u-9)/1.35)
+ x,m,q=choreography(u)
  talk={'ruwan':0,'mala':0}
  for q in cues:
   if q['start']<=t<q['end']:
@@ -145,8 +171,9 @@ def frame(t,u,cues):
  for i in range(3):
   rr=17+(t*19+i*22)%58;s+=ell(785,625,rr,rr*.18,'none','#d3edf0',1)
  s+=sprite('banana',885,648,0,.83)
- s+=actor('mala',252,604,mode='laugh' if u>10.35 else 'stand',mouth=talk['mala'],t=t)
- s+=actor('ruwan',x,624,travel=d,mode=m,mouth=talk['ruwan'],t=t)
+ mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-10.35)/.5)
+ s+=actor('mala',252,604,mode='laugh' if u>10.85 else 'stand',mouth=talk['mala'],t=t,custom=mq)
+ s+=actor('ruwan',x,624,mode=m,mouth=talk['ruwan'],t=t,custom=q)
  s+=puppy(480,663,t)
  if 9<u<10.35:
   f=smooth((u-9)/.35)*(1-smooth((u-9.8)/.55))
@@ -162,15 +189,34 @@ def verify():
   for j in range(101):
    d=(k+j/100)*STEP;feet=gait(d)
    if j<100:assert abs(d+feet[1-k%2][0]-(k*STEP+STEP/2))<1e-6
-   for i,(x,y) in enumerate(feet):
-    a=((-12,12)[i],-128-3*math.sin(math.pi*d/STEP)**2);b=(x,y-17);c=joint(a,b,65,65)
-    assert abs(math.dist(a,c)-65)<1e-6 and abs(math.dist(b,c)-65)<1e-6
+   legs,arms=rig('ruwan',pose('ruwan',d,'walk'))
+   for a,b,c in legs:
+    assert abs(math.dist(a,b)-65)<1e-6 and abs(math.dist(b,c)-65)<1e-6
+   for a,b,c in arms:
+    assert abs(math.dist(a,b)-49)<1e-6 and abs(math.dist(b,c)-47)<1e-6
+ assert gait(0)==gait(STEP*STEPS)
  OUT.mkdir(exist_ok=True)
- for i,t in enumerate([0,1.5,3,5.5,7.5,9.6,12,15]):
+ # Every video frame gets geometry checks, including transitions and both characters.
+ prev=None
+ for n in range(15*FPS+1):
+  u=n/FPS;x,m,q=choreography(u)
+  mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-10.35)/.5)
+  for name,state in [('ruwan',q),('mala',mq)]:
+   legs,arms=rig(name,state)
+   for group,lengths in [(legs,(65,65)),(arms,(49,47))]:
+    for a,b,c in group:
+     assert abs(math.dist(a,b)-lengths[0])<1e-6 and abs(math.dist(b,c)-lengths[1])<1e-6
+   assert max(y for _,y in state['feet'])<=1e-6
+  if prev:
+   px,pq=prev
+   assert abs(x-px)<10 and abs(q['neck']-pq['neck'])<15
+   assert max(math.dist(a,b) for a,b in zip(q['hands'],pq['hands']))<20
+  prev=x,q
+ for i,t in enumerate([0,.5,1,1.5,2,3,4,5.5,6,6.25,7.5,9.3,9.6,10,10.35,12,15]):
   data=cairosvg.svg2png(bytestring=frame(t,t,[]).encode())
   im=Image.open(io.BytesIO(data));assert im.size==(W,H)
   (OUT/f'pose_{i:02}.png').write_bytes(data)
- print('606 gait samples, eight rendered story poses')
+ print('606 gait samples, 361 frame geometry checks, 17 rendered poses')
 def render(voiced):
  OUT.mkdir(exist_ok=True)
  if voiced:
