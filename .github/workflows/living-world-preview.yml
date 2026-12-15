@@ -44,8 +44,20 @@ jobs:
     if: github.ref == 'refs/heads/living-world-sprite-preview'
     runs-on: ubuntu-24.04
     timeout-minutes: 40
+    env:
+      ORIGINAL_CARTOON_VOICE_SOURCE: ${{ github.workspace }}/original-cartoon/forest2d
+      CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/living_world/models
+      CARTOON_VOICE_STUDIO_RATE: '1.08'
     steps:
       - uses: actions/checkout@v4
+      - name: Checkout original Andare and Jungle voice source
+        uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: c16e57f16e2e69ca075199f81ce20ca507348b05
+          path: original-cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: '3.11'
