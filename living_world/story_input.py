@@ -71,4 +71,6 @@ def load_script(path):
  text=path.read_text(encoding='utf-8-sig').strip()
  if not text:raise ValueError('Empty screenplay')
  if text.startswith('{'):return json.loads(text)
- return parse_text(text)
+ if any(line.strip().startswith('දර්ශනය:') for line in text.splitlines()):return parse_text(text)
+ from story_director import adapt
+ return adapt(text)
