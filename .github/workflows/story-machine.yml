@@ -4,20 +4,22 @@ on:
     branches: [living-world-sprite-preview]
     paths:
       - living_world/story_machine.py
+      - living_world/story_input.py
+      - living_world/story_queue.py
       - living_world/scripts/**
       - living_world/bus_cabin.py
       - .github/workflows/story-machine.yml
   workflow_dispatch:
     inputs:
       screenplay:
-        description: 'JSON screenplay; leave empty to render bus sample'
+        description: 'Sinhala text screenplay or JSON; leave empty for queue'
         required: false
         type: string
 permissions:
   contents: read
 concurrency:
   group: story-machine-preview
-  cancel-in-progress: true
+  cancel-in-progress: false
 jobs:
   voiced:
     if: github.ref == 'refs/heads/living-world-sprite-preview'
@@ -29,6 +31,8 @@ jobs:
       CARTOON_VOICE_STUDIO_RATE: '1.08'
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/checkout@v4
         with:
           repository: gamingpoddagames/Sinhala-Cartoon-Auto
@@ -54,20 +58,17 @@ jobs:
       - name: Check every scene and character rig
         run: |
           python -m compileall -q living_world
-          python living_world/story_machine.py living_world/scripts/village_test.json --check
-          python living_world/story_machine.py living_world/scripts/bus_bag.json --check
-      - name: Render supplied screenplay
+          python living_world/story_machine.py living_world/scripts/village_text.txt --check --output /tmp/studio-text-check
+          python living_world/story_machine.py living_world/scripts/bus_bag.json --check --output /tmp/studio-bus-check
+          python living_world/story_queue.py --selftest
+      - name: Render queued stories
         env:
           SCREENPLAY: ${{ inputs.screenplay }}
+          BEFORE: ${{ github.event.before }}
         run: |
+          mkdir -p living_world/studio_output
           set -o pipefail
-          input=living_world/scripts/bus_bag.json
-          if [ -n "$SCREENPLAY" ]; then
-            printf '%s' "$SCREENPLAY" > /tmp/story.json
-            input=/tmp/story.json
-          fi
-          python -u living_world/story_machine.py "$input" 2>&1 | tee living_world/studio_output/render.log
-          ffprobe -v error -select_streams a:0 -show_entries stream=codec_name living_world/studio_output/Story_Sinhala.mp4 | grep codec_name
+          python -u living_world/story_queue.py 2>&1 | tee living_world/studio_output/render.log
       - uses: actions/upload-artifact@v4
         if: always()
         with:
