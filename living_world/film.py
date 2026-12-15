@@ -26,7 +26,8 @@ def joint(a,b,l1,l2,sign=1):
  if not abs(l1-l2)<d<l1+l2:raise ValueError(('unreachable',a,b,d))
  along=(l1*l1-l2*l2+d*d)/(2*d);off=math.sqrt(max(0,l1*l1-along*along))
  return a[0]+dx/d*along-dy/d*off*sign,a[1]+dy/d*along+dx/d*off*sign
-STEP=60;STEPS=6;START=345
+STEP=60;STEPS=6;START=315
+PUDDLE_X=800;PUDDLE_RX=55
 def gait(d):
  d=max(0,min(STEP*STEPS,d));k=min(STEPS-1,int(d/STEP));f=d/STEP-k
  feet=[None,None];plant=1-k%2;move=k%2
@@ -40,7 +41,7 @@ def pose(name,travel=0,mode='stand'):
  hip=neck+88
  feet=gait(travel) if walking else [(-30,0),(30,0)]
  if sit:feet=[(45,0),(100,0)]
- if slip:feet=[(-30,0),(65,-48)]
+ if slip:feet=[(-45,-48),(38,0)]
  hands=[]
  for i,side in enumerate([-1,1]):
   swing=-feet[i][0]*.65 if walking else 0
@@ -167,18 +168,20 @@ def frame(t,u,cues):
  for q in cues:
   if q['start']<=t<q['end']:
    a=q['mouth'];i=min(len(a)-1,int((t-q['start'])/(q['end']-q['start'])*len(a)));talk[q['speaker']]=a[i]
- s=world(t)+ell(785,625,92,20,'#678ca4','#597683',2)+ell(779,621,72,10,'#add5e3')
+ s=world(t)+ell(PUDDLE_X,625,PUDDLE_RX,20,'#678ca4','#597683',2)+ell(PUDDLE_X-5,621,44,10,'#add5e3')
  for i in range(3):
-  rr=17+(t*19+i*22)%58;s+=ell(785,625,rr,rr*.18,'none','#d3edf0',1)
+  rr=10+(t*19+i*17)%40;s+=ell(PUDDLE_X,625,rr,rr*.18,'none','#d3edf0',1)
  s+=sprite('banana',885,648,0,.83)
  mq=blend_pose(pose('mala'),pose('mala',mode='laugh'),(u-10.35)/.5)
  s+=actor('mala',252,604,mode='laugh' if u>10.85 else 'stand',mouth=talk['mala'],t=t,custom=mq)
  s+=actor('ruwan',x,624,mode=m,mouth=talk['ruwan'],t=t,custom=q)
  s+=puppy(480,663,t)
  if 9<u<10.35:
-  f=smooth((u-9)/.35)*(1-smooth((u-9.8)/.55))
-  for i in range(10):
-   a=math.pi*i/9;s+=ell(785+math.cos(a)*98*f,624-math.sin(a)*110*f,5,10,'#a2dcef','#527e98',1)
+  contact=x+q['feet'][1][0]+39>=PUDDLE_X-PUDDLE_RX
+  f=(smooth((u-9)/.35)*(1-smooth((u-9.8)/.55))) if contact else 0
+  if f>0:
+   for i in range(10):
+    a=math.pi*i/9;s+=ell(PUDDLE_X+math.cos(a)*80*f,624-math.sin(a)*110*f,5,10,'#a2dcef','#527e98',1)
  s+=foreground(t)
  # Modest camera movement with no crop of characters.
  zoom=1+.025*smooth(u/15)
@@ -195,6 +198,10 @@ def verify():
    for a,b,c in arms:
     assert abs(math.dist(a,b)-49)<1e-6 and abs(math.dist(b,c)-47)<1e-6
  assert gait(0)==gait(STEP*STEPS)
+ x,_,q=choreography(8.99)
+ assert max(x+fx+39 for fx,fy in q['feet'])<PUDDLE_X-PUDDLE_RX
+ x,_,q=choreography(9.65)
+ assert q['feet'][1][1]==0 and x+q['feet'][1][0]+39>=PUDDLE_X-PUDDLE_RX
  OUT.mkdir(exist_ok=True)
  # Every video frame gets geometry checks, including transitions and both characters.
  prev=None
