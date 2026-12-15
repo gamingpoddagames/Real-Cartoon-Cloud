@@ -60,6 +60,14 @@ class SpatialContinuityTests(unittest.TestCase):
                 self.assertLessEqual(adult_height/bus_height,.60)
                 self.assertLess(adult_height,door_height)
                 self.assertGreater(adult_height/door_height,.78)
+                # Check framing as well as ratio, not merely passing a tiny
+                # bus and tiny people: vehicle fills the right half.
+                self.assertGreaterEqual(bus_height,285)
+                self.assertGreaterEqual(adult_height,145)
+                self.assertLessEqual(adult_height,170)
+                bus_x=float(re.search(r"translate\(([-.0-9]+)",bus.get("transform","")).group(1))
+                self.assertLess(bus_x+381*bus_scale,1280)
+                self.assertGreater(bus_x-373*bus_scale,550)
 
     def test_seated_woman_stays_seated_across_consecutive_shots(self):
         a,b=self.plan["scenes"][1:3]
