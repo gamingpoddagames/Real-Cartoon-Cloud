@@ -1,0 +1,44 @@
+name: Stick Cartoon Preview
+on:
+  push:
+    paths: ['stick_studio/**', '.github/workflows/stick-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: pip install cairosvg imageio-ffmpeg
+      - run: |
+          python - <<'PY'
+          import sys, pathlib, subprocess, math
+          import cairosvg, imageio_ffmpeg
+          sys.path.insert(0,'stick_studio')
+          import premium_stick as s
+          out=pathlib.Path('stick-preview');out.mkdir(exist_ok=True)
+          p=subprocess.Popen([imageio_ffmpeg.get_ffmpeg_exe(),'-y','-f','image2pipe','-vcodec','png','-r','30','-i','-','-c:v','libx264','-pix_fmt','yuv420p','-movflags','+faststart',str(out/'stick-cartoon.mp4')],stdin=subprocess.PIPE)
+          for i in range(240):
+              t=i/30
+              x=160+70*t
+              svg=s.frame(t/1.2)
+              # Replace the static actors with a travelling pair facing right.
+              old=s.dog(t/1.2)+s.figure(t/1.2)
+              dog=s.dog(t/1.2,x=x-105)
+              dog=f'<g transform="translate({2*(x-105)} 0) scale(-1 1)">'+dog+'</g>'
+              svg=svg.replace(old,dog+s.figure(t/1.2,x=x))
+              p.stdin.write(cairosvg.svg2png(bytestring=svg.encode(),output_width=1280,output_height=720))
+          p.stdin.close()
+          assert p.wait()==0
+          assert (out/'stick-cartoon.mp4').stat().st_size>10000
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: stick-cartoon-mp4
+          path: stick-preview/stick-cartoon.mp4
+          if-no-files-found: error
