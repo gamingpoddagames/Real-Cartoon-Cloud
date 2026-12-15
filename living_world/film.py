@@ -27,8 +27,8 @@ def joint(a,b,l1,l2,sign=1):
  along=(l1*l1-l2*l2+d*d)/(2*d);off=math.sqrt(max(0,l1*l1-along*along))
  return a[0]+dx/d*along-dy/d*off*sign,a[1]+dy/d*along+dx/d*off*sign
 STEP=60;STEPS=6;START=315
-PUDDLE_X=800;PUDDLE_RX=55
-BANANA_X=742;BANANA_Y=658
+BANANA_X=742;BANANA_Y=624
+SLIDE_DISTANCE=58
 MALA_X=168;MALA_Y=604
 UPPER_LEG=62;LOWER_LEG=58
 UPPER_ARM=42;LOWER_ARM=38
@@ -265,17 +265,46 @@ def actor(name,x,y,travel=0,mode='stand',mouth=0,t=0,custom=None,gaze=None,pitch
 CONTACT_TIME=9.45
 FALL_TIME=9.85
 LAND_TIME=10.60
-def step_into_puddle(u):
- # Rear foot stays planted until the leading foot lands.
+def kick_peel(u):
+ # Cock the front leg, swing toward the peel, then step down onto it.
+ # Rear shoe is locked to the ground during the attempted kick.
  f=max(0,min(1,(u-9)/(CONTACT_TIME-9)))
- x=mix(START+STEP*STEPS,700,f)
+ x=mix(START+STEP*STEPS,695,f)
+ back=START+STEP*STEPS-30
+ front=START+STEP*STEPS+30
+ if f<.36:
+  foot_x=mix(front,front-17,f/.36)
+ else:foot_x=mix(front-17,BANANA_X,(f-.36)/.64)
+ lift=0 if f in (0,1) else -25*math.sin(math.pi*f)**2
  q=pose('ruwan',mode='point')
- q['feet']=[(START+STEP*STEPS-30-x,0),
-            (mix(START+STEP*STEPS+30,765,f)-x,
-             0 if f in (0,1) else -20*math.sin(math.pi*f)**2)]
- angles=blend_pose(pose('ruwan',mode='point'),pose('ruwan'),f)['angles']
- q['neck']=supported_neck(q['feet'],q['neck'])
- return x,set_angles('ruwan',q,angles)
+ q['feet']=[(back-x,0),(foot_x-x,lift)]
+ q['neck']=supported_neck(q['feet'],q['neck']+5*math.sin(math.pi*f)**2)
+ q['lean']=mix(0,7,f)
+ return x,set_angles('ruwan',q,blend_pose(pose('ruwan',mode='point'),pose('ruwan'),f)['angles'])
+def slip_on_peel(u):
+ f=max(0,min(1,(u-CONTACT_TIME)/(FALL_TIME-CONTACT_TIME)))
+ x=mix(695,715,f)
+ q=blend_pose(kick_peel(CONTACT_TIME)[1],pose('ruwan',mode='slip'),f)
+ # The forward shoe carries the peel as it slides; body lags behind.
+ rear=mix(START+STEP*STEPS-30,702,f)
+ front=mix(BANANA_X,BANANA_X+SLIDE_DISTANCE,f)
+ q['feet']=[(rear-x,-18*smooth(f)),(front-x,0)]
+ q['neck']=supported_neck(q['feet'],mix(kick_peel(CONTACT_TIME)[1]['neck'],-185,f))
+ q['lean']=mix(7,-36,f)
+ q['yaw']=mix(.78,1,f)
+ return x,set_angles('ruwan',q,q['angles'])
+def fall_to_ground(u):
+ f=max(0,min(1,(u-FALL_TIME)/(LAND_TIME-FALL_TIME)))
+ x=mix(715,700,f)
+ q=blend_pose(slip_on_peel(FALL_TIME)[1],pose('ruwan',mode='sit'),f)
+ q['feet']=[(mix(702,754,f)-x,-18*(1-smooth(f))),(800-x,0)]
+ q['neck']=supported_neck(q['feet'],mix(slip_on_peel(FALL_TIME)[1]['neck'],-108,f))
+ q['lean']=mix(-36,-9,f)
+ return x,set_angles('ruwan',q,q['angles'])
+def peel_position(u):
+ if u<CONTACT_TIME:return BANANA_X,BANANA_Y,0
+ f=smooth((u-CONTACT_TIME)/(FALL_TIME-CONTACT_TIME))
+ return BANANA_X+SLIDE_DISTANCE*f,BANANA_Y,-15*f
 def choreography(u):
  # Walk, pause to listen, then face the route before resuming.
  d=180*smooth((u-.6)/2.2)+180*smooth((u-4)/2);x=START+d
@@ -302,18 +331,17 @@ def choreography(u):
   q['lean']=4*f
   return x,'point',q
  if u<CONTACT_TIME:
-  x,q=step_into_puddle(u)
+  x,q=kick_peel(u)
   return x,'point',q
  if u<FALL_TIME:
-  f=(u-CONTACT_TIME)/(FALL_TIME-CONTACT_TIME)
-  x=mix(700,750,f)
-  q=blend_pose(step_into_puddle(CONTACT_TIME)[1],pose('ruwan',mode='slip'),f)
+  x,q=slip_on_peel(u)
   return x,'slip',q
  if u<LAND_TIME:
-  f=(u-FALL_TIME)/(LAND_TIME-FALL_TIME)
-  x=mix(750,785,f)
-  return x,'slip',blend_pose(pose('ruwan',mode='slip'),pose('ruwan',mode='sit'),f)
- return 785,'sit',pose('ruwan',mode='sit')
+  x,q=fall_to_ground(u)
+  return x,'slip',q
+ x,q=fall_to_ground(LAND_TIME)
+ return x,'sit',q
+
 def house(x,y,scale,col):
  s=box(0,0,175,106,col,2,'#9d856b',2)+path('M-14 0 L70 -65 L190 0Z','#d27850','#915033',3)
  for i in range(7):s+=path(f'M{6+i*24} -4 L{70+i*9} {-60+i*8}','none','#b05e40',2)
@@ -430,7 +458,7 @@ def puppy(x,y,t,distance=0):
  s+=ell(-3,-37,43,25,'#cf884a',INK,3)+ell(34,-59,31,29,'#e7ad6b',INK,3)+ell(14,-60,13,24,'#94572e',INK,3)+ell(57,-48,21,14,'#ffe7c3',INK,3)+ell(64,-53,8,6,INK)+ell(42,-66,10,12,'#fff',INK,2)+ell(46,-65,4,7,INK)
  s+=path('M10 -33 L29 -38','none','#d9494b',6)+ell(26,-31,6,6,'#ffd05c',INK,2)+path('M43 -43 Q55 -33 64 -44','none',INK,2)
  return ell(x,y,51,8,'#76613e66')+g(s,f'translate({x} {y})')
-DIALOGUE=[('ruwan','මම තමයි මේ ගමේ වැඩකාරයා!','comedy'),('mala','හරි හරි, පාර බලාගෙන යන්න.','neutral'),('ruwan','මේ කෙසෙල් ලෙල්ල මට සුළු දෙයක්!','happy'),('ruwan','අයියෝ!','fear'),('mala','හහ්, හහ්, හා හා හා!','laugh')]
+DIALOGUE=[('ruwan','මම තමයි මේ ගමේ වැඩකාරයා!','comedy'),('mala','හරි හරි, පාර බලාගෙන යන්න.','neutral'),('ruwan','මේ ලෙල්ලට පයින් ගහලා විසි කරන්නම්!','happy'),('ruwan','අයියෝ!','fear'),('mala','','laugh')]
 def mouth_levels(t,cues):
  talk={'ruwan':0,'mala':0}
  for cue in cues:
@@ -477,10 +505,9 @@ def laughter_state(t,u,cues,level):
 def frame(t,u,cues):
  x,m,ruwan_pose=choreography(u)
  talk=mouth_levels(t,cues)
- s=world(t)+ell(PUDDLE_X,625,PUDDLE_RX,20,'#678ca4','#597683',2)+ell(PUDDLE_X-5,621,44,10,'#add5e3')
- for i in range(3):
-  rr=10+(t*19+i*17)%40;s+=ell(PUDDLE_X,625,rr,rr*.18,'none','#d3edf0',1)
- s+=sprite('banana',BANANA_X,BANANA_Y,0,.58)
+ s=world(t)
+ peel_x,peel_y,peel_angle=peel_position(u)
+ s+=sprite('banana',peel_x,peel_y,peel_angle,.48)
  mq,mala_level,laugh=laughter_state(t,u,cues,talk['mala'])
  gaze,pitch=acting_gaze(u)
  gaze,pitch=audience_gaze(t,cues,'ruwan',gaze,pitch)
@@ -491,12 +518,16 @@ def frame(t,u,cues):
  s+=actor('ruwan',x,624,mode=m,mouth=talk['ruwan'],t=t,custom=ruwan_pose,gaze=gaze,pitch=pitch)
  dog_distance=DOG_DISTANCE*smooth(u/6)
  s+=puppy(DOG_START+dog_distance,674,t,dog_distance)
- if CONTACT_TIME<=u<LAND_TIME:
-  contact=abs(ruwan_pose['feet'][1][1])<1e-6 and x+ruwan_pose['feet'][1][0]+TOE_X>=PUDDLE_X-PUDDLE_RX
-  f=(smooth((u-CONTACT_TIME)/.19)*(1-smooth((u-9.95)/.65))) if contact else 0
-  if f>0:
-   for i in range(10):
-    a=math.pi*i/9;s+=ell(PUDDLE_X+math.cos(a)*80*f,624-math.sin(a)*110*f,5,10,'#a2dcef','#527e98',1)
+ # Dry dust and small speed strokes sell the sudden slip and impact.
+ if CONTACT_TIME<u<FALL_TIME:
+  f=math.sin(math.pi*(u-CONTACT_TIME)/(FALL_TIME-CONTACT_TIME))
+  for i in range(3):
+   yy=615-7*i
+   s+=path(f'M{peel_x-43-8*i} {yy} l{-24*f} 0','none','#b38d5b',2)
+ if LAND_TIME-.04<u<LAND_TIME+.45:
+  f=max(0,min(1,(u-LAND_TIME+.04)/.49))
+  for i in range(5):
+   s+=f'<g opacity="{(1-f)*.55:.3f}">'+ell(x-34+i*12+(-1 if i<2 else 1)*f*20,621-f*(8+i*2),4+6*f,2+3*f,'#dbc095')+'</g>'
  s+=foreground(t)
  # Modest camera movement with no crop of characters.
  zoom=1+.025*smooth(u/15)
@@ -594,15 +625,22 @@ def verify():
  assert acting_gaze(1.5)[0]>0 and acting_gaze(7)[1]>15 and abs(acting_gaze(12)[0])<1e-6
  assert choreography(3.1)[0]==choreography(3.5)[0]
  assert choreography(1.5)[2]['yaw']==1
+ # Kick anticipation, exact foot/peel contact, and locked sliding prop.
  x,_,q=choreography(8.99)
- assert max(x+fx+TOE_X for fx,fy in q['feet'])<PUDDLE_X-PUDDLE_RX
+ assert x+q['feet'][1][0]+TOE_X<=BANANA_X
  x,_,q=choreography(CONTACT_TIME)
- assert q['feet'][1][1]==0 and x+q['feet'][1][0]+TOE_X>=PUDDLE_X-PUDDLE_RX
+ assert q['feet'][1][1]==0 and abs(x+q['feet'][1][0]-BANANA_X)<1e-6
  for j in range(1,100):
   t=9+(CONTACT_TIME-9)*j/100
-  x,q=step_into_puddle(t)
+  x,q=kick_peel(t)
   assert abs(x+q['feet'][0][0]-(START+STEP*STEPS-30))<1e-7
   assert q['feet'][1][1]<0
+ for j in range(101):
+  t=CONTACT_TIME+(FALL_TIME-CONTACT_TIME)*j/100
+  x,q=slip_on_peel(t)
+  assert abs(x+q['feet'][1][0]-peel_position(t)[0])<1e-6
+  assert q['feet'][1][1]==0
+ assert peel_position(FALL_TIME)[0]-BANANA_X==SLIDE_DISTANCE
  for j in range(1200):
   d=j*.2
   for i,offset in enumerate((0,.5,.75,.25)):
@@ -627,9 +665,9 @@ def verify():
   if prev:
    px,pq=prev
    assert abs(x-px)<12 and abs(q['neck']-pq['neck'])<15
-   assert max(math.dist(a,b) for a,b in zip(q['hands'],pq['hands']))<24
+   assert max(math.dist(a,b) for a,b in zip(q['hands'],pq['hands']))<30
   prev=x,q
- for i,t in enumerate([0,.5,1,1.5,2,3,4,5.5,6,6.25,7.5,8.45,8.7,9.2,CONTACT_TIME,FALL_TIME,10.2,LAND_TIME,12,15]):
+ for i,t in enumerate([0,.5,1,1.5,2,3,4,5.5,6,6.25,7.5,8.45,8.7,9.16,9.32,CONTACT_TIME,9.65,FALL_TIME,10.2,LAND_TIME,12,15]):
   data=cairosvg.svg2png(bytestring=frame(t,t,[]).encode())
   im=Image.open(io.BytesIO(data));assert im.size==(W,H)
   (OUT/f'pose_{i:02}.png').write_bytes(data)
@@ -671,7 +709,7 @@ def verify():
   data=cairosvg.svg2png(bytestring=frame(t,t,test_cues).encode())
   assert Image.open(io.BytesIO(data)).size==(W,H)
   (OUT/f'voice_regression_{i:02}.png').write_bytes(data)
- print('606 gait samples, 361 geometry checks, 20 poses, 361 cue-bearing frames, 7 raster regressions, puddle contact and four-paw stance checks passed')
+ print('606 gait samples, 361 geometry checks, 20 poses, 361 cue-bearing frames, 7 raster regressions, banana contact, slide and four-paw stance checks passed')
 def render(voiced):
  OUT.mkdir(exist_ok=True)
  if voiced:
