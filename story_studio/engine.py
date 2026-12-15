@@ -289,7 +289,7 @@ def audited_images(plan_data):
             "human_motion_verified":False,"sinhala_voice_verified":False,
             "auto_publish_enabled":False}
 
-def character_svg(key,x,y,pose,t,library,credits,street_scale=False):
+def character_svg(key,x,y,pose,t,library,credits,street_scale=False,world_name=None):
     rec=library["character_assets"][key]
     target=ROOT/"assets"/"characters"/key
     # Require an approved individual pose file; do not fake walking by sliding
@@ -300,11 +300,11 @@ def character_svg(key,x,y,pose,t,library,credits,street_scale=False):
     if uri is None:
         uri=_authorized_png(target/"stand.png","character/"+key+"/stand",credits)
     if uri:
-        size=(81 if key.startswith("school_") else 102) if street_scale else (475 if key in ("school_boy","school_girl") else 530)
+        size=(125 if key.startswith("school_") else 156) if street_scale else (475 if key in ("school_boy","school_girl") else 530)
         # Source is independently painted, human reviewed transparent art.
         return f'<image x="{x-160}" y="{y-size}" width="320" height="{size}" preserveAspectRatio="xMidYMax meet" href="{uri}"/>'
     if rec["builtin"]=="dog":
-        return dog(x,y,.22 if street_scale else .68,t=t)
+        return dog(x,y,.34 if street_scale else .68,t=t)
     # Procedural fallback is ONLY a storyboard placeholder, not 2D art
     # at quality of the user's reference character sheet.
     target_pose={"hold_rail":"rail","react":"talk","look":"stand"}.get(pose,pose)
@@ -312,10 +312,12 @@ def character_svg(key,x,y,pose,t,library,credits,street_scale=False):
         target_pose="sit"
     if target_pose not in ("sit","walk","stand","wave","rail","talk"):
         target_pose="stand"
-    scale=(.246 if key.startswith("school_") else .30) if street_scale else (.78 if key.startswith("school_") else .95)
+    scale=(.377 if key.startswith("school_") else .46) if street_scale else (.78 if key.startswith("school_") else .95)
+    if world_name in ("village", "market"):
+        scale=.52 if key.startswith("school_") else .72
     # Static hold/stand in bus. No moving a walk pose within the interior.
-    return human(x,y,scale,kind=rec["kind"],pose=target_pose,view="threequarter",
-                 expression="neutral",t=t if target_pose in ("talk","wave") else 0,
+    return human(x,y,scale,kind=rec["kind"],pose=target_pose,view="side" if target_pose=="walk" else "threequarter",
+                 expression="neutral",t=t if target_pose in ("talk","wave","walk") else 0,
                  shirt=rec.get("base_color"))
 
 def svg_scene(shot,t=0,catalog=None):
@@ -337,6 +339,11 @@ def svg_scene(shot,t=0,catalog=None):
     for actor in placements:
         role=actor.role
         pose=actor.pose
+        # Explicit walking actions get actual locomotion on the dry village path.
+        # Do not move seated passengers or characters who are simply speaking.
+        x=actor.x
+        if loc=="village" and pose=="walk":
+            x=min(1160, x+max(0,t)*30)
         if loc=="bus_inside" and pose in ("hold_rail","rail") and (
                 catalog["character_assets"][role]["builtin"]=="human"):
             # Hand target is converted from the real drawn vertical pole
@@ -354,8 +361,8 @@ def svg_scene(shot,t=0,catalog=None):
             q.append("</g>")
         else:
             q.append(character_svg(
-                role,actor.x,actor.feet_y,pose,t,catalog,credits,
-                street_scale=(loc=="bus_stop")
+                role,x,actor.feet_y,pose,t,catalog,credits,
+                street_scale=(loc=="bus_stop"),world_name=loc
             ))
     # No Sinhala text overlay until a font shaping/lip-sync gate is verified.
     # Narration captions and voice line timings are exported as JSON instead.
@@ -386,7 +393,7 @@ def render(story_file,out,make_video=True,limit=None):
         cairosvg.svg2png(bytestring=xml.encode("utf-8"),write_to=str(image))
     (out/"dialogue_timing.json").write_text(json.dumps(timing,ensure_ascii=False,indent=2),encoding="utf-8")
     if make_video:
-        fps=10
+        fps=15
         output=out/"story_to_cartoon_preview.mp4"
         cmd=["ffmpeg","-hide_banner","-loglevel","error","-y",
              "-f","rawvideo","-pix_fmt","rgb24","-s",f"{W}x{H}",
