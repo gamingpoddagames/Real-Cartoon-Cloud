@@ -1,0 +1,56 @@
+{
+  "source": "https://www.gutenberg.org/ebooks/21",
+  "status": "pending individual source, duplicate, rig, script and render validation",
+  "stories": [
+    {
+      "id": "aesop-lion-mouse",
+      "title": "සිංහයා සහ මීයා",
+      "series_approved": false
+    },
+    {
+      "id": "aesop-crow-pitcher",
+      "title": "කපුටා සහ වතුර කළය",
+      "series_approved": false
+    },
+    {
+      "id": "aesop-fox-grapes",
+      "title": "නරියා සහ මිදි වැල",
+      "series_approved": false
+    },
+    {
+      "id": "aesop-stag-reflection",
+      "title": "මුවා සහ ජලයේ ඡායාව",
+      "series_approved": false
+    },
+    {
+      "id": "aesop-fox-stork",
+      "title": "නරියා සහ කොකා",
+      "series_approved": false
+    },
+    {
+      "id": "aesop-ant-dove",
+      "title": "කුහුඹුවා සහ පරවියා",
+      "series_approved": false
+    },
+    {
+      "id": "aesop-boar-fox",
+      "title": "වල් ඌරා සහ නරියා",
+      "series_approved": false
+    },
+    {
+      "id": "aesop-lion-fox",
+      "title": "සිංහයා සහ නරියා",
+      "series_approved": false
+    },
+    {
+      "id": "aesop-frogs-ox",
+      "title": "ගෙම්බන් සහ ගවයා",
+      "series_approved": false
+    },
+    {
+      "id": "aesop-two-goats",
+      "title": "එළුවන් දෙදෙනා",
+      "series_approved": false
+    }
+  ]
+}
