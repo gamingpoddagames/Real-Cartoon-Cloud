@@ -306,6 +306,336 @@
           ]
         }
       ]
+    },
+    {
+      "id": "andare-folk-lifting-stone",
+      "title": "අන්දරේ ගල ඉස්සූ හැටි",
+      "english_title": "ANDARE AND THE HEAVY STONE",
+      "genre": "andare folklore",
+      "category": "andare",
+      "story_type": "traditional_folktale",
+      "folk_key": "andare-lifting-stone",
+      "sources": [
+        "https://e-thaksalawa.moe.gov.lk/lcms/pluginfile.php/16189/mod_resource/content/2/SG2_Sin_Tim.pdf#page=73",
+        "https://nie.lk/pdffiles/tg/Gr2_Tim%20Primary2017.pdf#page=89"
+      ],
+      "series_approved": false,
+      "thumbnail_scene": 3,
+      "scenes": [
+        {
+          "env": "field",
+          "cast": [
+            "farmer",
+            "andare"
+          ],
+          "positions": [
+            300,
+            630
+          ],
+          "motion": {
+            "andare": [
+              [
+                100,
+                625
+              ],
+              [
+                [
+                  0,
+                  [
+                    630,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "කුඹුර මැද තිබුණු විශාල ගල නිසා ගොවියාට වැඩ කරන්න අමාරු වුණා.",
+              "en": "andare-folk-lifting-stone-0-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "farmer",
+              "si": "මේ ගල අයින් කළොත් තව වී පැළ පේළි ගණනක් හිටවන්න පුළුවන්.",
+              "en": "andare-folk-lifting-stone-0-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "ගමරාලේ, මොකද මේ කල්පනා කරන්නේ?",
+              "en": "andare-folk-lifting-stone-0-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "farmer",
+              "si": "අන්දරේ, මේ ගල ඉවත් කරන්න පුළුවන් කෙනෙක් හොයනවා.",
+              "en": "andare-folk-lifting-stone-0-3",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "road_side",
+          "cast": [
+            "andare",
+            "farmer"
+          ],
+          "positions": [
+            300,
+            630
+          ],
+          "motion": {
+            "andare": [
+              [
+                100,
+                625
+              ],
+              [
+                [
+                  0,
+                  [
+                    300,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "අන්දරේ ගොවියා සමඟ කතා කරමින් පාර දිගේ ගියා.",
+              "en": "andare-folk-lifting-stone-1-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "මට මාසයක් හොඳට කෑම දෙන්න. ඊට පස්සේ ගල ගෙනියන්නම්.",
+              "en": "andare-folk-lifting-stone-1-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "farmer",
+              "si": "ඇත්තටම පුළුවන්ද? මේක හරි බරයි.",
+              "en": "andare-folk-lifting-stone-1-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "දවස ආවම බලමුකෝ.",
+              "en": "andare-folk-lifting-stone-1-3",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "mud_house",
+          "cast": [
+            "farmer",
+            "andare"
+          ],
+          "positions": [
+            300,
+            630
+          ],
+          "motion": {
+            "andare": [
+              [
+                100,
+                625
+              ],
+              [
+                [
+                  0,
+                  [
+                    630,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "දින ගණනක් ගෙවී ගියා. ගොවියා අන්දරේට ආහාර දුන්නා.",
+              "en": "andare-folk-lifting-stone-2-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "farmer",
+              "si": "හෙට තමයි අපි කතා කරගත් දවස.",
+              "en": "andare-folk-lifting-stone-2-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "හරි, ගමේ අයටත් එන්න කියන්න.",
+              "en": "andare-folk-lifting-stone-2-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "farmer",
+              "si": "හැමෝම මේ වැඩේ බලන්න කැමති වෙයි.",
+              "en": "andare-folk-lifting-stone-2-3",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "field",
+          "cast": [
+            "andare",
+            "villager",
+            "farmer"
+          ],
+          "positions": [
+            300,
+            630,
+            960
+          ],
+          "motion": {
+            "andare": [
+              [
+                100,
+                625
+              ],
+              [
+                [
+                  0,
+                  [
+                    300,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "නියමිත දවසේ ගොවියාත් ගම්වැසියෙකුත් කුඹුරට ආවා. අන්දරේ ගල ළඟට ගියා.",
+              "en": "andare-folk-lifting-stone-3-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "හොඳයි, දැන් ඔය ගල මගේ කර උඩින් තියන්න.",
+              "en": "andare-folk-lifting-stone-3-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "villager",
+              "si": "අපට ඒක උස්සන්න පුළුවන් නම් ඔයාව ගෙන්වන්නේ මොකටද?",
+              "en": "andare-folk-lifting-stone-3-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "farmer",
+              "si": "අන්දරේ, අපිට මේ ගල හොල්ලන්නවත් බැහැ.",
+              "en": "andare-folk-lifting-stone-3-3",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "දෙන්නෙකුටත් බැරි වැඩේ මම තනිවම කරන්නේ කොහොමද?",
+              "en": "andare-folk-lifting-stone-3-4",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "field",
+          "cast": [
+            "farmer",
+            "villager",
+            "andare"
+          ],
+          "positions": [
+            300,
+            630,
+            960
+          ],
+          "motion": {
+            "andare": [
+              [
+                100,
+                625
+              ],
+              [
+                [
+                  0,
+                  [
+                    960,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "ගොවියාට අන්දරේගේ වචනවල තිබුණු උපාය තේරුණා.",
+              "en": "andare-folk-lifting-stone-4-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "farmer",
+              "si": "මම පොරොන්දුව ගැන තව හොඳට අහන්න තිබුණා.",
+              "en": "andare-folk-lifting-stone-4-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "villager",
+              "si": "අපි වෙන ක්‍රමයක් හොයා බලමු.",
+              "en": "andare-folk-lifting-stone-4-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "හොඳයි, මේ වගේ වැඩකට හරි උපකරණත් ඕනෑ.",
+              "en": "andare-folk-lifting-stone-4-3",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "narrator",
+              "si": "අන්දරේගේ මේ විහිළුව ගමේ කතාබහට එකතු වුණා.",
+              "en": "andare-folk-lifting-stone-4-4",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        }
+      ]
     }
   ],
   "jungle": [
