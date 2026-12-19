@@ -22,8 +22,8 @@ def mammal(c,species,x,y,t,z,v,m,view):
  if species=='hare':c.translate(0,-18*strength*math.sin(math.pi*(phase%1))**2)
  def coat(xx,yy,rx,ry,rot=0):shaded(c,xx,yy,rx,ry,hi,mid,lo,edge,rot)
  def limb(xx,p,far=False):
-  q=(phase+p)%1;dx=0 if depth else 13*strength*math.cos(math.tau*q)
-  lift=12*strength*max(0,math.sin(math.tau*q));fy=-lift-(12 if far and depth else 0)
+  dx,dy=walk(t,v/z,p,rate=1/.95,depth=depth,height=12,span=42)
+  fy=dy-(12 if far and depth else 0)
   col=lo if far else mid
   shape(c,[('M',xx-W,-S),('C',xx-W*1.5,-S*.65,xx+dx-W,fy-14,xx+dx-W,fy-4),('Q',xx+dx-W,fy,xx+dx+W,fy),('C',xx+dx+W*1.5,fy-8,xx+W,-S*.6,xx+W,-S),('Z',)],col,edge,1)
   ell(c,xx+dx,fy-3,W*1.2,4,hi if species=='deer' else col,edge,.7)
