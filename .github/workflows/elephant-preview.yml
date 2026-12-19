@@ -2,7 +2,7 @@ name: Elephant character engine preview
 on:
   push:
     branches: [2d-dialogue-preview]
-    paths: ['.github/workflows/elephant-preview.yml']
+    paths: ['.github/workflows/elephant-preview.yml', 'feature_films/tree_growth.py', 'feature_films/natural_environment.py', 'feature_films/world_geometry.py', 'feature_films/painted_forest.py', 'feature_films/scene_optics.py', 'feature_films/world_model.py', 'feature_films/object_materials.py', 'feature_films/freeform_drawing.py']
   workflow_dispatch:
 permissions:
   contents: read
