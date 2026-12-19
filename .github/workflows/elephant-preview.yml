@@ -35,8 +35,9 @@ jobs:
         run: |
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
-          cp ../../studio/feature_films/{water_effects,painted_forest,object_materials,freeform_drawing,natural_environment,tree_growth,scene_optics}.py .
+          cp ../../studio/feature_films/{water_effects,painted_forest,object_materials,freeform_drawing,natural_environment,tree_growth,scene_optics,world_model}.py .
           python -m py_compile freeform_drawing.py object_materials.py water_effects.py natural_environment.py tree_growth.py scene_optics.py
+          python world_model.py
           mkdir -p preview
           python - <<'PY'
           import cairo,math
@@ -48,6 +49,17 @@ jobs:
           from tree_growth import tree
           from scene_optics import reflection,depth_glaze,ground_shadow
           import random
+          from world_model import World,Entity
+          world=World()
+          for e in (
+              Entity('bank','terrain',(0,0,0),fixed=True),
+              Entity('tree','tree',(0,0,0),support='bank'),
+              Entity('headwater','water',(0,0,12),fixed=True),
+              Entity('pool','water',(0,0,0),fixed=True),
+              Entity('falls','waterflow',(0,0,6),source='headwater',target='pool'),
+              Entity('elephant','animal',(0,0,0),medium='water')):
+              world.add(e)
+          world.require_valid()
           for k in (0,24,48,72):
               t=k/24
               s,c=jungle_world(1,t,wet=True)
