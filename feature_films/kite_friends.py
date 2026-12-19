@@ -4,7 +4,7 @@ from river_scene import Ravine, np, pi, sin, cos, cairo, random
 import subprocess as sp
 import wave, multiprocessing as mp
 from pathlib import Path
-from locomotion import pose, draw_body, joint
+from locomotion import pose, draw_body, arm_chain, draw_arm
 
 lines=[
  ('slt',1.14,'Oh no! My kite!','අනේ! මගේ සරුංගලේ!'),
@@ -133,14 +133,9 @@ class Stage(Ravine):
                 o(x,y,u(.5,9),u(.3,2.1),self.r.choice(('89572c','fff3bc')),0,.22)
             else:
                 p(self.r.choice(('d4da63','376333','95b538')),[(x,y),(x+u(-9,9),y-u(4,24))],.65,u(.8,2))
-                if self.r.random()<.04:
-                    for n in range(5):
-                        o(x+5*cos(n*1.26),y+5*sin(n*1.26),3,4,'fff4de',n)
-                    o(x,y,2,2,'ef9e22')
         for _ in range(89):
             self.haze(u(0,1280),u(506,633),u(17,97),u(3,16),'fff7b6',.37)
-        for x in [-22,78,1212,1290]:
-            self.herb(x,740,u(149,287))
+
         self.haze(sx,118,430,458,'ffdf8c',.46)
         for n in range(13):
             x=sx+u(-180,160)
@@ -172,7 +167,7 @@ class Stage(Ravine):
         p=self.path
         a,b=end
         p('503836',[(a,b),(a+min(90,(x-a)*.5),b+15,x-min(98,(x-a)*.5),y+130,x,y)],.68,2.8)
-        p('fff2ba',[(a,b-1),(a+90,b+14,x-98,y+129,x,y-1)],1,1.3)
+        p('fff2ba',[(a,b-1),(a+min(90,(x-a)*.5),b+14,x-min(98,(x-a)*.5),y+129,x,y-1)],1,1.3)
         c.save()
         c.translate(x,y)
         c.rotate(angle)
@@ -236,6 +231,12 @@ class Stage(Ravine):
             p('fff6d8',[(-155,-77),(-151,-38,-148,-27,-121,-3),(-122,-25),(-104,-14),(-111,-39)])
             c.restore()
         if kind==0:o(-58,-47,26,23,'ffefdf')
+        if kind!=1:
+            # Save the true wrist in stage coordinates before drawing the torso.
+            far=arm_chain(motion,distance,run,reach,True,t)
+            draw_arm(self,far,(light,mid,dark),True)
+            hx,hy=c.user_to_device(*far[-1])
+            self.grips[kind]=(hx/self.scale,hy/self.scale)
         c.restore()
         draw_body(self,motion,(light,mid,dark),kind,t,kind==1)
         if kind==3:
@@ -257,29 +258,8 @@ class Stage(Ravine):
                     p("bff9fb",[(-140+j*10,-j*19),(-82,-j*16)],.52,2)
                 c.restore()
         else:
-            for sign in (-1,1):
-                hand=78 if sign==1 else -51
-                yy=-118 if sign==1 else -44
-                if sign==1:
-                    if run and not reach:
-                        # The near arm drives forward while the near foot trails.
-                        hand=54-32*cos(2*pi*distance/motion.build.stride)*run
-                    else:
-                        hand-=20*gait*(1-reach)
-                    yy+=(63-19*abs(gait))*(1-reach)
-                    hx,hy=c.user_to_device(hand,yy)
-                    self.grips[kind]=(hx/self.scale,hy/self.scale)
-                else:
-                    hand+=29*run*cos(2*pi*distance/motion.build.stride)
-                    yy-=18*abs(gait)
-                shoulder=(sign*(motion.build.shoulder-5),-103)
-                elbow=joint(shoulder,(hand,yy),32,-sign)
-                p(dark,[shoulder,elbow,(hand,yy)],1,25)
-                p(g(-110,72,mid,light),[shoulder,elbow,(hand,yy)],1,22)
-
-                o(hand,yy,18,17,self.volume(hand,yy,19,light,mid,dark))
-                for digit in (-1,0,1):
-                    o(hand+digit*8,yy-8,5.6,7,light)
+            near=arm_chain(motion,distance,run,reach,False,t)
+            draw_arm(self,near,(light,mid,dark),False)
         p(scarf,[(-41,-128),(-109,-138+8*sin(9*t)),(-85,-115),(-94,-104),(-39,-112)])
         o(6,-126,61,19,scarf)
         p("ffffff",[(-48,-121),(-25,-107,29,-108,57,-121)],.58,2)
@@ -351,6 +331,10 @@ class Stage(Ravine):
         c.set_source_surface(backs[i].s,0,0)
         c.paint()
         c.restore()
+        if i!=1:
+            self.boughs(i)
+        else:
+            self.drifting_leaves(i,10)
         if i==3:
             # Animated highlights and local reflections from the same ravine as River Family.
             rng=random.Random(46)
@@ -363,6 +347,8 @@ class Stage(Ravine):
             for x in (30,1160,1277):
                 self.stone(x,563,226,109)
                 self.herb(x,478,131)
+        if i not in (1,3):
+            self.meadow(i,False)
         A,K=self.actor,self.kite
         if i==0:
             f=ease((t-.4)/2.6)
@@ -386,16 +372,22 @@ class Stage(Ravine):
                 self.path('bdfff2',[(185,655+n*7),(274,664+n*8,359,665+n*8,503+14*sin(t*3+n),655+n*7)],.55,1.8)
         elif i==4:
             f=ease(t/2)
-            A(0,947,592,1.04,-1,0,1)
+            A(0,961,587,1.04,-1,0,1)
             A(4,218+564*f,591,1,1,ease(20*f)*ease(20*(1-f)),1,True,564*f)
             swap=ease((t-2)*3)
             grip=tuple(a+(b-a)*swap for a,b in zip(self.grips[4],self.grips[0]))
-            K(467+397*f,135+15*sin(t*3),.72,.22*sin(4*t),grip)
+            K(467+405*f,135+15*sin(t*3),.72,.22*sin(4*t),grip)
         else:
             for j,(kind,x,z) in enumerate([(2,192,.83),(3,386,.79),(4,1034,.83),(0,592,.93)]):
                 A(kind,x,593,z,1 if x<750 else -1,0,1,kind==0,jump=32*max(0,sin(5*t+j))**2)
             A(1,224+204*q,238+25*sin(4*t),.55)
             K(738+236*q,194-64*q+16*sin(4*t),.8,.2*sin(5*t),self.grips[0])
+        if i!=1:
+            self.drifting_leaves(i,6)
+            if i!=3:
+                self.meadow(i,True)
+            else:
+                self.meadow(i,True,bank=True)
         for n in range(28):
             a=n*15.103
             self.haze(640+611*sin(a+t*.105),320+285*sin(2*a+t*.27),5,5,'fff09a',.67*sin(a+t*3)**2)
@@ -437,7 +429,7 @@ if __name__=='__main__':
             s.s.write_to_png(f'shot{i}.png')
     else:
         style='FontName=Noto Sans Sinhala,FontSize=19,Bold=1,Outline=2,Shadow=1,MarginV=12'
-        cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1080 -r 24 -i - -i kite.wav -vf'.split()+["subtitles=kite.srt:force_style='"+style+"'"]+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Kite-Friends-Motion.mp4'.split()
+        cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1080 -r 24 -i - -i kite.wav -vf'.split()+["subtitles=kite.srt:force_style='"+style+"'"]+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Kite-Friends-Breeze.mp4'.split()
         with mp.get_context('fork').Pool(4) as pool,sp.Popen(cmd,stdin=sp.PIPE) as enc:
             for frame in pool.imap(render,range(432)):
                 enc.stdin.write(frame)
