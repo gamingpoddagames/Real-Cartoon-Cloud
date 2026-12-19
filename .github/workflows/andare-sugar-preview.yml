@@ -34,7 +34,8 @@ jobs:
           echo "CARTOON_SINHALA_FONT=/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf" >> "$GITHUB_ENV"
       - working-directory: cartoon/forest2d
         run: |
-          cp ../../studio/feature_films/{render_andare_sugar,locomotion}.py .
+          cp ../../studio/feature_films/{render_andare_sugar,locomotion,human_locomotion,test_human_locomotion}.py .
+          python -m unittest test_human_locomotion
           python -m py_compile render_andare_sugar.py
           python render_andare_sugar.py ../../studio/feature_films/andare_sugar_scene.json
       - uses: actions/upload-artifact@v4
