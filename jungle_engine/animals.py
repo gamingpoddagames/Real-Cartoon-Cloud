@@ -277,7 +277,15 @@ def elephant_reference(c,x,y,t,face,z,v,m=0):
   q=(t/1.05+phase)%1;strength=min(1,max(0,v)/55)
   dx=16*strength*math.sin(math.tau*q);lift=9*strength*max(0,math.sin(math.tau*q))
   foot=xx+dx;fy=-lift
+  if not far:
+   c.push_group()
   skin([('M',xx-16,-91),('C',xx-21,-66,foot-15,-32,foot-17,fy-12),('C',foot-22,fy-1,foot-9,fy+1,foot+14,fy),('C',foot+21,fy-2,foot+17,fy-13,foot+16,fy-24),('C',foot+11,-54,xx+24,-75,xx+19,-91),('Z',)],(xx-20,-80,xx+25,0), '#9c8d80' if far else light,'#786b60' if far else mid,dark)
+  if not far:
+   c.pop_group_to_source()
+   blend=cairo.LinearGradient(0,-91,0,-65)
+   blend.add_color_stop_rgba(0,0,0,0,0)
+   blend.add_color_stop_rgba(1,0,0,0,1)
+   c.mask(blend)
   for k in range(3):ell(c,foot-10+k*9,fy-4,4,4,'#c8b7a4',edge,.65)
   for k in range(4):
    yy=fy-15-k*5;shape(c,[('M',foot-12,yy),('C',foot-5,yy+3,foot+7,yy+3,foot+12,yy)],None,'#77695d',.75)
@@ -363,3 +371,4 @@ def elephant_depth(c,x,y,t,z,v,m,front=True):
   shape(c,[('M',0,-107),('C',-4,-88,sway,-63,sway,-44)],None,dark,5)
   shaded(c,sway,-39,5,11,'#8a7560','#54443a','#392e27',edge)
  c.restore()
+
