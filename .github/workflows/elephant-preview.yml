@@ -35,8 +35,8 @@ jobs:
         run: |
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
-          cp ../../studio/feature_films/{water_effects,painted_forest,object_materials,freeform_drawing,natural_environment,tree_growth}.py .
-          python -m py_compile freeform_drawing.py object_materials.py water_effects.py natural_environment.py tree_growth.py
+          cp ../../studio/feature_films/{water_effects,painted_forest,object_materials,freeform_drawing,natural_environment,tree_growth,scene_optics}.py .
+          python -m py_compile freeform_drawing.py object_materials.py water_effects.py natural_environment.py tree_growth.py scene_optics.py
           mkdir -p preview
           python - <<'PY'
           import cairo,math
@@ -46,18 +46,24 @@ jobs:
           from object_materials import rock
           from natural_environment import landscape,basin,elephant_contacts
           from tree_growth import tree
+          from scene_optics import reflection,depth_glaze,ground_shadow
           import random
           for k in (0,24,48,72):
               t=k/24
               s,c=jungle_world(1,t,wet=True)
               landscape(c,t)
+              snapshot=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720)
+              sc=cairo.Context(snapshot);sc.set_source_surface(s,0,0);sc.paint()
               basin(c,t)
+              reflection(c,snapshot,510,t,depth=210)
+              ground_shadow(c,610,625,125,19)
               draw_animal(c,'elephant',610,625,t,1.65,0,0,'right')
               c.save()
               c.move_to(0,590);c.curve_to(420,580,750,584,1280,600)
               c.line_to(1280,720);c.line_to(0,720);c.close_path();c.clip()
               basin(c,t,foreground=True)
               c.restore()
+              depth_glaze(c,590)
               for x,y in elephant_contacts(610,625,1.65,t):
                   water_contact(c,t,x,590+3*math.sin(x/120),.48)
               s.write_to_png(f'preview/frame{k:03}.png')
