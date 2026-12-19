@@ -1,0 +1,25 @@
+name: Forest Friends - original Kite engine
+on:
+  workflow_dispatch:
+  push:
+    branches: [2d-dialogue-preview]
+    paths: ['feature_films/forest_friends.py', 'feature_films/kite_friends.py', 'feature_films/locomotion.py', '.github/workflows/forest-friends-preview.yml']
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-cairo python3-numpy ffmpeg fonts-noto-core
+      - working-directory: feature_films
+        run: |
+          /usr/bin/python3 -m unittest test_locomotion
+          /usr/bin/python3 forest_friends.py
+          ffmpeg -v error -xerror -i Forest-Friends.mp4 -f null -
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Forest-Friends
+          path: feature_films/Forest-Friends.mp4
+          if-no-files-found: error
