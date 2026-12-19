@@ -192,7 +192,7 @@ class Stage(Ravine):
             prev=q
         c.restore()
 
-    def human(self,x,y,z=1,d=1,run=0,reach=0,talk=False,travel=None,jump=0,shirt='467d91',skin='c88b58'):
+    def human(self,x,y,z=1,d=1,run=0,reach=0,talk=False,travel=None,jump=0,shirt='467d91',skin='c88b58',hair='302723',face=38,width=1,style='short',identity='human'):
         from locomotion import joint
         c=self.c
         p,o,g=self.path,self.oval,self.grad
@@ -200,7 +200,7 @@ class Stage(Ravine):
         distance=(x*d if travel is None else travel)/z
         motion=pose('human',distance,run)
         self.haze(x,y,65*z,12*z,'38252a',.55)
-        c.save();c.translate(x,y-jump*z);c.scale(d*z,z)
+        c.save();c.translate(x,y-jump*z);c.scale(d*z*width,z)
         for side,(fx,lift,contact) in zip((-1,1),motion.feet):
             hip=(side*17+motion.sway,-64-motion.rise)
             ankle=(fx,-9-lift)
@@ -218,11 +218,16 @@ class Stage(Ravine):
             p(shirt,[a,((a[0]+b[0])/2,(a[1]+b[1])/2)],1,22)
             o(*w,9,10,skin)
             if far:
-                hx,hy=c.user_to_device(*w);self.grips['human']=(hx/self.scale,hy/self.scale)
+                hx,hy=c.user_to_device(*w);self.grips[identity]=(hx/self.scale,hy/self.scale)
         o(0,-126,12,17,skin)
-        o(0,-163,38,43,self.volume(0,-170,45,'ffe0b5',skin,'895133'))
+        o(0,-163,face,43,self.volume(0,-170,45,'ffe0b5',skin,'895133'))
         o(-32,-160,7,11,skin);o(32,-160,7,11,skin)
-        p('302723',[(-34,-168),(-37,-206,27,-219,34,-174),(12,-190),(-15,-186),(-34,-168)])
+        p(hair,[(-34,-168),(-37,-206,27,-219,34,-174),(12,-190),(-15,-186),(-34,-168)])
+        if style=='bun': o(-30,-198,19,20,hair)
+        if style=='elder':
+            o(-19,-139,15,6,hair);o(13,-139,15,6,hair)
+        if style=='curly':
+            for j in range(5): o(-28+j*14,-198,13,13,hair)
         for ex in (-12,15):
             o(ex,-164,9,12,'fff8e8');o(ex+2,-164,6,9,g(-174,20,'302723','875331','b98a52'));o(ex+3,-166,3,5,'302723');o(ex+4,-169,2,2,'ffffff');p('493126',[(ex-8,-180),(ex,-184,ex+7,-180,ex+8,-179)],.9,2.5);o(ex,-148,8,4,'e99579',0,.5)
         o(6,-151,5,7,skin)
@@ -231,6 +236,11 @@ class Stage(Ravine):
         c.restore()
 
     def actor(self,kind,x,y,z=1,d=1,run=0,reach=0,talk=False,travel=None,jump=0):
+        if isinstance(kind,dict):
+            spec=dict(kind); species=spec.pop('species'); identity=spec.pop('identity',species)
+            if species=='human': return self.human(x,y,z,d,run,reach,talk,travel,jump,identity=identity,**spec)
+            kind=species
+        if isinstance(kind,str) and kind!='human': kind=('rabbit','bird','fox','turtle','squirrel').index(kind)
         if kind=='human':
             return self.human(x,y,z,d,run,reach,talk,travel,jump)
         c=self.c
