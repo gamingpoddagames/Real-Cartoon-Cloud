@@ -13,8 +13,10 @@ def human_pose(travel, effort=1., reach_target=None):
     for i,offset in enumerate((0.,.5)):
         dx,lift,planted=footfall(travel,stride,.64,18,offset)
         ankle=(dx*effort,-5-lift*effort)
-        knee=joint(hip,ankle,40,1)
-        legs.append(dict(root=hip,joint=knee,end=ankle,planted=planted or effort==0))
+        # Keep both leg segments reachable without moving the planted foot.
+        hip_i=(hip[0],max(hip[1],ankle[1]-(max(0,79.9**2-ankle[0]**2))**.5))
+        knee=joint(hip_i,ankle,40,1)
+        legs.append(dict(root=hip_i,joint=knee,end=ankle,planted=planted or effort==0))
         angle=-.65*effort*cos(tau*(phase+offset))
         elbow=(shoulder[0]+32*sin(angle),shoulder[1]+32*cos(angle))
         hand=(elbow[0]+32*sin(angle+.35),elbow[1]+32*cos(angle+.35))
