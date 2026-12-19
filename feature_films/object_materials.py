@@ -1,5 +1,6 @@
 """Reusable deterministic material and irregular rock geometry for procedural 2D scenes."""
 import math,random,cairo
+from freeform_drawing import trace,smooth,ink
 def polygon(c,pts):
  c.new_path();c.move_to(*pts[0])
  for p in pts[1:]:c.line_to(*p)
@@ -7,7 +8,7 @@ def polygon(c,pts):
 def rock(c,x,y,w,h,seed=1):
  r=random.Random(seed)
  pts=[(x+math.cos(a)*w*r.uniform(.76,1.08),y+math.sin(a)*h*r.uniform(.78,1.06)) for a in [k*math.tau/13 for k in range(13)]]
- c.save();polygon(c,pts);c.clip()
+ c.save();trace(c,smooth(pts,closed=True));c.clip()
  g=cairo.LinearGradient(x-w,y-h,x+w,y+h)
  for p,col in [(0,(.61,.64,.57)),(.4,(.43,.47,.43)),(1,(.19,.25,.24))]:g.add_color_stop_rgb(p,*col)
  c.set_source(g);c.paint()
