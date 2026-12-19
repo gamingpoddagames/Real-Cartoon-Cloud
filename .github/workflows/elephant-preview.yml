@@ -1,0 +1,52 @@
+name: Elephant character engine preview
+on:
+  push:
+    branches: [2d-dialogue-preview]
+    paths: ['.github/workflows/elephant-preview.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: studio
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: c16e57f16e2e69ca075199f81ce20ca507348b05
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          path: cartoon
+          persist-credentials: false
+      - run: pip install pycairo cairosvg pillow numpy av imageio-ffmpeg edge-tts
+      - name: Draw actual elephant rig
+        working-directory: cartoon/forest2d
+        run: |
+          cp ../../studio/jungle_engine/animals.py jungle_animals.py
+          cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
+          cp ../../studio/feature_films/water_effects.py .
+          mkdir -p preview
+          python - <<'PY'
+          import cairo,math
+          from animal_rigs import draw_animal
+          from water_effects import waterfall,pool,water_contact
+          for k in range(96):
+              t=k/24
+              s=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720);c=cairo.Context(s)
+              c.set_source_rgb(.20,.34,.24);c.paint()
+              waterfall(c,t)
+              pool(c,t)
+              draw_animal(c,'elephant',640,590,t,2.2,0,0,'right')
+              water_contact(c,t,640,590,1.4)
+              s.write_to_png(f'preview/frame{k:03}.png')
+          PY
+          ffmpeg -v error -y -framerate 24 -i preview/frame%03d.png -c:v libx264 -pix_fmt yuv420p preview/elephant.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: elephant-engine-preview
+          path: |
+            cartoon/forest2d/preview/elephant.mp4
+            cartoon/forest2d/preview/frame048.png
+          if-no-files-found: error
