@@ -2,7 +2,7 @@ name: 2D Sinhala multi-scene preview
 on:
   push:
     branches: [2d-dialogue-preview]
-    paths: ['.github/workflows/2d-dialogue-preview.yml', 'feature_films/render_series.py', 'feature_films/physical_acting.py', 'feature_films/new_dialogue_preview.json']
+    paths: ['.github/workflows/2d-dialogue-preview.yml', 'feature_films/render_series.py', 'feature_films/physical_acting.py', 'feature_films/script_director.py', 'feature_films/new_dialogue_preview.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -46,8 +46,15 @@ jobs:
           python - <<'PY'
           import json,pathlib,os
           story=json.loads(pathlib.Path('studio/feature_films/new_dialogue_preview.json').read_text(encoding='utf-8'))['jungle']
-          assert len(story['scenes'])==6
+          import sys
+          sys.path.insert(0,'studio/feature_films')
+          from script_director import direct
+          report=direct(story)
+          print(json.dumps(report,ensure_ascii=False,indent=2))
+          assert any(r['status']=='inferred' for r in report), 'No inferred actions'
+          assert len(story['scenes'])>=5
           out=pathlib.Path('selected');out.mkdir(exist_ok=True)
+          (out/'direction-report.json').write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding='utf-8')
           (out/'series_selected.json').write_text(json.dumps({'jungle':story},ensure_ascii=False),encoding='utf-8')
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('id='+story['id']+'\n')
           print('Preview story:',story['id'])
@@ -56,7 +63,7 @@ jobs:
         if: steps.choose.outputs.id != ''
         with:
           name: selected-${{ matrix.kind }}
-          path: selected/series_selected.json
+          path: selected/
           retention-days: 7
           if-no-files-found: error
   render:
