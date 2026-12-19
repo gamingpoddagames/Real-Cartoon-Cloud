@@ -1,0 +1,33 @@
+name: Universal AI scene planning
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: Sinhala or English story
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Compile director
+        run: python -m py_compile feature_films/ai_scene_director.py feature_films/scene_plan.py
+      - name: Plan story and check renderer capabilities
+        env:
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          STORY: ${{ inputs.script }}
+        run: |
+          printf '%s' "$STORY" > story.txt
+          python feature_films/ai_scene_director.py story.txt scene-plan.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: semantic-scene-plan
+          path: scene-plan.json
+          if-no-files-found: warn
