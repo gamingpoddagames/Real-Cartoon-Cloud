@@ -22,7 +22,7 @@ def tree(c,x,y,height,seed=1):
   c.restore()
   if depth:
    for i in range(3 if depth>2 else 2):
-    f=.65+i*.16;bx=x+(ex-x)*f;by=y+(ey-y)*f
+    f=.65+i*.16;bx=(1-f)**2*x+2*(1-f)*f*mx+f*f*ex;by=(1-f)**2*y+2*(1-f)*f*my+f*f*ey
     a=angle+(-1 if i%2==0 else 1)*r.uniform(.28,.82)
     limb(bx,by,a,length*r.uniform(.48,.73),w*.48,depth-1)
   else:
@@ -34,6 +34,6 @@ def tree(c,x,y,height,seed=1):
     v=r.uniform(.16,.42);c.set_source_rgb(v*.62,v,v*.45);c.fill();c.move_to(-sz*.85,0);c.line_to(sz*.85,0);c.set_source_rgba(.7,.8,.38,.45);c.set_line_width(.45);c.stroke();c.restore()
  for side in (-1,1):
   for j in range(3):
-   c.move_to(x,y-height*.08);c.curve_to(x+side*height*.04,y,x+side*height*.13,y+j*3,x+side*height*(.15+j*.04),y+8+j*3)
+   c.move_to(x,y-height*.08);c.curve_to(x+side*height*.04,y,x+side*height*.06,y+j*3,x+side*height*(.065+j*.018),y+8+j*3)
    c.set_source_rgb(.23,.22,.13);c.set_line_width(height*(.035-j*.007));c.set_line_cap(cairo.LINE_CAP_ROUND);c.stroke()
  limb(x,y,-math.pi/2+r.uniform(-.12,.12),height*.55,height*.045,4)
