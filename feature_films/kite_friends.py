@@ -192,7 +192,47 @@ class Stage(Ravine):
             prev=q
         c.restore()
 
+    def human(self,x,y,z=1,d=1,run=0,reach=0,talk=False,travel=None,jump=0,shirt='467d91',skin='c88b58'):
+        from locomotion import joint
+        c=self.c
+        p,o,g=self.path,self.oval,self.grad
+        t=self.t
+        distance=(x*d if travel is None else travel)/z
+        motion=pose('human',distance,run)
+        self.haze(x,y,65*z,12*z,'38252a',.55)
+        c.save();c.translate(x,y-jump*z);c.scale(d*z,z)
+        for side,(fx,lift,contact) in zip((-1,1),motion.feet):
+            hip=(side*17+motion.sway,-64-motion.rise)
+            ankle=(fx,-9-lift)
+            knee=joint(hip,ankle,54,1)
+            p('394451',[hip,knee,ankle],1,21)
+            o(fx+7,-7-lift,19,8,'49332b')
+        c.translate(motion.sway,-motion.rise);c.rotate(motion.tilt)
+        for far in (True,False):
+            if not far:
+                p(shirt,[(-39,-116),(39,-116),(32,-60),(-32,-60)])
+                p('e9dfc9',[(-32,-64),(32,-64),(38,-27),(-38,-27)])
+                p('a49c87',[(0,-60),(0,-29)],1,2)
+            a,b,w=arm_chain(motion,distance,run,reach,far,t)
+            p(skin,[a,b,w],1,15)
+            p(shirt,[a,((a[0]+b[0])/2,(a[1]+b[1])/2)],1,22)
+            o(*w,9,10,skin)
+            if far:
+                hx,hy=c.user_to_device(*w);self.grips['human']=(hx/self.scale,hy/self.scale)
+        o(0,-126,12,17,skin)
+        o(0,-163,34,43,g(-206,85,'f4c49a',skin,'895133'))
+        o(-32,-160,7,11,skin);o(32,-160,7,11,skin)
+        p('302723',[(-34,-168),(-37,-206,27,-219,34,-174),(12,-190),(-15,-186),(-34,-168)])
+        for ex in (-12,15):
+            o(ex,-164,7,8,'fff8e8');o(ex+2,-164,3,5,'302723')
+        o(6,-151,5,7,skin)
+        gap=min(1,float(vol[self.k])*8) if talk else 0
+        o(4,-140,10,2+5*gap,'743e35')
+        c.restore()
+
     def actor(self,kind,x,y,z=1,d=1,run=0,reach=0,talk=False,travel=None,jump=0):
+        if kind=='human':
+            return self.human(x,y,z,d,run,reach,talk,travel,jump)
         c=self.c
         o,p,g=self.oval,self.path,self.grad
         t=self.t
