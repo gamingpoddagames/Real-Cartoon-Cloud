@@ -12,7 +12,14 @@ def tree(c,x,y,height,seed=1):
   c.curve_to(mx-nx*w*.65,my-ny*w*.65,x-nx*w,y-ny*w,x-nx*w,y-ny*w);c.close_path()
   g=cairo.LinearGradient(x+nx*w,y+ny*w,x-nx*w,y-ny*w)
   g.add_color_stop_rgb(0,.37,.31,.20);g.add_color_stop_rgb(.45,.24,.22,.13);g.add_color_stop_rgb(1,.12,.16,.09)
-  c.set_source(g);c.fill()
+  c.set_source(g);c.fill_preserve();c.save();c.clip()
+  if w>2:
+   for k in range(max(3,int(w))):
+    u=r.uniform(-.8,.8);f=r.uniform(.25,.9)
+    c.move_to(x+nx*w*u,y+ny*w*u)
+    c.curve_to(mx+nx*w*u*.7,my+ny*w*u*.7,x+dx*length*f+nx*w*u*.4,y+dy*length*f+ny*w*u*.4,x+dx*length*f+nx*w*u*.4,y+dy*length*f+ny*w*u*.4)
+    c.set_source_rgba(.09,.12,.07,.35);c.set_line_width(.65);c.stroke()
+  c.restore()
   if depth:
    for i in range(3 if depth>2 else 2):
     f=.65+i*.16;bx=x+(ex-x)*f;by=y+(ey-y)*f
@@ -24,7 +31,7 @@ def tree(c,x,y,height,seed=1):
     sz=r.uniform(3,8)*height/300
     c.save();c.translate(lx,ly);c.rotate(a)
     c.move_to(-sz,0);c.curve_to(-sz*.3,-sz*.65,sz*.6,-sz*.55,sz,0);c.curve_to(sz*.3,sz*.55,-sz*.5,sz*.6,-sz,0)
-    v=r.uniform(.16,.42);c.set_source_rgb(v*.62,v,v*.45);c.fill();c.restore()
+    v=r.uniform(.16,.42);c.set_source_rgb(v*.62,v,v*.45);c.fill();c.move_to(-sz*.85,0);c.line_to(sz*.85,0);c.set_source_rgba(.7,.8,.38,.45);c.set_line_width(.45);c.stroke();c.restore()
  for side in (-1,1):
   for j in range(3):
    c.move_to(x,y-height*.08);c.curve_to(x+side*height*.04,y,x+side*height*.13,y+j*3,x+side*height*(.15+j*.04),y+8+j*3)
