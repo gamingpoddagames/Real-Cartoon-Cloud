@@ -108,7 +108,7 @@ def stone(c,x,y,w,h,r):
         ellipse(c,xx,yy,r.uniform(1,4),r.uniform(.6,2),'#a3b763',.8)
 def rock_y(x):return 641-.047*x+8*math.sin(x/210)
 @lru_cache(maxsize=5)
-def background(i):
+def background(i,wet=False):
     r=random.Random(7019+i*331)
     s=cairo.ImageSurface(cairo.FORMAT_RGB24,W,H);c=cairo.Context(s)
     grad(c,0,0,0,560,[(0,'#b4d7ba'),(.32,'#c5e6d2'),(.72,'#7baea3'),(1,'#538b79')]);c.paint()
@@ -118,6 +118,11 @@ def background(i):
             x=k*130+r.uniform(-60,60);y=380+layer*48+r.uniform(-15,20)
             tree(c,x,y,r.uniform(180,310),r.uniform(4,11),r,True)
         g=cairo.LinearGradient(0,30,0,480);g.add_color_stop_rgba(0,.73,.9,.81,.12);g.add_color_stop_rgba(1,.61,.83,.79,.36 if layer==0 else .17);c.set_source(g);c.paint()
+    if wet:
+        from tree_growth import tree as grown_tree
+        for k in range(9):
+            grown_tree(c,k*155-35,490,r.uniform(330,490),701+k)
+        return s
     # Middle canopy. Deliberate gaps admit sunlight.
     for x,h,w in [(-15,440,30),(170,415,23),(405,470,24),(665,455,29),(920,425,22),(1190,470,30)]:
         tree(c,x+r.uniform(-32,32),485+r.uniform(-25,22),h,w,r)
@@ -164,11 +169,11 @@ def background(i):
         path(c,[('M',x,-30),('L',x+26,-30),('L',x+320,530),('L',x+210,530),('Z',)])
         g=cairo.LinearGradient(x,0,x+260,530);g.add_color_stop_rgba(0,1,.97,.67,.20);g.add_color_stop_rgba(1,1,.94,.64,0);c.set_source(g);c.fill()
     s.flush();return s
-def jungle_world(i,t,zoom=1.):
+def jungle_world(i,t,zoom=1.,wet=False):
     s=cairo.ImageSurface(cairo.FORMAT_RGB24,W,H);c=cairo.Context(s)
     c.translate(640*(1-zoom),440*(1-zoom));c.scale(zoom,zoom)
-    c.set_source_surface(background(i),0,0);c.get_source().set_extend(cairo.EXTEND_PAD);c.paint()
-    if i in (1,4):
+    c.set_source_surface(background(i,wet),0,0);c.get_source().set_extend(cairo.EXTEND_PAD);c.paint()
+    if not wet and i in (1,4):
         for k in range(16):
             x=865+(k*73+t*13)%405;y=459+((k*11)%26)
             stroke(c,[(x,y),(x+9,y-.7),(x+19,y)],'#d0f3db',.9,.38)
