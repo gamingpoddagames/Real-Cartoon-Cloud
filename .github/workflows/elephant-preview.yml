@@ -35,20 +35,28 @@ jobs:
         run: |
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
-          cp ../../studio/feature_films/water_effects.py .
+          cp ../../studio/feature_films/{water_effects,painted_forest}.py .
           mkdir -p preview
           python - <<'PY'
           import cairo,math
           from animal_rigs import draw_animal
           from water_effects import waterfall,pool,water_contact
+          from painted_forest import jungle_world,stone
+          import random
           for k in range(96):
               t=k/24
-              s=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720);c=cairo.Context(s)
-              c.set_source_rgb(.20,.34,.24);c.paint()
-              waterfall(c,t)
-              pool(c,t)
-              draw_animal(c,'elephant',640,590,t,2.2,0,0,'right')
-              water_contact(c,t,640,590,1.4)
+              s,c=jungle_world(1,t)
+              waterfall(c,t,x=930,y=100,width=130,bottom=485)
+              rng=random.Random(42)
+              for x,y,w,h in [(900,220,75,130),(1100,250,90,155),(895,410,90,95),(1110,440,100,85)]:
+                  stone(c,x,y,w,h,rng)
+              pool(c,t,top=500)
+              draw_animal(c,'elephant',610,625,t,1.65,0,0,'right')
+              c.save()
+              c.rectangle(0,565,1280,155);c.clip()
+              pool(c,t,top=565)
+              c.restore()
+              water_contact(c,t,610,565,1.4)
               s.write_to_png(f'preview/frame{k:03}.png')
           PY
           FFMPEG="$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
