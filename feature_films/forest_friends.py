@@ -4,8 +4,8 @@ import subprocess as sp
 import multiprocessing as mp
 from pathlib import Path
 
-def scene(self, frame, cast=(2,0)):
-    self.k=frame
+def scene(self, frame, cast=(2,0), audio_frame=None):
+    self.k=frame if audio_frame is None else audio_frame
     self.grips={}
     i=frame//72
     t=frame%72/24
