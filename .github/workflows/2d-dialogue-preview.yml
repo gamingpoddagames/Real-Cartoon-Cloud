@@ -40,16 +40,20 @@ jobs:
         if: steps.slot.outputs.run == 'true'
         with:
           python-version: '3.11'
-      - name: Check channel history and select a new episode
-        if: steps.slot.outputs.run == 'true'
+      - name: Select approved local story for preview only
         id: choose
-        env:
-          FEATURE_KIND: ${{ matrix.kind }}
-          SERIES_TEST: '1'
-          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
         run: |
-          python -m pip install google-api-python-client google-auth google-auth-httplib2
-          python studio/feature_films/series_select.py
+          python - <<'PY'
+          import json,pathlib,os
+          bank=json.loads(pathlib.Path('studio/feature_films/series_queue.json').read_text(encoding='utf-8'))['jungle']
+          candidates=[s for s in bank if s.get('series_approved') is True and len(s['scenes'])>=5]
+          assert candidates, 'No approved five-scene preview story'
+          story=max(candidates,key=lambda s:len({a[0] for sc in s['scenes'][:5] for a in sc['actors']}))
+          out=pathlib.Path('selected');out.mkdir(exist_ok=True)
+          (out/'series_selected.json').write_text(json.dumps({'jungle':story},ensure_ascii=False),encoding='utf-8')
+          with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('id='+story['id']+'\n')
+          print('Preview story:',story['id'])
+          PY
       - uses: actions/upload-artifact@v4
         if: steps.choose.outputs.id != ''
         with:
@@ -94,6 +98,7 @@ jobs:
           url=os.environ['GITHUB_API_URL']+'/repos/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+os.environ['GITHUB_RUN_ID']+'/artifacts?per_page=100'
           with urllib.request.urlopen(urllib.request.Request(url,headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json'})) as r:data=json.load(r)
           ok=any(a['name']=='selected-'+os.environ['FEATURE_KIND'] and not a['expired'] for a in data['artifacts'])
+          assert ok, 'Preview story artifact missing; refusing silent success'
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('run='+str(ok).lower()+'\n')
           PY
       - uses: actions/download-artifact@v4
