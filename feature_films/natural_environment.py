@@ -8,10 +8,11 @@ def landscape(c,t,seed=17):
  r=random.Random(seed)
  # Continuous cliff rises from pool to upper catchment.
  fill(c,[(710,490),(690,350),(740,210),(790,125),(870,92),(1010,100),(1120,180),(1210,330),(1280,490),(1280,560),(750,560)],(.25,.32,.27))
- for row in range(4):
-  for j in range(5):
-   x=780+j*105+r.uniform(-25,25);y=155+row*95+r.uniform(-20,20)
-   rock(c,x,y,r.uniform(65,100),r.uniform(48,80),seed+row*10+j)
+ for j in range(23):
+  y=155+j*14+r.uniform(-18,18)
+  x=r.choice((805,1060,1150))+r.uniform(-45,45)
+  rock(c,x,y,r.uniform(65,120),r.uniform(45,85),seed+j)
+
  # Upper stream leads into the lip of the cliff.
  fill(c,[(810,106),(855,91),(940,106),(1015,124),(1000,150),(935,143),(875,128)],(.32,.61,.64))
  # Water curtain follows a curved trajectory from the lip to the basin.
@@ -20,9 +21,10 @@ def landscape(c,t,seed=17):
  for p,col in [(0,(.68,.84,.83)),(.5,(.42,.68,.73)),(1,(.86,.94,.93))]:g.add_color_stop_rgb(p,*col)
  c.set_source(g);c.fill_preserve();c.save();c.clip()
  for j in range(36):
-  x=875+j*3.5;phase=(t*170+j*31)%390;y=130+phase
+  x=875+j*3.5;age=(t+j*.137)%1.65;y=130+35*age+115*age*age
+  x+=(x-935)*.0009*(y-130)
   c.set_source_rgba(.94,.99,1,.28+.25*math.sin(j)**2);c.set_line_width(1.5+j%3)
-  c.move_to(x,y);c.curve_to(x-5,y+25,x+3,y+48,x-9,y+75);c.stroke()
+  c.move_to(x,y);c.curve_to(x-5,y+25,x+3,y+48,x-9,y+35+age*35);c.stroke()
  c.restore()
 def basin(c,t,foreground=False):
  top=570 if foreground else 485
@@ -39,3 +41,11 @@ def basin(c,t,foreground=False):
    u=(t*.8+j*.13)%1;x=910+math.sin(j*2.4)*115*u;y=505+math.cos(j*1.7)*18*u
    c.set_source_rgba(.94,.98,.95,.55*(1-u));c.arc(x,y,2+7*u,0,math.tau);c.fill()
  c.restore()
+
+def elephant_contacts(x,y,z,t,v=0,face=1):
+ # Same phase and local foot coordinates as elephant_reference.
+ for xx,phase in ((-37,.5),(52,0),(-68,0),(18,.5)):
+  q=(t/1.05+phase)%1;strength=min(1,max(0,v)/55)
+  dx=16*strength*math.sin(math.tau*q)
+  lift=9*strength*max(0,math.sin(math.tau*q))
+  yield x+face*z*(xx+dx),y-z*lift
