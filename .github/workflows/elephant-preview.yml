@@ -51,8 +51,15 @@ jobs:
               water_contact(c,t,640,590,1.4)
               s.write_to_png(f'preview/frame{k:03}.png')
           PY
-          ffmpeg -v error -y -framerate 24 -i preview/frame%03d.png -c:v libx264 -pix_fmt yuv420p preview/elephant.mp4
+          FFMPEG="$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')"
+          test -x "$FFMPEG"
+          "$FFMPEG" -version | sed -n '1p'
+          "$FFMPEG" -v error -y -framerate 24 -i preview/frame%03d.png -c:v libx264 -pix_fmt yuv420p preview/elephant.mp4
+          "$FFMPEG" -v error -xerror -i preview/elephant.mp4 -f null -
+          test -s preview/elephant.mp4
+          test -s preview/frame048.png
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: elephant-engine-preview
           path: |
