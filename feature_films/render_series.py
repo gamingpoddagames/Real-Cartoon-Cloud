@@ -134,6 +134,16 @@ if os.environ.get('FEATURE_MOTION_SAMPLE')=='1':
  if os.environ.get('SERIES_SHORT_SAMPLE')=='1':
   # Complete spoken lines: opening motion, a dialogue shot, then a second location.
   picks=[(0,0),(0,1),(1,0)]
+ if os.environ.get('SERIES_MULTI_SCENE_SAMPLE')=='1':
+  # Select complete spoken cues across five locations, prioritizing distinct speakers.
+  seen=set()
+  picks=[]
+  for i,sc in enumerate(scenes[:5]):
+   candidates=[j for j,r in enumerate(sc['rows']) if r['n']!='narrator']
+   j=next((j for j in candidates if sc['rows'][j]['n'] not in seen), candidates[0] if candidates else 0)
+   picks.append((i,j))
+   seen.add(sc['rows'][j]['n'])
+  print('Multi-scene spoken preview:',picks,'speakers:',sorted(seen),flush=True)
  parts=[]
  for k,(i,j) in enumerate(picks):
   cue=local[i][j];lo=cue['start'];span=cue['end']-lo;frames=math.ceil(span*24)
