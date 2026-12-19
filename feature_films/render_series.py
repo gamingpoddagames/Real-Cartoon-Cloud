@@ -56,11 +56,18 @@ assert motion_checks>0
 ENV={'clearing':0,'burrow':2,'river':1,'ridge':3,'grove':4}
 def jungle(i,t,span,qs):
  sc=scenes[i];env=ENV[sc['env']]
- s,c=jungle_world(env,t)
- color.light(c,sc['env'],t,jungle=True)
- # Wide establishing composition: no digital zoom, smaller actors, more environment.
+ # Fit dialogue shots to the group, leaving travel and river scenes wide.
  active=next((q for q in qs if q['start']<=t<q['end']),None)
  rows=sc['actors'];entries=[]
+ # A slow push-in keeps feet and perches in frame. Subtitles are drawn afterwards.
+ xs=[a[2] for a in rows]+[a[0] for a in sc.get('starts',{}).values()]+[a[2] for a in sc.get('motion',[])]
+ safe=env!=1 and all(130<=x<=1150 for x in xs)
+ zcam=1.
+ if safe:
+  phase=min(1.,max(0.,t/max(.01,span)))
+  zcam=1+.05*phase*phase*(3-2*phase)
+ s,c=jungle_world(env,t,zcam)
+ color.light(c,sc['env'],t,jungle=True)
  # Perches belong to the scene, never appear below a flying bird.
  for px,py in sc.get('perches',[]):
   bird=next((r for r in rows if r[1]=='parrot'),None)
@@ -88,7 +95,12 @@ def jungle(i,t,span,qs):
   assert m==0 or (active and active['speaker']==role)
   entries.append((yy,role,species,xx,z,v,m,face,q))
  for yy,role,species,xx,z,v,m,face,q in sorted(entries,key=lambda u:u[0]):
-  if species=='hare':rabbit(c,xx,yy,t,z,v,m,face,q=q)
+  if species=='hare':
+   listener=active and active['speaker']!=role and active['speaker'] in poses
+   dy=poses[active['speaker']][1]-yy if listener else 0
+   weight=min(1.,(t-active['start'])*5,(active['end']-t)*5) if listener else 0.
+   tilt=max(-.22,min(.12,dy/1550))*weight if not v else 0
+   rabbit(c,xx,yy,t,z,v,m,face,q=q,focus=(.68+.11*math.sin(t*3),tilt))
   else:draw_animal(c,species,xx,yy,t,z,v,m,face)
  s.flush()
  return h.sub.compose(s,t,qs)

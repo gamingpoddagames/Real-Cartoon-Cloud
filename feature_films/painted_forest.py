@@ -164,9 +164,10 @@ def background(i):
         path(c,[('M',x,-30),('L',x+26,-30),('L',x+320,530),('L',x+210,530),('Z',)])
         g=cairo.LinearGradient(x,0,x+260,530);g.add_color_stop_rgba(0,1,.97,.67,.20);g.add_color_stop_rgba(1,1,.94,.64,0);c.set_source(g);c.fill()
     s.flush();return s
-def jungle_world(i,t):
+def jungle_world(i,t,zoom=1.):
     s=cairo.ImageSurface(cairo.FORMAT_RGB24,W,H);c=cairo.Context(s)
-    c.set_source_surface(background(i),0,0);c.paint()
+    c.translate(640*(1-zoom),440*(1-zoom));c.scale(zoom,zoom)
+    c.set_source_surface(background(i),0,0);c.get_source().set_extend(cairo.EXTEND_PAD);c.paint()
     if i in (1,4):
         for k in range(16):
             x=865+(k*73+t*13)%405;y=459+((k*11)%26)

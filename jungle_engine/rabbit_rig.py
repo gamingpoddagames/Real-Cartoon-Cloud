@@ -34,7 +34,7 @@ def ear(c,x,y,rot,front=True,seed=4):
  if front:paint(c,[('M',-5,-5),('C',-13,-25,-13,-60,-8,-76),('C',-2,-88,6,-77,9,-64),('C',15,-43,9,-14,4,-5),('Z',)],E,seed,30)
  c.restore()
 def eye(c,x,y,t,rx=10,gaze=0):
- blink=min(1,max(.04,abs(t%2.65-1.25)/.14));ry=13*blink
+ blink=min(1,max(.04,min(abs(t%6.8-b) for b in (1.41,4.21,4.55))/.115));ry=13*blink
  gx=3.1*max(-1,min(1,gaze));gy=.8*math.sin(t*2.1)
  oval(c,x,y,rx+1,ry+1,'#76503d');oval(c,x,y,rx,ry,'#fff9ee')
  if blink>.25:
@@ -58,20 +58,25 @@ def face(c,t,m,side=False,gaze=0,sniff=0):
  for sg in (-1,1):
   if side and sg<0:continue
   for k in range(3):stroke(c,[('M',mx+sg*10,my-12+k*3),('C',mx+sg*23,my-16+k*5,mx+sg*37,my-17+k*7,mx+sg*45,my-15+k*8+sniff*1.7)],'#d4bca2',.52)
-def rabbit(c,x,y,t,z,v,m,view='right',q=None,action='auto'):
+def rabbit(c,x,y,t,z,v,m,view='right',q=None,action='auto',focus=None):
  depth=view in ('front','rear');rear=view=='rear';strength=min(1,max(0,v)/65);q=t*1.8%1 if q is None else q
  air=math.sin(math.pi*q)**2*strength;reach=math.sin(math.tau*q)*strength
  idle=1-strength
  breath=.013*math.sin(t*3.2)
  alert=math.sin(t*3.1)*idle
- gaze=(.85*math.sin(t*2.1))*idle+.40*strength
+ # Gaze holds on a conversational partner, with brief small eye movements.
+ gaze=(.58+.14*math.tanh(6*math.sin(2.1*t)))*idle+.40*strength
+ if focus is not None:gaze=max(-1,min(1,focus[0]))
  sniff=(.5+.5*math.sin(t*22))*(1.8 if action=='sniff' else .65)*idle
  twitch=.055*math.sin(t*8.7)+.15*math.exp(-((t%3.9-.8)/.18)**2)
  crouch=(.5+.5*math.cos(math.tau*q))*strength
  if action=='sniff':crouch=max(crouch,.40)
  if action=='stand':crouch=-.18
  if action=='groom':crouch=.16
- headtilt=.045*math.sin(t*3.3)+.06*m+.09*alert
+ headtilt=.034*math.sin(t*3.3)+.04*m+.048*alert
+ if focus is not None:
+  headtilt+=max(-.32,min(.32,focus[1]))*idle
+  twitch+=.21*math.exp(-((t-1.72)/.14)**2)
  if action=='sniff':headtilt+=.13
  if action=='groom':headtilt-=.10
  c.save();c.translate(x,y);c.scale(z,z);c.scale(.95-.2*air, .10);oval(c,0,0,46,30,'#31452d');c.restore()
@@ -85,7 +90,7 @@ def rabbit(c,x,y,t,z,v,m,view='right',q=None,action='auto'):
   for sg in (0,1):
    c.save();c.translate(27+sg*8,-48);c.rotate(.95*reach+.32*air+(.70*math.sin(t*8) if action=='groom' and sg==1 else 0));paint(c,[('M',-7,-4),('C',-11,12,-7,29,-10,38),('C',-11,47,12,50,17,42),('C',19,36,7,32,8,23),('C',12,11,11,0,8,-4),('Z',)],P,sg+4,140);c.restore()
   paint(c,[('M',-42,-33),('C',-61,-23,-64,-44,-51,-50),('C',-39,-55,-30,-39,-42,-33),('Z',)],C,5,100)
-  c.translate(29+4*reach,-90+4*crouch+2*alert);c.rotate(.18*reach+headtilt);ear(c,-9,-29,-.20-.32*reach+twitch,True,6);ear(c,14,-30,.12-.22*reach-.8*twitch,True,7);face(c,t,m,True,gaze,sniff)
+  c.translate(29+4*reach,-90+4*crouch+2*alert);c.rotate(.18*reach+headtilt);ear(c,-9,-29,-.20-.32*reach+twitch,True,6);ear(c,14,-30,.12-.22*reach-.65*twitch+.05*math.sin(7*t-.56),True,7);face(c,t,m,True,gaze,sniff)
  else:
   for sg in (-1,1):
    paint(c,[('M',sg*9,-50),('C',sg*36,-55,sg*49,-29,sg*42,-11),('C',sg*54,-5,sg*45,4,sg*23,2),('C',sg*5,2,sg*3,-25,sg*9,-50),('Z',)],P,sg+7,300)

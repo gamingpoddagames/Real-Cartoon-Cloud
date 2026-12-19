@@ -188,14 +188,18 @@ def frame(sc,t,cues,genre):
  hx,hy=daily.world_point(p,p['head'])
  gesture=p.get('comedy_gesture')
  # During physical jokes use a medium shot, preserving the face AND the hands/belly.
- z=min(4.7,max(3.6,3.7/max(.8,p['scale'])))
+ # Ease toward the speaking face and leave room in the direction of the gaze.
+ phase=max(0.,min(1.,(t-active['start'])/max(.01,active['end']-active['start'])))
+ ease=phase*phase*(3-2*phase)
+ z=min(4.35,max(3.25,3.52/max(.8,p['scale'])))*(.975+.05*ease)
+ anchor_x={'right':558,'left':722}.get(p.get('view'),640)
  if gesture:z=min(z,3.05/max(.8,p['scale']))
  anchor_y=172 if gesture else 253
  s,c=daily.v.canvas()
- c.save();c.translate(640-hx*z,anchor_y-hy*z);c.scale(z,z)
+ c.save();c.translate(anchor_x-hx*z,anchor_y-hy*z);c.scale(z,z)
  # Allow source background to cover the camera edges without black bars.
  c.save()
- pat=cairo.SurfacePattern(daily.background(sc['env'],sc.get('_variant',0),'day'))
+ pat=cairo.SurfacePattern(daily.background(sc['env'],sc.get('_variant',0),sc.get('time_of_day','day')))
  pat.set_extend(cairo.EXTEND_PAD);c.set_source(pat);c.paint();c.restore()
  if sc['env']=='field':field(c,t)
  x,y=p['x'],p['y'];scale=p['scale']

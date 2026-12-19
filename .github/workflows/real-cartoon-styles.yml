@@ -1,0 +1,44 @@
+name: Real Cartoon style previews
+on:
+  workflow_dispatch:
+    inputs:
+      style:
+        description: Five-second rabbit and butterfly study (no upload to social platforms)
+        type: choice
+        options: [illustrated, movie, natural]
+        default: illustrated
+permissions:
+  contents: read
+jobs:
+  sample:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install preview tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y python3-cairo ffmpeg
+      - name: Install Blender 4.3.2 for 3D studies
+        if: inputs.style != 'illustrated'
+        run: |
+          cd "$RUNNER_TEMP"
+          base=https://download.blender.org/release/Blender4.3
+          file=blender-4.3.2-linux-x64.tar.xz
+          curl --retry 3 -fsSLO "$base/$file"
+          curl --retry 3 -fsSLO "$base/blender-4.3.2.sha256"
+          grep -F "$file" blender-4.3.2.sha256 | sha256sum -c -
+          tar xf "$file"
+          echo "$RUNNER_TEMP/blender-4.3.2-linux-x64" >> "$GITHUB_PATH"
+      - name: Render visual study
+        env:
+          STYLE: ${{ inputs.style }}
+        run: bash style_lab/render.sh "$STYLE"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: style-${{ inputs.style }}
+          path: style_lab/*.mp4
+          if-no-files-found: error
+          retention-days: 14
