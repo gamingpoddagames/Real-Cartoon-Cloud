@@ -63,6 +63,17 @@
             "act": "talk",
             "laugh": []
           }
+        ],
+        "actions": [
+          {
+            "role": "andare",
+            "action": "inspect",
+            "cue": 0,
+            "target": [
+              640,
+              550
+            ]
+          }
         ]
       },
       {
@@ -139,6 +150,17 @@
             "act": "talk",
             "laugh": []
           }
+        ],
+        "actions": [
+          {
+            "role": "king",
+            "action": "push",
+            "cue": 1,
+            "target": [
+              640,
+              550
+            ]
+          }
         ]
       },
       {
@@ -200,6 +222,17 @@
             "en": "spring-rescue-2-1",
             "act": "talk",
             "laugh": []
+          }
+        ],
+        "actions": [
+          {
+            "role": "farmer",
+            "action": "push",
+            "cue": 0,
+            "target": [
+              640,
+              550
+            ]
           }
         ]
       },
@@ -276,6 +309,17 @@
             "en": "spring-rescue-3-1",
             "act": "talk",
             "laugh": []
+          }
+        ],
+        "actions": [
+          {
+            "role": "andare",
+            "action": "pull",
+            "cue": 1,
+            "target": [
+              640,
+              550
+            ]
           }
         ]
       },
@@ -369,6 +413,17 @@
             "act": "talk",
             "laugh": []
           }
+        ],
+        "actions": [
+          {
+            "role": "king",
+            "action": "celebrate",
+            "cue": 1,
+            "target": [
+              640,
+              550
+            ]
+          }
         ]
       },
       {
@@ -460,6 +515,17 @@
             "en": "spring-rescue-5-1",
             "act": "talk",
             "laugh": []
+          }
+        ],
+        "actions": [
+          {
+            "role": "andare",
+            "action": "celebrate",
+            "cue": 1,
+            "target": [
+              640,
+              550
+            ]
           }
         ]
       }
