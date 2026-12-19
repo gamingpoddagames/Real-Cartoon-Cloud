@@ -20,7 +20,16 @@ jobs:
           token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
           path: cartoon
           persist-credentials: false
-      - run: pip install pycairo cairosvg pillow numpy av imageio-ffmpeg edge-tts
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Cairo compatible drawing runtime
+        run: |
+          python -m pip install cairocffi cairosvg pillow numpy av imageio-ffmpeg edge-tts
+          mkdir -p "$RUNNER_TEMP/cairo-compat"
+          printf 'from cairocffi import *\n' > "$RUNNER_TEMP/cairo-compat/cairo.py"
+          echo "PYTHONPATH=$RUNNER_TEMP/cairo-compat" >> "$GITHUB_ENV"
+          PYTHONPATH="$RUNNER_TEMP/cairo-compat" python -c 'import cairo; s=cairo.ImageSurface(cairo.FORMAT_RGB24,16,16); print("Cairo ready",len(s.get_data()))'
       - name: Draw actual elephant rig
         working-directory: cartoon/forest2d
         run: |
