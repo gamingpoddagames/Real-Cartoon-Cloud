@@ -14,18 +14,25 @@ jobs:
         run: |
           /usr/bin/python3 - <<'PY'
           import kite_friends as k
-          import village_friends as v
           import forest_friends as f
+          from pathlib import Path
+          out=Path('still-previews')
+          out.mkdir(exist_ok=True)
           k.vol=k.np.zeros(432)
-          b=k.Stage(0,seed=57,scale=1.5)
-          v.village(b,0)
-          k.backs=[b]
-          s=k.Stage(1.5,scale=1.5)
-          f.scene(s,36,cast=('human','human'))
-          s.s.write_to_png('Village-Human-Preview.png')
+          k.backs=[]
+          for i in range(6):
+              b=k.Stage(0,seed=57+i,scale=1.5)
+              b.landscape(i)
+              b.s.write_to_png(str(out / f'Scenery-{i+1}.png'))
+              k.backs.append(b)
+          for i in range(6):
+              frame=i*72+36
+              s=k.Stage(frame/24,scale=1.5)
+              f.scene(s,frame)
+              s.s.write_to_png(str(out / f'Animal-Scene-{i+1}.png'))
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: Village-Human-Preview
-          path: feature_films/Village-Human-Preview.png
+          name: Animal-and-Scenery-Previews
+          path: feature_films/still-previews/*.png
           if-no-files-found: error
