@@ -30,6 +30,18 @@ jobs:
               s=k.Stage(frame/24,scale=1.5)
               f.scene(s,frame)
               s.s.write_to_png(str(out / f'Animal-Scene-{i+1}.png'))
+          humans=[
+              dict(species='human',identity='farmer',shirt='467d91',skin='a96c43',face=36,width=1.05),
+              dict(species='human',identity='woman',shirt='a34472',skin='c88b58',face=32,width=.85,style='bun'),
+              dict(species='human',identity='elder',shirt='77834b',skin='ad7953',face=41,width=1.12,hair='a8a39a',style='elder'),
+              dict(species='human',identity='youth',shirt='d78b32',skin='dfaa77',face=35,width=.9,style='curly')]
+          for i,actor in enumerate(humans+['rabbit','fox','bird','turtle','squirrel']):
+              s=k.Stage(0,seed=57,scale=1.5)
+              s.landscape(0)
+              s.k=0
+              s.grips={}
+              s.actor(actor,640,610,1.5)
+              s.s.write_to_png(str(out / f'Character-{i+1}.png'))
           PY
       - uses: actions/upload-artifact@v4
         with:
