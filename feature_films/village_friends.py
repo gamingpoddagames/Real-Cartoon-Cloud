@@ -22,7 +22,7 @@ def village(stage,i):
             p('789844',[(x,505),(x+side*80,550)],.8,3)
 
 def render(frame):
-    return f.scene(k.Stage(frame/24,scale=1.5),frame)
+    return f.scene(k.Stage(frame/24,scale=1.5),frame,cast=('human','human'))
 
 if __name__=='__main__':
     k.lines=[('rms',1.1,'Good morning, friend!','සුබ උදෑසනක් යාළුවේ!'),('slt',1.1,'Good morning!','සුබ උදෑසනක්!'),('rms',1.1,'Let us visit the rice fields.','අපි කුඹුර බලන්න යමු.'),('slt',1.1,'The village is beautiful!','අපේ ගම හරි ලස්සනයි!'),('rms',1.1,'We can help our friends.','අපි යාළුවන්ට උදව් කරමු.'),('slt',1.1,'That is a good idea!','ඒක හොඳ අදහසක්!')]
