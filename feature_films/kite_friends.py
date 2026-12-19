@@ -61,57 +61,112 @@ class Stage(Ravine):
         c.fill()
 
     def landscape(self,i):
-        o,p,g=self.oval,self.path,self.grad
-        u=self.u
-        sky=['69c6df','409eda','8cdbdd','74c9df','ffad78','ea8271'][i]
-        self.ink(g(0,530,sky,'fff1bd'))
-        self.c.paint()
-        sx=[967,310,716,562,411,945][i]
-        self.haze(sx,180,322,310,'fff8b6',.75)
-        o(sx,180,64,64,'fff6c2')
-        for _ in range(9):
-            x,y=u(0,1280),u(35,300)
-            for _ in range(8):
-                o(x+u(-100,100),y+u(-16,16),u(32,88),u(9,28),'fff9dd',0,.3)
-        for j,color in enumerate(['95c9bd','58a89b','397e77']):
-            y=330+j*61
-            pts=[(x,y+45*sin(x/127+i+j*3)+19*sin(x/65+i)) for x in range(-10,1310,10)]
-            p(color,pts+[(1300,730),(-10,730)])
-            for x,b in pts[::2]:
-                self.leaves(x,b,31,18,(color,color),36)
-        if i==1:
-            p(g(426,320,'b2eddb','469ba4'),[(610,427),(250,512,985,529,119,720),(848,720),(1229,550,384,510,699,426)])
-            return
-        green=('114844','266842','539436','9ab840','dde660')
-        for x in range(-40,1350,45):
-            self.leaves(x,u(425,481),85,59,green,240)
-        for x in [[96,1233],[],[130,418,1170],[1142],[179,1082],[20,1272]][i]:
-            self.tree(x,506,u(495,650),u(52,94),u(-130,130),'523e34',green)
-        for x in range(0,1321,41):
-            if abs(x-640)>420 or i==2:
-                self.leaves(x,u(-30,55),112,68,green,270)
-        p(g(470,250,'bfdb54','649b38','276540'),[(0,464),(274,409,878,544,1280,459),(1280,720),(0,720)])
+        """Paint the still layers at output resolution before animating the cast."""
+        u,p,o,g=self.u,self.path,self.oval,self.grad
         if i==3:
-            p(g(482,238,'87d8cf','328d9a','215e76'),[(0,482),(1280,482),(1280,720),(0,720)])
-            for j in range(300):
-                x,y=u(0,1280),u(489,720)
-                p('e1fff0',[(x,y),(x+u(4,65),y)],.44,1.7)
-            for x in [42,194,1076,1232]:
-                self.stone(x,587,201,u(70,138))
-        else:
-            p(g(511,127,'ffe6a3','cd9154'),[(0,550),(450,469,795,567,1280,519),(1280,620),(610,684,544,552,0,622)])
-            for _ in range(1300):
-                x,y=u(0,1280),u(478,720)
-                if 520<y<620:continue
-                p('dced73',[(x,y),(x+u(-8,8),y-u(3,17))],.53,1.7)
-                if self.r.random()<.12:
+            self.forest()
+            self.cliff(460)
+            self.haze(370,337,338,238,'ffedad',.56)
+            return
+        sky=['8ecfc9','57b1cb','b9d4ac','87d4d5','f0b37b','d77478'][i]
+        self.ink(g(0,445,sky,'ffebb7','fff9de'))
+        self.c.paint()
+        sx=[813,357,569,0,496,879][i]
+        self.haze(sx,143,421,363,'fff9c7',.87)
+        o(sx,143,59,59,'fffad3')
+        for _ in range(15):
+            x,y=u(0,1280),u(20,226)
+            for _ in range(40):
+                self.haze(x+u(-122,122),y+u(-19,19),u(33,87),u(12,36),'fff5d2',.14)
+        green=('0b3334','155241','367544','7aab48','bbcd5b')
+        for j,(color,hi) in enumerate([('88bab0','bed2a1'),('529587','83b680'),('337363','5c9652')]):
+            y=225+j*98
+            pts=[(x,y+50*sin(x/142+i+j*3)+20*sin(x/55+i)-.23*abs(x-640)) for x in range(-60,1360,12)]
+            p(color,pts+[(1360,730),(-60,730)])
+            for x,b in pts:
+                self.leaves(x,b,36,24,(color,color,hi),91)
+            self.haze(643,y+38,940,248,'fff5c8',.67)
+        if i==1:
+            # A winding channel bordered by foliage, seen from above.
+            self.ink(g(302,428,'caeadd','6cbbb4','25808a'))
+            self.c.rectangle(0,310,1280,410)
+            self.c.fill()
+            for _ in range(650):
+                x,y=u(0,1280),u(311,720)
+                p('fff4bb',[(x,y),(x+u(3,62),y)],u(.1,.39),u(.3,2))
+            for side in (-1,1):
+                edge=[]
+                for y in range(310,793,7):
+                    d=(y-310)/410
+                    x=655+205*sin(6*d)*d+side*(55+293*d)
+                    edge.append((x,y))
+                bound=640+side*740
+                p('236056',edge+[(bound,792),(bound,310)])
+                for x,y in edge:
+                    d=(y-310)/410
+                    for j in range(14):
+                        xx=x+side*(j*52+u(-13,13))
+                        self.leaves(xx,y,34+55*d,13+36*d,green[:4],108)
+            self.haze(680,310,900,183,'ffeec0',.85)
+            return
+        for x in range(-20,1320,39):
+            self.tree(x,458,u(220,430),u(7,24),u(-68,56),'356256',green[:3])
+        self.haze(sx,258,849,428,'fff6c4',.79)
+        self.haze(643,427,787,238,'96caa0',.64)
+        for x in range(0,1321,29):
+            self.leaves(x,u(394,452),77,60,green,280)
+        for x in [[68,229,1216],[],[35,244,677,1125,1271],[],[65,363,1200],[0,1267]][i]:
+            self.tree(x,480,u(541,769),u(47,109),u(-152,154),'342e28',green)
+        for x in range(-60,1390,48):
+            if abs(x-640)>362 or i==2:
+                self.leaves(x,22+43*cos(x/72+i),130,85,green,470)
+        for x in range(0,1321,22):
+            self.leaves(x,u(454,482),55,34,green,200)
+        p(g(478,248,'95b645','547e3a','103d37'),[(0,476),(240,452,946,510,1280,478),(1280,720),(0,720)])
+        for x in range(0,1330,87):
+            self.stone(x,u(486,511),u(71,159),u(30,74))
+        p(g(510,144,'d1aa63','f8d38d','ae703d'),[(0,541),(406,463,813,554,1280,511),(1280,650),(720,696,473,584,0,648)])
+        for _ in range(4000):
+            x,y=u(0,1280),u(480,720)
+            if 516<y<635:
+                o(x,y,u(.5,9),u(.3,2.1),self.r.choice(('89572c','fff3bc')),0,.22)
+            else:
+                p(self.r.choice(('d4da63','376333','95b538')),[(x,y),(x+u(-9,9),y-u(4,24))],.65,u(.8,2))
+                if self.r.random()<.04:
                     for n in range(5):
-                        o(x+4*cos(n*1.26),y+4*sin(n*1.26),3,3,'fff7db')
-                    o(x,y,2,2,'ffac23')
-        for x in (-12,73,1217,1290):
-            self.herb(x,752,u(145,267))
+                        o(x+5*cos(n*1.26),y+5*sin(n*1.26),3,4,'fff4de',n)
+                    o(x,y,2,2,'ef9e22')
+        for _ in range(89):
+            self.haze(u(0,1280),u(506,633),u(17,97),u(3,16),'fff7b6',.37)
+        for x in [-22,78,1212,1290]:
+            self.herb(x,740,u(149,287))
+        self.haze(sx,118,430,458,'ffdf8c',.46)
+        for n in range(13):
+            x=sx+u(-180,160)
+            p('fff3c5',[(x,0),(x+u(9,58),0),(x-229,570),(x-345,566)],.045)
+        if i>=4:
+            self.ink('ff7939',.14)
+            self.c.paint()
+
+    def volume(self,x,y,r,light,mid,dark):
+        grad=cairo.RadialGradient(x-r*.31,y-r*.48,1,x,y,r*1.09)
+        for offset,col in [(0,light),(.56,mid),(.94,dark),(1,mid)]:
+            grad.add_color_stop_rgb(offset,*[v/255 for v in bytes.fromhex(col)])
+        return grad
+
+    def fur(self,x,y,w,h,seed):
+        rng=random.Random(seed)
+        for _ in range(194):
+            a=rng.random()*pi*2
+            d=rng.random()**.5
+            xx=x+w*cos(a)*d
+            yy=y+h*sin(a)*d
+            self.path('fff3cd' if rng.random()<.55 else '592830',
+                      [(xx,yy),(xx+3*cos(a),yy+2,xx+6*cos(a),yy+4,xx+8*cos(a),yy+3)],
+                      .21 if d>.74 else .09,rng.uniform(.45,1.25))
 
     def kite(self,x,y,size,angle,end):
+        o=self.oval
         c=self.c
         p=self.path
         a,b=end
@@ -124,6 +179,11 @@ class Stage(Ravine):
         pts=[(0,-89),(83,-12),(0,105),(-83,-12)]
         for j,col in enumerate(['ff3e50','ffac25','dd253d','ffda45']):
             p(col,[(0,-12),pts[j],pts[(j+1)%4]])
+        self.haze(-16,-26,60,60,'fff2b1',.47)
+        for j in range(12):
+            r=j*pi/6
+            o(24*cos(r),-12+24*sin(r),4,9,'fff1b8',r+pi/2)
+        o(0,-12,13,13,'fff7bd')
         p('fff1b8',pts+[pts[0]],1,4)
         for j in range(2):p('fff3bf',[pts[j],pts[j+2]],1,3)
         prev=(0,105)
@@ -148,8 +208,11 @@ class Stage(Ravine):
           ('ffbb75','bc5b32','763330','9e4594')][kind]
         if kind!=1:self.haze(x,y,117*z,17*z,'40322a',.58)
         c.save()
+        if kind==0 and run:
+            y-=run*36*max(0,sin(10*t))**2
         c.translate(x,y)
         c.scale(d*z,z)
+        c.rotate(.083*run if kind!=1 else .13+.09*cos(5*t))
         gait=sin(13*t)
         if kind==4:
             c.save()
@@ -173,7 +236,9 @@ class Stage(Ravine):
                 p(dark,[(sign*25,-60),(dx,dy)],1,26)
                 o(dx+6,dy,24,13,mid if sign<0 else light)
         c.translate(0,-run*9*abs(gait)+2*sin(4*t+kind))
-        o(0,-76,62,71,g(-144,146,light,mid,dark))
+        o(0,-76,63,72,"644131")
+        o(0,-76,62,71,self.volume(0,-76,70,light,mid,dark))
+        self.fur(0,-76,54,61,kind+7)
         o(13,-67,42,51,g(-116,106,'fff9db','efbf83'))
         if kind==3:
             o(-37,-77,66,65,g(-143,130,'b09043','67522c','323e26'))
@@ -185,21 +250,32 @@ class Stage(Ravine):
             for side in (-1,1):
                 c.save()
                 c.translate(-16,-88)
-                c.rotate(side*.87*sin(15*t))
+                c.rotate(side*.95*sin(13*t))
                 for j in range(3):
                     o(-66,-j*18,87-j*8,19,g(-60,73,light,mid,dark),.12*j)
+                    p("bff9fb",[(-140+j*10,-j*19),(-82,-j*16)],.52,2)
                 c.restore()
         else:
             for sign in (-1,1):
                 hand=78 if sign==1 else -51
                 yy=-118 if sign==1 else -44
                 if sign==1:
-                    hand-=24*run*gait
-                    yy+=45*(1-reach)+12*run*gait
+                    hand-=24*run*gait*(1-reach)
+                    yy+=45*(1-reach)+12*run*gait*(1-reach)
+                    hx,hy=c.user_to_device(hand,yy)
+                    self.grips[kind]=(hx/self.scale,hy/self.scale)
+                else:
+                    hand+=run*26*gait
+                    yy-=run*17*(1+gait)
                 p(mid,[(sign*39,-102),(sign*58,-86,hand,yy+12,hand,yy)],1,27)
-                o(hand,yy,16,16,light)
+                o(hand,yy,18,17,self.volume(hand,yy,19,light,mid,dark))
+                for digit in (-1,0,1):
+                    o(hand+digit*8,yy-8,5.6,7,light)
         p(scarf,[(-41,-128),(-109,-138+8*sin(9*t)),(-85,-115),(-94,-104),(-39,-112)])
-        o(6,-126,60,18,scarf)
+        o(6,-126,61,19,scarf)
+        p("ffffff",[(-48,-121),(-25,-107,29,-108,57,-121)],.58,2)
+        o(-40,-119,12,11,scarf)
+        o(-43,-122,6,3,"ffffff",-.5,.3)
         c.translate(10,-187+3*sin(t*4))
         c.rotate(.052*sin(4*t+kind))
         if kind==0:
@@ -213,15 +289,33 @@ class Stage(Ravine):
                 p('853932',[(j*60,-34),(j*57,-84),(j*30,-48)])
         if kind==1:
             for j in range(3):o(-29+j*13,-62,11,35,mid,-.9+j*.2)
-        o(0,0,79,67,g(-67,138,light,mid,dark))
-        o(12,28,63,36,'fff2d5' if kind!=3 else 'c5dd6c')
+        # Cheek tufts, a curved jaw and a lit forehead.
+        outline=[(-76,4),(-88,-40,-46,-71,-6,-69),(55,-72,83,-30,76,8),
+                 (84,21),(77,20),(83,32),(65,35),(44,76,-22,78,-57,46),
+                 (-81,38),(-74,32),(-88,24),(-76,19)]
+        p(self.volume(0,-4,81,light,mid,dark),outline)
+        p("572d29",outline+[outline[0]],.66,1.45)
+        self.fur(0,-6,69,55,kind)
+        if kind!=3:
+            p(light,[(-30,-59),(-23,-75,-42,-82,-40,-84),(-21,-83,-11,-75,-7,-67),
+                     (-8,-78,-13,-83,-17,-88),(8,-82,12,-76,15,-64)])
+        p(g(6,62,"fff9e5","efc597" if kind!=3 else "bede75"),
+          [(-57,15),(-31,36,-18,3,12,9),(47,9,48,27,74,12),(76,63,-32,93,-57,15)])
+        if kind in (0,2,4):
+            for j in (-1,1):
+                for dy in (-6,1,9):
+                    p("64352b",[(16+j*38,27+dy),(16+j*86,24+dy*1.85)],.59,.95)
         for j in (-1,1):
             ex=13+j*34
             blink=max(.07,min(1,abs((t+.4*kind)%2.64-2.21)*10))
             o(ex,-6,17,23*blink,'fffef6')
-            o(ex+3,-5,12,18*blink,'38252c')
+            o(ex+3,-5,12,18*blink,g(-21,33,'26192a','814524','d29149'))
             o(ex+5,-3,8,12*blink,'181c2c')
-            if blink>.3:o(ex+7,-12,4,5,'ffffff')
+            if blink>.3:
+                o(ex+7,-12,4,5,'ffffff')
+                o(ex-1,1,1.8,2,'fffce9')
+            else:
+                p('3a2430',[(ex-16,-6),(ex-5,0,ex+6,0,ex+16,-6)],1,3)
             o(ex-4,23,12,6,'fc8e72',0,.58)
             p('55312d',[(ex-12,-34),(ex-5,-41,ex+4,-41,ex+10,-36)],.87,3)
         gap=min(1,float(vol[self.k])*8) if talk else 0
@@ -238,6 +332,7 @@ class Stage(Ravine):
 
     def scene(self,k):
         self.k=k
+        self.grips={}
         i=k//72
         t=(k%72)/24
         q=t/3
@@ -247,14 +342,26 @@ class Stage(Ravine):
         c.set_source_surface(backs[i].s,0,0)
         c.paint()
         c.restore()
+        if i==3:
+            # Animated highlights and local reflections from the same ravine as River Family.
+            rng=random.Random(46)
+            for x,y,h,w,d in [(922,140,147,117,-26),(804,306,154,44,-42),(891,306,154,96,-35),(966,306,154,25,-13)]:
+                for _ in range(74):
+                    a=rng.uniform(-.48,.48)
+                    v=(rng.random()+t*.92)%1
+                    self.path("ffffff",[(x+a*w+(d+a*w*.32)*r**1.4,y+h*r*r) for r in (v,min(1,v+.07))],.54,2)
+            self.pool(460)
+            for x in (30,1160,1277):
+                self.stone(x,563,226,109)
+                self.herb(x,478,131)
         A,K=self.actor,self.kite
         if i==0:
             f=ease((t-.4)/2.6)
-            A(0,320+150*f,596,1.12,1,f,1,True)
-            K(743+655*f,201-159*f+22*sin(4*t),1.05,.28+.23*sin(5*t),(409+150*f+686*f**2,462-229*f))
+            A(0,320+150*f,596,1.27,1,f,1,True)
+            K(743+655*f,201-159*f+22*sin(4*t),1.05,.28+.23*sin(5*t),(419+150*f+686*f**2,446-229*f))
         elif i==1:
             K(675+551*q,279+86*q+26*sin(5*t),.78,.42,(422+518*q,372+120*q))
-            A(1,155+595*q,344+56*sin(5*t),.86,1,0,0,True)
+            A(1,182+565*q,376+54*sin(5*t),1.05,1,0,0,True)
         elif i==2:
             A(0,73+560*q,548,.71,1,1)
             A(2,318+717*q,606,1.23,1,1,1,True)
@@ -263,39 +370,64 @@ class Stage(Ravine):
         elif i==3:
             f=ease(t/1.26)
             self.stone(350,655,365,98,False)
-            A(3,363,577,1.05,1,0,1,True)
-            K(827+115*f,144+84*f+14*sin(4*t),.95,.17*sin(t*5),(683-238*f,115+338*f))
+            A(3,363,577,1.27,1,0,1,True)
+            K(827+115*f,144+84*f+14*sin(4*t),.95,.17*sin(t*5),(683*(1-f)+f*self.grips[3][0],115*(1-f)+f*self.grips[3][1]))
             for n in range(3):
-                self.oval(341,656+n*9,115+9*sin(t*5+n),3,'bdfff2',0,.65)
+                self.path('bdfff2',[(185,655+n*7),(274,664+n*8,359,665+n*8,503+14*sin(t*3+n),655+n*7)],.55,1.8)
         elif i==4:
             f=ease(t/2)
             A(0,947,592,1.04,-1,0,1)
             A(4,218+564*f,591,1,1,1-f,1,True)
-            K(467+397*f,124+19*sin(t*3),.72,.22*sin(4*t),(296+564*f+6*ease((t-2)*3),472-3*ease((t-2)*3)))
+            swap=ease((t-2)*3)
+            grip=tuple(a+(b-a)*swap for a,b in zip(self.grips[4],self.grips[0]))
+            K(467+397*f,135+15*sin(t*3),.72,.22*sin(4*t),grip)
         else:
             for j,(kind,x,z) in enumerate([(2,192,.83),(3,386,.79),(4,1034,.83),(0,592,.93)]):
                 A(kind,x,593-34*max(0,sin(5*t+j))**3,z,1 if x<750 else -1,0,1,kind==0)
             A(1,224+204*q,238+25*sin(4*t),.55)
-            K(738+236*q,194-64*q+16*sin(4*t),.8,.2*sin(5*t),(665,483-34*max(0,sin(5*t+3))**3))
+            K(738+236*q,194-64*q+16*sin(4*t),.8,.2*sin(5*t),self.grips[0])
+        for n in range(28):
+            a=n*15.103
+            self.haze(640+611*sin(a+t*.105),320+285*sin(2*a+t*.27),5,5,'fff09a',.67*sin(a+t*3)**2)
+        for edge in (0,1280):
+            self.haze(edge,713,317,293,'082a37',.51)
+        # Ease the camera toward the catch and exchange. Follow the runners.
+        z=[1+.065*q,1.07,1.09,1+.12*ease(q),1+.19*ease(q),1.082-.08*q][i]
+        cx=[350,1280*q,1280*q,477,848,612][i]
+        cy=[335,312,462,374,173,320][i]
+        out=cairo.ImageSurface(cairo.FORMAT_ARGB32,1920,1080)
+        lens=cairo.Context(out)
+        lens.translate((1-z)*cx*self.scale,(1-z)*cy*self.scale)
+        lens.scale(z,z)
+        lens.set_source_surface(self.s,0,0)
+        lens.paint()
+        self.s=out
         self.s.flush()
-        return bytes(self.s.get_data())
+        return bytes(out.get_data())
 
 def render(k):
-    return Stage(k/24,scale=1).scene(k)
+    return Stage(k/24,scale=1.5).scene(k)
 
 if __name__=='__main__':
     vol=audio()
-    backs=[Stage(0,seed=57+i,scale=1) for i in range(6)]
-    for i,b in enumerate(backs): b.landscape(i)
+    backs=[Stage(0,seed=57+i,scale=1.5) for i in range(6)]
+    def paint(i):
+        b=backs[i]
+        b.landscape(i)
+        return bytes(b.s.get_data())
+    with mp.get_context('fork').Pool(4) as pool:
+        for b,buf in zip(backs,pool.imap(paint,range(6))):
+            b.s.get_data()[:]=buf
+            b.s.mark_dirty()
     import sys
     if '--test' in sys.argv:
         for i in range(6):
-            s=Stage(0,scale=1)
+            s=Stage(0,scale=1.5)
             s.scene(i*72+38)
             s.s.write_to_png(f'shot{i}.png')
     else:
-        style='FontName=Noto Sans Sinhala,FontSize=21,Bold=1,Outline=2,Shadow=1,MarginV=19'
-        cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1280x720 -r 24 -i - -i kite.wav -vf'.split()+["subtitles=kite.srt:force_style='"+style+"'"]+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Kite-Friends.mp4'.split()
+        style='FontName=Noto Sans Sinhala,FontSize=19,Bold=1,Outline=2,Shadow=1,MarginV=12'
+        cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1080 -r 24 -i - -i kite.wav -vf'.split()+["subtitles=kite.srt:force_style='"+style+"'"]+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Kite-Friends-HD.mp4'.split()
         with mp.get_context('fork').Pool(4) as pool,sp.Popen(cmd,stdin=sp.PIPE) as enc:
             for frame in pool.imap(render,range(432)):
                 enc.stdin.write(frame)
