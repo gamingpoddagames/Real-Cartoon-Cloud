@@ -1,0 +1,44 @@
+name: Andare sugar short preview
+on:
+  push:
+    branches: [2d-dialogue-preview]
+    paths: ['.github/workflows/andare-sugar-preview.yml', 'feature_films/render_andare_sugar.py', 'feature_films/andare_sugar_scene.json']
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  preview:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      CARTOON_PREVIEW: '1'
+      CARTOON_LANGUAGE: en-US
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: studio
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: c16e57f16e2e69ca075199f81ce20ca507348b05
+          path: cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg espeak-ng libcairo2-dev pkg-config fonts-noto-core
+          pip install pycairo cairosvg pillow numpy edge-tts imageio-ffmpeg av
+          echo "CARTOON_SINHALA_FONT=/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf" >> "$GITHUB_ENV"
+      - working-directory: cartoon/forest2d
+        run: |
+          cp ../../studio/feature_films/{render_andare_sugar,locomotion}.py .
+          python -m py_compile render_andare_sugar.py
+          python render_andare_sugar.py ../../studio/feature_films/andare_sugar_scene.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: andare-sugar-preview
+          path: cartoon/forest2d/sugar_output/andare-sugar.mp4
+          if-no-files-found: error
