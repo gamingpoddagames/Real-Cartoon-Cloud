@@ -300,7 +300,7 @@ class Ravine:
             self.path('d5e567',[(0,0),(0,-h*.36,-h*.06,-h*.74,h*.23,-h)],.44,1)
             c.restore()
 
-    def render(self,draw,x=443,feet=621,depth=52):
+    def render(self,draw,actor_x=443,feet=621,depth=52):
         shore=460
         self.forest()
         self.cliff(shore)
@@ -308,7 +308,7 @@ class Ravine:
         for x,y,h in [(108,527,111),(1236,523,146),(1147,703,114),(1247,724,167),(67,741,142),(221,742,56)]:
             self.stone(x,y,h*1.86,h)
             self.herb(x-23,y-h*.72,h*.89)
-        self.wade(draw,x,feet,depth)
+        self.wade(draw,actor_x,feet,depth)
         for x in (-8,142,268,1081,1228,1271):
             self.herb(x,768,self.u(95,212))
         self.ripples(97,530,110,5,46,'88c6ab')
