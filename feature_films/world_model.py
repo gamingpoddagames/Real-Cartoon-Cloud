@@ -24,13 +24,15 @@ class World:
   for e in self.entities.values():
    if len(e.position)!=3 or not all(math.isfinite(v) for v in e.position):
     errors.append((e.id,"invalid position"));continue
-   if e.kind in {"tree","building","rock","person","animal","vehicle"} and not e.support and e.medium not in {"water","airborne"}:
+   if e.kind in {"tree","building","rock","person","animal","vehicle"} and not e.support and not (e.kind in {"person","animal","vehicle","rock"} and e.medium in {"water","airborne"}):
     errors.append((e.id,"missing physical support"))
    if e.support:
     s=self.entities.get(e.support)
     if not s:errors.append((e.id,"unknown support"))
     elif e.support==e.id:errors.append((e.id,"self support"))
     elif abs(e.position[2]-s.position[2])>.1:errors.append((e.id,"support elevation mismatch"))
+   if e.kind=="tree" and e.support and e.support in self.entities and self.entities[e.support].kind not in {"terrain","soil"}:
+    errors.append((e.id,"tree requires soil support"))
    if e.kind=="waterflow":
     s=self.entities.get(e.source);d=self.entities.get(e.target)
     if not s or not d:errors.append((e.id,"watercourse requires source and destination"))
