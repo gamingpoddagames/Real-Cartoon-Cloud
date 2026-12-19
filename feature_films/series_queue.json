@@ -12,7 +12,7 @@
         "https://archive.roar.media/sinhala/main/identities/legendary-lankan-comedian-cum-poet-andare?p=126558",
         "https://www.malkakulu.com/2011/11/blog-post_8503.html"
       ],
-      "series_approved": true,
+      "series_approved": false,
       "thumbnail_scene": 3,
       "scenes": [
         {
@@ -300,6 +300,481 @@
               "n": "narrator",
               "si": "එදා රජ සභාවේ අන්දරේගේ තේරවිල්ල ගැන හැමෝම කතා කළා. ඒ කතාව ජන වහරටත් එකතු වුණා.",
               "en": "turtle-riddle-4-4",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "andare-folk-locked-door-well",
+      "title": "අන්දරේගේ දොර වැහුණේ කාටද?",
+      "english_title": "ANDARE AND THE LOCKED DOOR",
+      "genre": "andare folklore",
+      "category": "andare",
+      "story_type": "traditional_folktale",
+      "folk_key": "andare-locked-door-well",
+      "sources": [
+        "https://edudept.sp.gov.lk/wisdom-cloud/pluginfile.php/1404/mod_resource/content/2/Grade%206%20English%20Self%20Study%20Pack.pdf#page=69"
+      ],
+      "series_approved": true,
+      "thumbnail_scene": 4,
+      "title_aliases": [
+        "අන්දරේ ළිඳට පැන්න හැටි",
+        "අන්දරේ සහ බිරිඳ",
+        "අන්දරේ ලිඳට ගලක් දැමූ හැටි",
+        "Andare and his wife",
+        "Andare and the well"
+      ],
+      "scenes": [
+        {
+          "env": "hut_inside",
+          "cast": [
+            "andare",
+            "wife"
+          ],
+          "positions": [
+            350,
+            920
+          ],
+          "time_of_day": "night",
+          "motion": {
+            "andare": [
+              [
+                115,
+                625
+              ],
+              [
+                [
+                  0,
+                  [
+                    350,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "හවස ඉර බහිද්දී අන්දරේගේ බිරිඳ බත් බෙදන්න ලෑස්ති වුණා. ඒත් අන්දරේ තවමත් රජවාසලේ.",
+              "en": "locked-door-0-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "ඊයෙත් මං බත් හැළිය දෙපාරක් රත් කළා. අදත් ඉතින් ඒ වැඩේම තමයි.",
+              "en": "locked-door-0-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "narrator",
+              "si": "එදා අන්දරේ ගෙදර ආවේ ගමේ හැම පහනක්ම නිවුණට පස්සේ.",
+              "en": "locked-door-0-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "අද රජතුමා මට යන්න දුන්නෙම නැහැනේ. කතාවක් ඉවර වුණාම තව එකක් කියන්න කිව්වා.",
+              "en": "locked-door-0-3",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "ඉතින් හෙටවත් වේලාසනින් එනවද? මටත් තියෙනවා ඔයාට කියන්න කතා.",
+              "en": "locked-door-0-4",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "හෙට නම් ඉරට කලින් මං ගෙදර. ඔන්න බලාගන්නකෝ!",
+              "en": "locked-door-0-5",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "court",
+          "cast": [
+            "andare",
+            "king"
+          ],
+          "positions": [
+            350,
+            920
+          ],
+          "time_of_day": "sunset",
+          "motion": {
+            "andare": [
+              [
+                115,
+                625
+              ],
+              [
+                [
+                  0,
+                  [
+                    350,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "පහුවදා හවස් වෙද්දී අන්දරේ දොර දිහා බලනවා රජතුමා දැක්කා.",
+              "en": "locked-door-1-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "king",
+              "si": "මොකද අන්දරේ, අද දොර ළඟත් කවටයෙක් ඉන්නවද?",
+              "en": "locked-door-1-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "නැහැ දේවයන් වහන්ස. මං අද ඉරත් එක්ක ඔට්ටුවක් ඇල්ලුවා. කවුද ඉස්සෙල්ලා ගෙදර යන්නේ කියලා.",
+              "en": "locked-door-1-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "king",
+              "si": "එහෙම නම් ඉක්මන් කරනවා හොඳයි. ඉර නම් දැන් කන්දෙන් බාගයක්ම බැහැලා!",
+              "en": "locked-door-1-3",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "narrator",
+              "si": "ඒ කතාවට සභාවම හිනා වුණා. අන්දරේ තවත් කතාවක් පටන් ගත්තා. ඔට්ටුව අමතක වුණා.",
+              "en": "locked-door-1-4",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "mud_house",
+          "cast": [
+            "andare",
+            "wife"
+          ],
+          "positions": [
+            350,
+            920
+          ],
+          "time_of_day": "night",
+          "motion": {
+            "andare": [
+              [
+                115,
+                625
+              ],
+              [
+                [
+                  0,
+                  [
+                    350,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "රෑ බෝ වෙලා ගෙදර ආපු අන්දරේ දොරට තට්ටු කළා. අද නම් දොරට අගුල දාලා.",
+              "en": "locked-door-2-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "අනේ දොර අරින්නකෝ. මං මේ අන්දරේ!",
+              "en": "locked-door-2-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "ඒක වෙන්න බැහැ. අපේ අන්දරේ එන්නේ ඉර බහින්න කලින් කියලයි මට කිව්වේ.",
+              "en": "locked-door-2-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "ඉරට කන්ද උඩින් යන්න පුළුවන්නේ. මට කන්ද වටෙන් එන්න වුණා.",
+              "en": "locked-door-2-3",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "එහෙනම් ඉර ආයෙත් එනකල් ඔය බංකුවට වෙලා ඉන්නකෝ.",
+              "en": "locked-door-2-4",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "narrator",
+              "si": "අන්දරේ බංකුවේ ඉඳගෙන මිදුල දිහා බැලුවා. හඳ එළියට ළිඳ ළඟ පුංචි ගලක් දිලිසුණා.",
+              "en": "locked-door-2-5",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "well",
+          "cast": [
+            "andare",
+            "wife"
+          ],
+          "positions": [
+            350,
+            920
+          ],
+          "time_of_day": "night",
+          "motion": {
+            "wife": [
+              [
+                1130,
+                625
+              ],
+              [
+                [
+                  3,
+                  [
+                    920,
+                    625
+                  ]
+                ]
+              ]
+            ],
+            "andare": [
+              [
+                350,
+                625
+              ],
+              [
+                [
+                  3,
+                  [
+                    110,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "අන්දරේට උපායක් මතක් වුණා. එයා ගල අරගෙන ළිඳට දැම්මා. ජබොස්!",
+              "en": "locked-door-3-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "අයියෝ! මෙන්න මං නැතෝ!",
+              "en": "locked-door-3-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "ඒ මොකක්ද ඒ සද්දෙ? අන්දරේ, ඔයා කොහෙද?",
+              "en": "locked-door-3-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "narrator",
+              "si": "බිරිඳ කලබල වෙලා දොර ඇරගෙන එළියට දිව්වා. අන්දරේ ඒ අතරේ හෙමිහිට ගේ ඇතුළට රිංගුවා.",
+              "en": "locked-door-3-3",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "අන්දරේ! අනේ කතා කරන්නකෝ. මට හරි බයයි.",
+              "en": "locked-door-3-4",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "narrator",
+              "si": "එතකොටම ගේ පැත්තෙන් අගුල වැටෙන සද්දයක් ඇහුණා.",
+              "en": "locked-door-3-5",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "mud_house",
+          "cast": [
+            "andare",
+            "wife"
+          ],
+          "positions": [
+            350,
+            920
+          ],
+          "time_of_day": "night",
+          "motion": {
+            "andare": [
+              [
+                115,
+                625
+              ],
+              [
+                [
+                  0,
+                  [
+                    350,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "wife",
+              "si": "කවුද ඔය ඇතුළේ ඉඳන් දොර වැහුවේ?",
+              "en": "locked-door-4-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "මං මේ ඉරට කලින් ගෙදර ආපු අන්දරේ. තවම හෙට ඉර පායලා නැහැනේ!",
+              "en": "locked-door-4-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "එතකොට ළිඳට වැටුණේ කවුද?",
+              "en": "locked-door-4-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "මට වඩා හුඟක් පොඩි කෙනෙක්. මිදුලේ තිබුණු ගල් කැටයක්.",
+              "en": "locked-door-4-3",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "ඒ ගල් කැටේට කියන්න මං හොඳටම බය වුණා කියලා. දැන්වත් දොර අරිනවද?",
+              "en": "locked-door-4-4",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "narrator",
+              "si": "බිරිඳගේ කටහඬ ඇහුණම අන්දරේට තේරුණා විහිළුව දුර ගියා වැඩියි කියලා. එයා දොර ඇරියා.",
+              "en": "locked-door-4-5",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "hut_inside",
+          "cast": [
+            "andare",
+            "wife"
+          ],
+          "positions": [
+            350,
+            920
+          ],
+          "time_of_day": "night",
+          "motion": {
+            "andare": [
+              [
+                115,
+                625
+              ],
+              [
+                [
+                  0,
+                  [
+                    350,
+                    625
+                  ]
+                ]
+              ]
+            ]
+          },
+          "ambient_extras": false,
+          "rows": [
+            {
+              "n": "andare",
+              "si": "මට සමාවෙන්න. මං හිතුවේ ඔයාටත් හිනා යයි කියලා.",
+              "en": "locked-door-5-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "ඔයා රජතුමාට දවස පුරාම කතා කියනවා. මට එක කතාවක් කියන්නවත් වෙලාවක් නැද්ද?",
+              "en": "locked-door-5-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "අද මං අහගෙන ඉන්නම්. කෝ බලන්න ඔයාගේ කතාව.",
+              "en": "locked-door-5-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "එකමත් එක රටක හිටියා ඉරත් එක්ක තරගෙට දුවලා පැරදුණු කවටයෙක්.",
+              "en": "locked-door-5-3",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "andare",
+              "si": "අන්න ඒ කතාවේ ඉතුරු ටික නම් මං අහලා නැහැ!",
+              "en": "locked-door-5-4",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "narrator",
+              "si": "දෙන්නම හිනා වුණා. එදා රෑ කතාව කිව්වේ බිරිඳ. අන්දරේ තමයි තව කතාවක් ඉල්ලුවේ.",
+              "en": "locked-door-5-5",
               "act": "talk",
               "laugh": []
             }

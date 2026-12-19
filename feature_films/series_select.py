@@ -9,6 +9,15 @@ def key(s):
 def script_key(s):
     rows=[(r['n'],unicodedata.normalize('NFC',r['si']).strip()) for sc in s['scenes'] for r in sc['rows']]
     return hashlib.sha256(json.dumps(rows,ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
+def same_plot(story, titles, used, folk):
+    if story.get('folk_key') != 'andare-locked-door-well':
+        return False
+    # Older uploads can have a different title and no series markers.
+    clues = ('ළිඳ','ලිඳ','ළිද','ලිද','දොර','ජබොස්','මං නැතෝ','මන් නැතෝ',
+             'බිරිඳ','බිරිද','භාර්යාව','ගෙදර එන්න පරක්කු','well','lockeddoor','wife','linda','lindata')
+    return any(key(clue) in title for title in titles | {key(v) for v in used | folk}
+               for clue in clues)
+
 def main():
     kind=os.environ['FEATURE_KIND'];assert kind in ('andare','jungle')
     bank=json.loads(pathlib.Path('studio/feature_films/series_queue.json').read_text(encoding='utf-8'))[kind]
@@ -26,9 +35,14 @@ def main():
         page=api.playlistItems().list(part='contentDetails',playlistId=playlist,maxResults=50,pageToken=token).execute()
         ids=[r['contentDetails']['videoId'] for r in page.get('items',[])]
         if ids:
-            for item in api.videos().list(part='status,snippet',id=','.join(ids)).execute()['items']:
+            videos=api.videos().list(part='status,snippet',id=','.join(ids)).execute()['items']
+            if {v['id'] for v in videos} != set(ids):
+                raise RuntimeError('Incomplete YouTube history; refusing to select a story')
+            for item in videos:
                 sn=item['snippet'];lines=sn.get('description','').splitlines()
                 titles.add(key(sn['title']))
+                titles.add(key(sn['title'].replace('|',' ')))
+                titles.update(key(part) for part in sn['title'].split('|') if len(key(part)) >= 6)
                 for marker,dest in [('RealCartoonStory:',used),('RealCartoonScriptSHA256:',scripts),('RealCartoonFolk:',folk)]:
                     dest.update(x[len(marker):] for x in lines if x.startswith(marker))
                 if item['status']['privacyStatus']=='public' and datetime.datetime.fromisoformat(sn['publishedAt'].replace('Z','+00:00')).astimezone(datetime.timezone(datetime.timedelta(hours=5,minutes=30))).date()==today:
@@ -49,7 +63,8 @@ def main():
         if kind=='andare' and any(word in key(s['title']) for word in ('සීනි','සිනී')):continue
         if kind=='andare':
             if s.get('story_type')!='traditional_folktale' or not s.get('sources') or not s.get('folk_key'):continue
-            if s['folk_key'] in folk:continue
+            if s['folk_key'] in ('andare-lifting-stone','andare-king-turtle-riddle'):continue
+            if s['folk_key'] in folk or same_plot(s,titles,used,folk):continue
         if s['id'] in used or script_key(s) in scripts:continue
         if any(key(t) in titles for t in [s['title'],*s.get('title_aliases',[])]):continue
         eligible.append(s)
