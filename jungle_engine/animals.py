@@ -1,5 +1,20 @@
 import math,random,cairo
 import world_tumbling_hare as h
+# Support both an installed preview and the repository checkout.
+try:
+ from locomotion import walk
+except ModuleNotFoundError:
+ try:
+  from feature_films.locomotion import walk
+ except ModuleNotFoundError:
+  # Older stand-alone bundles do not ship the feature_films directory.
+  def walk(t,speed,offset=0,rate=1.5,depth=False,height=15,span=66,contact=.64):
+   stride=min(span,abs(speed)/rate)
+   if not stride:return 0.,0.
+   phase=(t*abs(speed)/stride+offset)%1
+   u=max(0,(phase-contact)/(1-contact))
+   dx=stride*(contact*.5-phase+u*u*(3-2*u))
+   return (0 if depth else dx),-height*min(1,abs(speed)/60)*math.sin(math.pi*u)**2
 # Original vector finishing pass: dappled canopy, layered foliage and forest floor.
 from animate import shape, line, ell, src
 import random
@@ -274,9 +289,8 @@ def elephant_reference(c,x,y,t,face,z,v,m=0):
    c.set_source_rgba(.94,.87,.75,.12);c.move_to(xx,yy+1);c.curve_to(xx+3,yy-1,xx+6,yy+3,xx+9,yy+1);c.stroke()
   c.restore()
  def leg(xx,phase,far):
-  q=(t/1.05+phase)%1;strength=min(1,max(0,v)/55)
-  dx=16*strength*math.sin(math.tau*q);lift=9*strength*max(0,math.sin(math.tau*q))
-  foot=xx+dx;fy=-lift
+  dx,dy=walk(t,v/z,phase,rate=1/1.05,height=9,span=52,contact=.69)
+  foot=xx+dx;fy=dy
   if not far:
    c.push_group()
   skin([('M',xx-16,-91),('C',xx-21,-66,foot-15,-32,foot-17,fy-12),('C',foot-22,fy-1,foot-9,fy+1,foot+14,fy),('C',foot+21,fy-2,foot+17,fy-13,foot+16,fy-24),('C',foot+11,-54,xx+24,-75,xx+19,-91),('Z',)],(xx-20,-80,xx+25,0), '#9c8d80' if far else light,'#786b60' if far else mid,dark)
@@ -329,9 +343,8 @@ def elephant_depth(c,x,y,t,z,v,m,front=True):
  edge='#554941';mid='#9b8b7e';light='#cdbeb0';dark='#65594e'
  strength=min(1,max(0,v)/55)
  def leg(xx,phase,far):
-  q=t/1.05+phase
-  lift=9*strength*max(0,math.sin(math.tau*q))
-  fy=(-15 if far else 0)-lift
+  _,dy=walk(t,v/z,phase,rate=1/1.05,depth=True,height=9,span=52,contact=.69)
+  fy=(-15 if far else 0)+dy
   coat='#807267' if far else mid
   shape(c,[('M',xx-15,-86),('C',xx-20,-60,xx-13,fy-25,xx-17,fy-9),('Q',xx-19,fy,xx,fy),('Q',xx+19,fy,xx+17,fy-9),('C',xx+13,fy-25,xx+20,-60,xx+15,-86),('Z',)],coat,edge,1.2)
   for k in range(3):ell(c,xx-9+k*9,fy-4,4,3.5,'#c8b7a4',edge,.6)
@@ -371,4 +384,3 @@ def elephant_depth(c,x,y,t,z,v,m,front=True):
   shape(c,[('M',0,-107),('C',-4,-88,sway,-63,sway,-44)],None,dark,5)
   shaded(c,sway,-39,5,11,'#8a7560','#54443a','#392e27',edge)
  c.restore()
-
