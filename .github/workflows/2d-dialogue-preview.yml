@@ -45,10 +45,8 @@ jobs:
         run: |
           python - <<'PY'
           import json,pathlib,os
-          bank=json.loads(pathlib.Path('studio/feature_films/series_queue.json').read_text(encoding='utf-8'))['jungle']
-          candidates=[s for s in bank if s.get('series_approved') is True and len(s['scenes'])>=5]
-          assert candidates, 'No approved five-scene preview story'
-          story=max(candidates,key=lambda s:len({a[0] for sc in s['scenes'][:5] for a in sc['actors']}))
+          story=json.loads(pathlib.Path('studio/feature_films/new_dialogue_preview.json').read_text(encoding='utf-8'))['jungle']
+          assert len(story['scenes'])==6
           out=pathlib.Path('selected');out.mkdir(exist_ok=True)
           (out/'series_selected.json').write_text(json.dumps({'jungle':story},ensure_ascii=False),encoding='utf-8')
           with open(os.environ['GITHUB_OUTPUT'],'a') as f:f.write('id='+story['id']+'\n')
@@ -239,6 +237,19 @@ jobs:
           cp ../../studio/feature_films/{render_series,series_direction,finalize_series,cue_direction,canopy_camera,andare_direction,body_repair_2d,aerial_landscape,thumbnail_polish,cinematic_color,painted_forest,series_branding}.py .
           test "$(git hash-object body_repair_2d.py)" = '446e60334d0343b0f0ece37ce35b0ab1dee24ae2'
           python cinematic_color.py .
+          # Preview-only changes: retain all dialogue, including all six scenes.
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('render_series.py')
+          s=p.read_text()
+          old="duration>=90"
+          assert old in s
+          s=s.replace(old,"duration>=10")
+          old="  print('Multi-scene spoken preview:',picks,'speakers:',sorted(seen),flush=True)"
+          assert old in s
+          s=s.replace(old,"  picks=[(i,j) for i,sc in enumerate(scenes) for j in range(len(sc['rows']))]\n  print('Full new story preview:',picks,flush=True)")
+          p.write_text(s)
+          PY
           python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py series_branding.py
           python series_branding.py
           if [ "$SERIES_TEST" = '1' ]; then
@@ -249,7 +260,7 @@ jobs:
       - uses: actions/upload-artifact@v4
         if: steps.detect.outputs.run == 'true'
         with:
-          name: multi-scene-sinhala-preview
+          name: hidden-spring-new-cartoon
           path: |
             cartoon/forest2d/feature_output/series-review.mp4
             cartoon/forest2d/feature_output/thumbnail.jpg
