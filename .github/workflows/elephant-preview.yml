@@ -35,7 +35,8 @@ jobs:
         run: |
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
-          cp ../../studio/feature_films/{water_effects,painted_forest,object_materials}.py .
+          cp ../../studio/feature_films/{water_effects,painted_forest,object_materials,freeform_drawing}.py .
+          python -m py_compile freeform_drawing.py object_materials.py water_effects.py
           mkdir -p preview
           python - <<'PY'
           import cairo,math
