@@ -14,7 +14,10 @@ def landscape(c,t,seed=17):
   rock(c,x,y,r.uniform(65,120),r.uniform(45,85),seed+j)
 
  # Upper stream leads into the lip of the cliff.
- fill(c,[(810,106),(855,91),(940,106),(1015,124),(1000,150),(935,143),(875,128)],(.32,.61,.64))
+ fill(c,[(690,0),(790,0),(850,36),(920,65),(1000,140),(875,125),(830,75),(760,38)],(.32,.61,.64))
+ for j in range(9):
+  c.move_to(710+j*8,0);c.curve_to(790+j*7,45,840+j*9,62,880+j*13,130)
+  c.set_source_rgba(.78,.91,.88,.28);c.set_line_width(2);c.stroke()
  # Water curtain follows a curved trajectory from the lip to the basin.
  trace(c,[('M',875,125),('C',890,160,870,250,862,330),('C',850,410,830,460,800,500),('C',850,525,985,525,1030,500),('C',990,450,980,350,980,260),('C',980,200,1000,160,1000,140),('Z',)])
  g=cairo.LinearGradient(850,130,1020,510)
