@@ -112,17 +112,22 @@ def background(i,wet=False):
     r=random.Random(7019+i*331)
     s=cairo.ImageSurface(cairo.FORMAT_RGB24,W,H);c=cairo.Context(s)
     grad(c,0,0,0,560,[(0,'#b4d7ba'),(.32,'#c5e6d2'),(.72,'#7baea3'),(1,'#538b79')]);c.paint()
+    if wet:
+        from tree_growth import tree as grown_tree
+        for layer in range(2):
+            bank=350+layer*115
+            fill(c,[('M',0,bank-18),('C',350,bank-45,750,bank+15,1280,bank-28),('L',1280,720),('L',0,720),('Z',)],['#547d60','#405e38'][layer])
+            for k in range(10):
+                grown_tree(c,k*145-25,bank+8,r.uniform(260,430),701+k+layer*30)
+        for k in range(45):
+            plant(c,r.uniform(0,1280),r.uniform(455,490),r.uniform(12,38),r)
+        return s
     # Atmospheric perspective: fine blue-green distant trunks, no flat wall.
     for layer in range(2):
         for k in range(11):
             x=k*130+r.uniform(-60,60);y=380+layer*48+r.uniform(-15,20)
             tree(c,x,y,r.uniform(180,310),r.uniform(4,11),r,True)
         g=cairo.LinearGradient(0,30,0,480);g.add_color_stop_rgba(0,.73,.9,.81,.12);g.add_color_stop_rgba(1,.61,.83,.79,.36 if layer==0 else .17);c.set_source(g);c.paint()
-    if wet:
-        from tree_growth import tree as grown_tree
-        for k in range(9):
-            grown_tree(c,k*155-35,490,r.uniform(330,490),701+k)
-        return s
     # Middle canopy. Deliberate gaps admit sunlight.
     for x,h,w in [(-15,440,30),(170,415,23),(405,470,24),(665,455,29),(920,425,22),(1190,470,30)]:
         tree(c,x+r.uniform(-32,32),485+r.uniform(-25,22),h,w,r)
