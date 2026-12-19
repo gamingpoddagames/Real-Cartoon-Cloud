@@ -1,0 +1,100 @@
+{
+  "title": "අන්දරේගේ සීනි කතාව",
+  "scenes": [
+    {
+      "environment": "court",
+      "duration": 26,
+      "actors": [
+        {
+          "id": "andare",
+          "species": "human",
+          "position": [
+            240,
+            590
+          ]
+        },
+        {
+          "id": "king",
+          "species": "human",
+          "position": [
+            950,
+            590
+          ]
+        }
+      ],
+      "objects": [
+        {
+          "id": "sugar",
+          "type": "sugar_tray",
+          "position": [
+            650,
+            470
+          ]
+        }
+      ],
+      "actions": [
+        {
+          "actor": "andare",
+          "action": "walk",
+          "start": 0,
+          "end": 4,
+          "target": [
+            490,
+            590
+          ]
+        },
+        {
+          "actor": "andare",
+          "action": "inspect",
+          "start": 4,
+          "end": 8,
+          "target": "sugar"
+        },
+        {
+          "actor": "andare",
+          "action": "reach",
+          "start": 12,
+          "end": 14,
+          "target": "sugar"
+        },
+        {
+          "actor": "andare",
+          "action": "eat",
+          "start": 14,
+          "end": 17,
+          "target": "sugar"
+        },
+        {
+          "actor": "king",
+          "action": "idle",
+          "start": 23,
+          "end": 26
+        }
+      ],
+      "dialogue": [
+        {
+          "actor": "andare",
+          "start": 4,
+          "end": 8,
+          "si": "මහරජතුමනි, මේ මොනවාද?",
+          "en": "Your Majesty, what is this?"
+        },
+        {
+          "actor": "king",
+          "start": 8,
+          "end": 12,
+          "si": "අන්දරේ, ඔය වැලි.",
+          "en": "Andare, that is sand."
+        },
+        {
+          "actor": "andare",
+          "start": 17,
+          "end": 23,
+          "si": "මහරජතුමනි, මෙච්චර රස වැලි කොහෙන්ද හොයාගත්තේ?",
+          "en": "Your Majesty, where did you find such delicious sand?"
+        }
+      ],
+      "camera": "wide"
+    }
+  ]
+}
