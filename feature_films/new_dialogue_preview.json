@@ -1,0 +1,363 @@
+{
+  "jungle": {
+    "id": "jungle-hidden-spring-rescue",
+    "title": "කැලෑවේ සැඟවුණු දිය උල්පත",
+    "english_title": "THE HIDDEN SPRING",
+    "category": "animal",
+    "genre": "animal adventure",
+    "story_type": "original_animal_fable",
+    "series_approved": true,
+    "thumbnail_scene": 4,
+    "scenes": [
+      {
+        "env": "clearing",
+        "actors": [
+          [
+            "andare",
+            "monkey",
+            330,
+            625,
+            1.9
+          ],
+          [
+            "wife",
+            "parrot",
+            1040,
+            260,
+            1.5
+          ]
+        ],
+        "starts": {
+          "andare": [
+            265,
+            625
+          ]
+        },
+        "motion": [
+          [
+            0,
+            "andare",
+            330,
+            625,
+            "walk"
+          ]
+        ],
+        "perches": [
+          [
+            1040,
+            260
+          ]
+        ],
+        "rows": [
+          {
+            "n": "andare",
+            "si": "ගිරවෝ, අපේ කැලෑවේ පුංචි දිය උල්පත අද හිඳිලා. අපි බලන්න යමු.",
+            "en": "spring-rescue-0-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "wife",
+            "si": "මම උඩින් බලන්නම්. අර ගල් කන්ද ළඟ වතුර දිලිසෙනවා.",
+            "en": "spring-rescue-0-1",
+            "act": "talk",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "ridge",
+        "actors": [
+          [
+            "andare",
+            "monkey",
+            330,
+            625,
+            1.9
+          ],
+          [
+            "king",
+            "bear",
+            830,
+            625,
+            1.65
+          ]
+        ],
+        "starts": {
+          "andare": [
+            265,
+            625
+          ]
+        },
+        "motion": [
+          [
+            0,
+            "andare",
+            330,
+            625,
+            "walk"
+          ]
+        ],
+        "perches": [],
+        "rows": [
+          {
+            "n": "king",
+            "si": "වඳුරෝ, මම ගල් අතරේ හිරවුණු අත්තක් දැක්කා. ඒකෙන් වතුර පාර වැහිලා.",
+            "en": "spring-rescue-1-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "වලහෝ, අපි දෙන්නා එකතු වෙලා ඒ අත්ත අයින් කරමු.",
+            "en": "spring-rescue-1-1",
+            "act": "talk",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "river",
+        "actors": [
+          [
+            "king",
+            "bear",
+            830,
+            625,
+            1.65
+          ],
+          [
+            "farmer",
+            "tiger",
+            570,
+            625,
+            1.55
+          ]
+        ],
+        "starts": {
+          "king": [
+            765,
+            625
+          ]
+        },
+        "motion": [
+          [
+            0,
+            "king",
+            830,
+            625,
+            "walk"
+          ]
+        ],
+        "perches": [],
+        "rows": [
+          {
+            "n": "farmer",
+            "si": "වලහෝ, කලබල වෙන්න එපා. ගල උඩින් පරිස්සමෙන් එන්න. මම උදව් කරන්නම්.",
+            "en": "spring-rescue-2-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "හරි කොටියෝ, අපි එකට තල්ලු කරමු.",
+            "en": "spring-rescue-2-1",
+            "act": "talk",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "burrow",
+        "actors": [
+          [
+            "andare",
+            "monkey",
+            330,
+            625,
+            1.9
+          ],
+          [
+            "farmer",
+            "tiger",
+            570,
+            625,
+            1.55
+          ]
+        ],
+        "starts": {
+          "andare": [
+            265,
+            625
+          ]
+        },
+        "motion": [
+          [
+            0,
+            "andare",
+            330,
+            625,
+            "walk"
+          ]
+        ],
+        "perches": [],
+        "rows": [
+          {
+            "n": "andare",
+            "si": "මෙන්න දිග වැලක්! අපි ඒක අත්ත වටේ දාලා ඇදලා බලමු.",
+            "en": "spring-rescue-3-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "farmer",
+            "si": "හොඳ අදහසක්. එකයි දෙකයි තුනයි, අපි එකට අදිමු!",
+            "en": "spring-rescue-3-1",
+            "act": "talk",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "grove",
+        "actors": [
+          [
+            "andare",
+            "monkey",
+            330,
+            625,
+            1.9
+          ],
+          [
+            "king",
+            "bear",
+            830,
+            625,
+            1.65
+          ],
+          [
+            "farmer",
+            "tiger",
+            570,
+            625,
+            1.55
+          ],
+          [
+            "wife",
+            "parrot",
+            1040,
+            260,
+            1.5
+          ]
+        ],
+        "starts": {
+          "andare": [
+            265,
+            625
+          ]
+        },
+        "motion": [
+          [
+            0,
+            "andare",
+            330,
+            625,
+            "walk"
+          ]
+        ],
+        "perches": [
+          [
+            1040,
+            260
+          ]
+        ],
+        "rows": [
+          {
+            "n": "wife",
+            "si": "අන්න බලන්න! වතුර ආයෙත් ගලාගෙන එනවා. ඔයාලා හරිම දක්ෂයි.",
+            "en": "spring-rescue-4-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "අපි හැමෝම එකතු වුණු නිසයි මේ වැඩේ සාර්ථක වුණේ.",
+            "en": "spring-rescue-4-1",
+            "act": "talk",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "clearing",
+        "actors": [
+          [
+            "andare",
+            "monkey",
+            330,
+            625,
+            1.9
+          ],
+          [
+            "king",
+            "bear",
+            830,
+            625,
+            1.65
+          ],
+          [
+            "farmer",
+            "tiger",
+            570,
+            625,
+            1.55
+          ],
+          [
+            "wife",
+            "parrot",
+            1040,
+            260,
+            1.5
+          ]
+        ],
+        "starts": {
+          "andare": [
+            265,
+            625
+          ]
+        },
+        "motion": [
+          [
+            0,
+            "andare",
+            330,
+            625,
+            "walk"
+          ]
+        ],
+        "perches": [
+          [
+            1040,
+            260
+          ]
+        ],
+        "rows": [
+          {
+            "n": "farmer",
+            "si": "දැන් හැම සතෙකුටම වතුර බොන්න පුළුවන්. අපි මේ උල්පත රැකගමු.",
+            "en": "spring-rescue-5-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "ඔව් යාළුවනේ, එකමුතුකම තමයි අපේ ලොකුම ශක්තිය!",
+            "en": "spring-rescue-5-1",
+            "act": "talk",
+            "laugh": []
+          }
+        ]
+      }
+    ]
+  }
+}
