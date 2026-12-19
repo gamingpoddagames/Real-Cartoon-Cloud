@@ -2,7 +2,7 @@ name: Elephant character engine preview
 on:
   push:
     branches: [2d-dialogue-preview]
-    paths: ['.github/workflows/elephant-preview.yml', 'feature_films/tree_growth.py', 'feature_films/natural_environment.py', 'feature_films/world_geometry.py', 'feature_films/painted_forest.py', 'feature_films/scene_optics.py', 'feature_films/world_model.py', 'feature_films/object_materials.py', 'feature_films/freeform_drawing.py']
+    paths: ['feature_films/river_scene.py', 'jungle_engine/animals.py', '.github/workflows/elephant-preview.yml', 'feature_films/tree_growth.py', 'feature_films/natural_environment.py', 'feature_films/world_geometry.py', 'feature_films/painted_forest.py', 'feature_films/scene_optics.py', 'feature_films/world_model.py', 'feature_films/object_materials.py', 'feature_films/freeform_drawing.py']
   workflow_dispatch:
 permissions:
   contents: read
@@ -35,59 +35,19 @@ jobs:
         run: |
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
-          cp ../../studio/feature_films/{water_effects,painted_forest,object_materials,freeform_drawing,natural_environment,tree_growth,scene_optics,world_model,world_geometry}.py .
+          cp ../../studio/feature_films/{river_scene,water_effects,painted_forest,object_materials,freeform_drawing,natural_environment,tree_growth,scene_optics,world_model,world_geometry}.py .
           python -m py_compile freeform_drawing.py object_materials.py water_effects.py natural_environment.py tree_growth.py scene_optics.py
           python world_model.py
           python world_geometry.py
           mkdir -p preview
           python - <<'PY'
-          import cairo,math
-          from animal_rigs import draw_animal
-          from water_effects import waterfall,pool,water_contact
-          from painted_forest import jungle_world
-          from object_materials import rock
-          from natural_environment import landscape,basin,elephant_contacts
-          from tree_growth import tree
-          from scene_optics import reflection,depth_glaze,ground_shadow
-          import random
-          from world_model import World,Entity
-          from world_geometry import Camera,Terrain,downhill
-          camera=Camera()
-          bed=Terrain(((-8,.6),(-3,0),(3,0),(8,.7)))
-          actor=bed.anchor(-.375,2)
-          ax,ay=camera.project(*actor)
-          assert downhill([(3,0,5),(3,1,3),(3,2,0)])
-          world=World()
-          for e in (
-              Entity('bank','terrain',(0,0,0),fixed=True),
-              Entity('tree','tree',(0,0,0),support='bank'),
-              Entity('headwater','water',(0,0,12),fixed=True),
-              Entity('pool','water',(0,0,0),fixed=True),
-              Entity('falls','waterflow',(0,0,6),source='headwater',target='pool'),
-              Entity('elephant','animal',(0,0,0),medium='water')):
-              world.add(e)
-          world.require_valid()
-          for k in (0,24,48,72):
-              t=k/24
-              s,c=jungle_world(1,t,wet=True)
-              landscape(c,t)
-              snapshot=cairo.ImageSurface(cairo.FORMAT_RGB24,1280,720)
-              sc=cairo.Context(snapshot);sc.set_source_surface(s,0,0);sc.paint()
-              basin(c,t)
-              reflection(c,snapshot,510,t,depth=210)
-              ground_shadow(c,ax,ay,125,19)
-              draw_animal(c,'elephant',ax,ay,t,1.65,0,0,'right')
-              c.save()
-              c.move_to(0,590);c.curve_to(420,580,750,584,1280,600)
-              c.line_to(1280,720);c.line_to(0,720);c.close_path();c.clip()
-              basin(c,t,foreground=True)
-              c.restore()
-              depth_glaze(c,590)
-              # Stationary submerged feet do not generate splash particles.
-              # Contact splashes belong to moving limbs or impacts only.
-              s.write_to_png(f'preview/frame{k:03}.png')
+          from jungle_animals import elephant_reference
+          from river_scene import preview
+          preview(elephant_reference, 'preview')
           PY
-          test -s preview/frame048.png
+          for frame in 000 024 048 072; do
+            test -s "preview/frame${frame}.png"
+          done
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -95,3 +55,4 @@ jobs:
           path: |
             cartoon/forest2d/preview/frame*.png
           if-no-files-found: error
+
