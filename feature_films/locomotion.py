@@ -127,3 +127,51 @@ def draw_body(stage,pose,coat,seed,time,flying=False):
     p(g(-120,95,'fff9df','e6b480'),[(4,-121),(-19,-112,-w*.67,-60,-15,-41),
                                       (7,-18,w,-36,w-9,-73),(w-13,-105,27,-123,4,-121)])
     c.restore()
+
+
+def arm_chain(motion, distance, run, reach, far, time):
+    """Side view. The near arm opposes the leg with phase zero."""
+    from math import atan2, acos
+    phase=tau*distance/motion.build.stride
+    effort=min(1,max(0,run))
+    sign=1 if far else -1
+    shoulder=(sign*(motion.build.shoulder-10),-103)
+    swing=sign*cos(phase-.23)*effort
+    # Positive angles point forwards from the downward vertical.
+    upper=sign*.18-.13-.52*effort+.97*swing+.045*sin(3*time)
+    bend=.35+.92*effort+.13*swing
+    if far and reach:
+        dx,dy=87-shoulder[0],-92-shoulder[1]
+        target_bend=2*acos(min(1,hypot(dx,dy)/68))
+        upper+=reach*(atan2(dx,dy)-target_bend/2-upper)
+        bend+=reach*(target_bend-bend)
+    def link(origin,angle):
+        return origin[0]+34*sin(angle),origin[1]+34*cos(angle)
+    elbow=link(shoulder,upper)
+    return shoulder,elbow,link(elbow,upper+bend)
+
+
+def draw_arm(stage,chain,coat,far):
+    """Round the inner elbow and orient the curled paw along the forearm."""
+    from math import atan2
+    c=stage.c
+    light,mid,dark=coat
+    a,b,w=chain
+    c.save()
+    # A smooth centre line joins the upper and lower arm under one outline.
+    def towards(end):
+        return tuple(.75*x+.25*y for x,y in zip(b,end))
+    curve=[a,towards(a),(*b,*b,*towards(w)),w]
+    stage.path(dark,curve,.95,27)
+    stage.path(stage.grad(-124,98,mid if far else light,mid,dark if far else mid),
+               curve,1,24)
+    c.translate(*w)
+    c.rotate(atan2(w[1]-b[1],w[0]-b[0]))
+    paw=[(-9,-10),(0,-13,13,-15,17,-6),(22,3,14,13,4,14),
+         (-5,15,-11,10,-11,6)]
+    stage.path(stage.grad(-13,27,light,mid,dark),paw)
+    stage.path(dark,paw,.66,1.3)
+    for y in (-4,3):
+        stage.path(dark,[(17,y),(15,y-1,12,y-1,10,y)],.56,1.2)
+    stage.path(light,[(-1,8),(2,3,8,3,9,7),(10,12,3,14,-1,12)],.56)
+    c.restore()
