@@ -14,7 +14,8 @@ def landscape(c,t,seed=17):
   rock(c,x,y,r.uniform(65,120),r.uniform(45,85),seed+j)
 
  # Upper stream leads into the lip of the cliff.
- fill(c,[(690,0),(790,0),(850,36),(920,65),(1000,140),(875,125),(830,75),(760,38)],(.32,.61,.64))
+ fill(c,[(690,0),(820,0),(890,45),(1020,95),(1000,140),(875,125),(830,75),(760,38)],(.25,.32,.27))
+ fill(c,[(755,0),(798,0),(853,45),(920,78),(1000,140),(875,125),(830,75),(780,38)],(.32,.61,.64))
  for j in range(9):
   c.move_to(710+j*8,0);c.curve_to(790+j*7,45,840+j*9,62,880+j*13,130)
   c.set_source_rgba(.78,.91,.88,.28);c.set_line_width(2);c.stroke()
@@ -23,10 +24,10 @@ def landscape(c,t,seed=17):
  g=cairo.LinearGradient(850,130,1020,510)
  for p,col in [(0,(.68,.84,.83)),(.5,(.42,.68,.73)),(1,(.86,.94,.93))]:g.add_color_stop_rgb(p,*col)
  c.set_source(g);c.fill_preserve();c.save();c.clip()
- for j in range(36):
-  x=875+j*3.5;age=(t+j*.137)%1.65;y=130+35*age+115*age*age
+ for j in range(85):
+  x=875+j*1.45;age=(t+j*.137)%1.65;y=130+35*age+115*age*age
   x+=(x-935)*.0009*(y-130)
-  c.set_source_rgba(.94,.99,1,.28+.25*math.sin(j)**2);c.set_line_width(1.5+j%3)
+  c.set_source_rgba(.94,.99,1,.12+.30*math.sin(j)**2);c.set_line_width(.6+j%3*.55)
   c.move_to(x,y);c.curve_to(x-5,y+25,x+3,y+48,x-9,y+35+age*35);c.stroke()
  c.restore()
 def basin(c,t,foreground=False):
