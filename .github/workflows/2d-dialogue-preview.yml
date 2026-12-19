@@ -264,6 +264,9 @@ jobs:
           old="  else:draw_animal(c,species,xx,yy,t,z,v,m,face)"
           assert old in s
           s=s.replace(old,"  elif species==\'monkey\':acting.monkey(c,xx,yy,t,z,v,m,face,action,w,target)\n"+old+"\n  c.restore()")
+          # Produce a second render without speaking mouths or subtitles.
+          s=s.replace("  m=h.say(qs,role,t)","  m=0 if os.environ.get('VISUAL_ACTING_TEST')=='1' else h.say(qs,role,t)")
+          s=s.replace(" return h.sub.compose(s,t,qs)"," return s if os.environ.get('VISUAL_ACTING_TEST')=='1' else h.sub.compose(s,t,qs)")
           p.write_text(s)
           p=Path('finalize_series.py')
           s=p.read_text()
@@ -278,6 +281,11 @@ jobs:
           python series_branding.py
           if [ "$SERIES_TEST" = '1' ]; then
             SERIES_MULTI_SCENE_SAMPLE=1 SERIES_SHORT_SAMPLE=1 FEATURE_MOTION_SAMPLE=1 python render_series.py
+            cp feature_output/series-review.mp4 /tmp/spoken-preview.mp4
+            VISUAL_ACTING_TEST=1 SERIES_MULTI_SCENE_SAMPLE=1 SERIES_SHORT_SAMPLE=1 FEATURE_MOTION_SAMPLE=1 python render_series.py
+            ffmpeg -v error -y -i feature_output/series-review.mp4 -an -t 30 -c:v copy feature_output/visual-acting-test.mp4
+            mv /tmp/spoken-preview.mp4 feature_output/series-review.mp4
+            ffprobe -v error -show_entries stream=codec_type feature_output/visual-acting-test.mp4
           else
             python render_series.py
           fi
@@ -287,6 +295,7 @@ jobs:
           name: hidden-spring-new-cartoon
           path: |
             cartoon/forest2d/feature_output/series-review.mp4
+            cartoon/forest2d/feature_output/visual-acting-test.mp4
             cartoon/forest2d/feature_output/thumbnail.jpg
             cartoon/forest2d/feature_output/sound-*.wav
           if-no-files-found: error
