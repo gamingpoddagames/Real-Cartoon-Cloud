@@ -1,0 +1,31 @@
+name: Cartoon still preview
+on:
+  workflow_dispatch:
+  push:
+    branches: [2d-dialogue-preview]
+    paths: ['.github/workflows/cartoon-still-preview.yml', 'feature_films/kite_friends.py', 'feature_films/locomotion.py']
+jobs:
+  still:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y python3-cairo python3-numpy
+      - working-directory: feature_films
+        run: |
+          /usr/bin/python3 - <<'PY'
+          import kite_friends as k
+          import village_friends as v
+          import forest_friends as f
+          k.vol=k.np.zeros(432)
+          b=k.Stage(0,seed=57,scale=1.5)
+          v.village(b,0)
+          k.backs=[b]
+          s=k.Stage(1.5,scale=1.5)
+          f.scene(s,36,cast=('human','human'))
+          s.s.write_to_png('Village-Human-Preview.png')
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Village-Human-Preview
+          path: feature_films/Village-Human-Preview.png
+          if-no-files-found: error
