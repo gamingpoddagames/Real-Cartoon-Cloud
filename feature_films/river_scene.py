@@ -286,6 +286,100 @@ class Ravine:
         c.restore()
         self.ripples(x,level+3,185,5,56,'bbf3da')
 
+    def wind(self,x,y=0):
+        # A gust travels left to right, with smaller eddies in the undergrowth.
+        f=self.t-x/465
+        return .35+.63*sin(2.8*f)+.24*sin(5.6*f+y*.018)+.09*sin(9*f+x*.011)
+
+    def blade(self,x,y,angle,length,width,tone):
+        c=self.c
+        c.save()
+        c.translate(x,y)
+        c.rotate(angle)
+        self.path(tone,[(0,0),(length*.26,-width*1.32,length*.8,-width,length,0),
+                        (length*.58,width*.58,length*.29,width,0,0)])
+        if length>22:
+            self.path('ecf397',[(0,0),(length*.7,-width*.1)],.39,.9)
+        c.restore()
+
+    def boughs(self,seed=0):
+        # Each child starts on a moving parent. Roots stay outside the frame.
+        r=random.Random(137+seed)
+        for side in (1,-1):
+            start=0 if side==1 else 1280
+            for row in range(3):
+                x=start+side*r.uniform(4,115)
+                y=-35
+                for j in range(6):
+                    a=.67-.13*j+.17*row+.12*self.wind(x,y)*(j+1)/6
+                    l=r.uniform(37,72)
+                    nx,ny=x+side*l*cos(a),y+l*sin(a)
+                    self.path('23372c',[(x,y),(nx,ny)],1,10-j*1.6)
+                    x,y=nx,ny
+                    for k in (-1,1):
+                        angle=a+k*r.uniform(.38,1.09)+.17*self.wind(x,y)
+                        u,v=x,y
+                        for m in range(3):
+                            angle+=.11*self.wind(u,v)
+                            xx,yy=u+side*17*cos(angle),v+17*sin(angle)
+                            self.path('40572e',[(u,v),(xx,yy)],1,2.2-m*.55)
+                            u,v=xx,yy
+                            for flip in (-1,1):
+                                b=angle+flip*.68+.27*self.wind(u,v)+.09*sin(self.t*7+u*.14)
+                                col=r.choice(('174738','235936','346e39','62943e','87ad46'))
+                                self.blade(u,v,b if side==1 else pi-b,r.uniform(21,44),r.uniform(7,15),col)
+        for n in range(10):
+            x=(n*139+34)%1280
+            self.haze(x+19*self.wind(x),473+32*sin(n),69,15,'ffec9b',.17+.09*sin(self.t*2+n))
+
+    def meadow(self,seed,front,bank=False):
+        r=random.Random(706+seed+17*front)
+        if front:
+            for x in (-18,68,1216,1300):
+                self.herb(x,752,156 if bank else 212)
+        for j in range(41 if front else 53):
+            x=r.uniform(0,1280)
+            if bank and 174<x<1106:
+                continue
+            y=r.uniform(669,749) if front else r.uniform(490,515)
+            size=r.uniform(.65,1.25) if front else r.uniform(.34,.68)
+            if front and 240<x<1040:
+                y+=31
+            breeze=self.wind(x,y)
+            for _ in range(12):
+                a=-pi/2+r.uniform(-.93,.93)+.31*breeze
+                self.blade(x+r.uniform(-16,16),y,a,r.uniform(28,76)*size,
+                           r.uniform(2,7)*size,r.choice(('377641','90bd45','5b9b38','b1ce50')))
+            if j%3==0:
+                continue
+            length=size*r.uniform(76,114)
+            dx=length*(.32*breeze+r.uniform(-.3,.3))
+            tip=x+dx
+            top=y-length+.43*dx**2/length
+            self.path('387337',[(x,y),(x,y-length*.4,tip-dx*.23,top+length*.34,tip,top)],1,3*size)
+            for sign in (-1,1):
+                self.blade(x+dx*.36,y-length*.51,-pi/2+sign*1.04+.32*breeze,27*size,8*size,'7cae37')
+            c=self.c
+            c.save()
+            c.translate(tip,top)
+            c.rotate(breeze*.43)
+            c.scale(size,size*.84)
+            tone=r.choice(('ff956c','fff6da','ffd150','fffef1','ff7c78'))
+            for n in range(7):
+                self.blade(0,0,n*2*pi/7,15,7,tone)
+            c.arc(0,0,5,0,2*pi)
+            self.ink('d57527')
+            c.fill()
+            c.restore()
+
+    def drifting_leaves(self,seed,count):
+        r=random.Random(52+seed)
+        for j in range(count):
+            x=(r.uniform(0,1430)+self.t*r.uniform(72,147))%1430-65
+            y=(r.uniform(0,850)+self.t*r.uniform(62,109))%850-60
+            self.blade(x+21*sin(self.t*3+j),y+11*cos(self.t*4+j),self.t*2+j,
+                       r.uniform(12,24),3+3*abs(sin(self.t*4+j)),r.choice(('bfca55','f0b14c','8fbe51')))
+
     def herb(self,x,y,size):
         for i in range(15):
             a=self.u(-1.43,1.43)
@@ -293,7 +387,7 @@ class Ravine:
             c=self.c
             c.save()
             c.translate(x,y)
-            c.rotate(a)
+            c.rotate(a+.16*self.wind(x+30*a,y)+.04*sin(self.t*5+i))
             self.path(self.grad(-h,h,self.r.choice(('b1cb4a','599932','67ad59')),'165b3d','09282b'),
                       [(0,0),(-h*.21,-h*.66,-h*.03,-h*.85,h*.23,-h),
                        (h*.04,-h*.78,h*.22,-h*.62,0,0)])
@@ -304,6 +398,7 @@ class Ravine:
         shore=460
         self.forest()
         self.cliff(shore)
+        self.boughs()
         self.pool(shore)
         for x,y,h in [(108,527,111),(1236,523,146),(1147,703,114),(1247,724,167),(67,741,142),(221,742,56)]:
             self.stone(x,y,h*1.86,h)
@@ -313,6 +408,8 @@ class Ravine:
             self.herb(x,768,self.u(95,212))
         self.ripples(97,530,110,5,46,'88c6ab')
         self.ripples(1180,529,110,5,46,'88c6ab')
+        self.drifting_leaves(0,6)
+        self.meadow(0,True,bank=True)
         self.haze(324,79,403,420,'ffe692',.23)
         self.s.flush()
         data=np.frombuffer(self.s.get_data(),np.uint8).reshape(self.s.get_height(),-1,4)
