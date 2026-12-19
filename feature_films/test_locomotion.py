@@ -47,5 +47,47 @@ class MotionTest(unittest.TestCase):
         self.assertAlmostEqual(hypot(x-1,y-51),32)
         self.assertEqual(joint((0,0),(0,80),30),(0,40))
 
+
+class ArmTests(unittest.TestCase):
+    def test_link_lengths_and_reach(self):
+        from locomotion import arm_chain
+        for name,b in BUILDS.items():
+            for j in range(48):
+                d=b.stride*j/48
+                m=pose(name,d,1)
+                for far in (False,True):
+                    for reach in (0,.5,1):
+                        a,e,w=arm_chain(m,d,1,reach,far,j/24)
+                        for p,q in ((a,e),(e,w)):
+                            self.assertAlmostEqual(hypot(p[0]-q[0],p[1]-q[1]),34)
+                        if reach==1 and far:
+                            self.assertAlmostEqual(w[0],87)
+                            self.assertAlmostEqual(w[1],-92)
+
+    def test_opposite_arm_swing(self):
+        from locomotion import arm_chain
+        m=pose('fox',0,1)
+        for far in (True,False):
+            start=arm_chain(m,0,1,0,far,0)[2][0]
+            end=arm_chain(m,m.build.stride*.5,1,0,far,.25)[2][0]
+            self.assertGreater((start-end)*(1 if far else -1),35)
+
+
+class WindTests(unittest.TestCase):
+    def test_foliage_is_time_dependent_and_repeatable(self):
+        from river_scene import Ravine
+        def sample(t,layer):
+            scene=Ravine(t,scale=.5)
+            state=scene.r.getstate()
+            if layer=='trees':
+                scene.boughs(2)
+            else:
+                scene.meadow(2,False)
+            self.assertEqual(state,scene.r.getstate())
+            return bytes(scene.s.get_data())
+        for layer in ('trees','flowers'):
+            self.assertTrue(sample(0,layer)==sample(0,layer))
+            self.assertTrue(sample(0,layer)!=sample(.6,layer))
+
 if __name__=='__main__':
     unittest.main()
