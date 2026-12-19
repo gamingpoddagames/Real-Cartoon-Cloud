@@ -64,8 +64,8 @@ jobs:
               basin(c,t,foreground=True)
               c.restore()
               depth_glaze(c,590)
-              for x,y in elephant_contacts(610,625,1.65,t):
-                  water_contact(c,t,x,590+3*math.sin(x/120),.48)
+              # Stationary submerged feet do not generate splash particles.
+              # Contact splashes belong to moving limbs or impacts only.
               s.write_to_png(f'preview/frame{k:03}.png')
           PY
           test -s preview/frame048.png
