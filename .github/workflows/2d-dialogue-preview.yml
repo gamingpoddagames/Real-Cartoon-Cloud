@@ -249,6 +249,14 @@ jobs:
           assert old in s
           s=s.replace(old,"  picks=[(i,j) for i,sc in enumerate(scenes) for j in range(len(sc['rows']))]\n  print('Full new story preview:',picks,flush=True)")
           p.write_text(s)
+          p=Path('finalize_series.py')
+          s=p.read_text()
+          old="actors=sc['actors'];xs=[260,640,1020] if len(actors)==3 else [350,930]"
+          assert old in s
+          s=s.replace(old,"actors=sc['actors'];xs=[200,490,790,1080] if len(actors)==4 else [260,640,1020] if len(actors)==3 else [350,930]")
+          assert "assert len(actors) in (2,3)" in s
+          s=s.replace("assert len(actors) in (2,3)","assert len(actors) in (2,3,4)")
+          p.write_text(s)
           PY
           python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py series_branding.py
           python series_branding.py
@@ -258,7 +266,7 @@ jobs:
             python render_series.py
           fi
       - uses: actions/upload-artifact@v4
-        if: steps.detect.outputs.run == 'true'
+        if: always() && steps.detect.outputs.run == 'true'
         with:
           name: hidden-spring-new-cartoon
           path: |
