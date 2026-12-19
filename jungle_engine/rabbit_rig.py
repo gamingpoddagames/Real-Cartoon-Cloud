@@ -59,7 +59,7 @@ def face(c,t,m,side=False,gaze=0,sniff=0):
   if side and sg<0:continue
   for k in range(3):stroke(c,[('M',mx+sg*10,my-12+k*3),('C',mx+sg*23,my-16+k*5,mx+sg*37,my-17+k*7,mx+sg*45,my-15+k*8+sniff*1.7)],'#d4bca2',.52)
 def rabbit(c,x,y,t,z,v,m,view='right',q=None,action='auto',focus=None):
- depth=view in ('front','rear');rear=view=='rear';strength=min(1,max(0,v)/65);q=t*1.8%1 if q is None else q
+ depth=view in ('front','rear');rear=view=='rear';strength=min(1,max(0,v)/65);q=t*max(1.8,abs(v)/(z*72))%1 if q is None else q
  air=math.sin(math.pi*q)**2*strength;reach=math.sin(math.tau*q)*strength
  idle=1-strength
  breath=.013*math.sin(t*3.2)
@@ -104,3 +104,4 @@ def rabbit(c,x,y,t,z,v,m,view='right',q=None,action='auto',focus=None):
   if rear:paint(c,[('M',-35,-15),('C',-38,-44,38,-44,35,-15),('C',49,9,38,32,0,32),('C',-38,32,-49,9,-35,-15),('Z',)],P,8,850)
   else:face(c,t,m,False,gaze,sniff)
  c.restore()
+
