@@ -35,8 +35,8 @@ jobs:
         run: |
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
-          cp ../../studio/feature_films/{water_effects,painted_forest,object_materials,freeform_drawing,natural_environment}.py .
-          python -m py_compile freeform_drawing.py object_materials.py water_effects.py
+          cp ../../studio/feature_films/{water_effects,painted_forest,object_materials,freeform_drawing,natural_environment,tree_growth}.py .
+          python -m py_compile freeform_drawing.py object_materials.py water_effects.py natural_environment.py tree_growth.py
           mkdir -p preview
           python - <<'PY'
           import cairo,math
@@ -45,15 +45,23 @@ jobs:
           from painted_forest import jungle_world
           from object_materials import rock
           from natural_environment import landscape,basin
+          from tree_growth import tree
           import random
           for k in (0,24,48,72):
               t=k/24
               s,c=jungle_world(1,t)
+              tree(c,135,500,390,12)
+              tree(c,345,485,320,27)
               landscape(c,t)
               basin(c,t)
               draw_animal(c,'elephant',610,625,t,1.65,0,0,'right')
+              c.save()
+              c.move_to(0,590);c.curve_to(420,580,750,584,1280,600)
+              c.line_to(1280,720);c.line_to(0,720);c.close_path();c.clip()
               basin(c,t,foreground=True)
-              water_contact(c,t,610,565,1.4)
+              c.restore()
+              for x in (540,655):
+                  water_contact(c,t,x,597,.55)
               s.write_to_png(f'preview/frame{k:03}.png')
           PY
           test -s preview/frame048.png
