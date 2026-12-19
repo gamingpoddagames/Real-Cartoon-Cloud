@@ -7,6 +7,7 @@ from stage import reach
 from motion import ease
 from animate import ell
 from locomotion import footfall
+from human_locomotion import human_pose
 plan=json.loads(Path(sys.argv[1]).read_text())['scenes'][0]
 out=Path('sugar_output');out.mkdir(exist_ok=True)
 fps=24;rate=24000;duration=plan['duration']
@@ -42,6 +43,15 @@ def frame(t):
         base=ps['andare']
         p.update({k:base[k] for k in ('female','palette','mouth','happy','appearance','royal','design_role','face_time') if k in base})
         p.update(scale=scale,body_width=width,head_view=p['view']);ps['andare']=p
+        gait=human_pose((p['x']-240)/scale, min(1,t*4,(4-t)*4))
+        for key in ('legs','arms'):
+            for i, limb in enumerate(gait[key]):
+                old=p[key][i]; root=old['root']; origin=limb['root']
+                for part in ('joint','end'):
+                    old[part]=tuple(root[j]+limb[part][j]-origin[j] for j in range(2))
+                if key=='legs':old['planted']=limb['planted']
+        p['hands']=[arm['end'] for arm in p['arms']]
+        p['feet']=[leg['end'] for leg in p['legs']]
     # Place the tray within the actual arm reach of the stationary rig.
     root=p['arms'][1]['root'];grab=(root[0]+42,root[1]+38)
     gx,gy=d.world_point(p,grab)
