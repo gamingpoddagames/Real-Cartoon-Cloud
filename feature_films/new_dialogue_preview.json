@@ -1,8 +1,8 @@
 {
   "jungle": {
-    "id": "jungle-hidden-spring-rescue",
-    "title": "කැලෑවේ සැඟවුණු දිය උල්පත",
-    "english_title": "THE HIDDEN SPRING",
+    "id": "fox-hare-forest-friends",
+    "title": "නරියා සහ හාවා",
+    "english_title": "FOREST FRIENDS",
     "category": "animal",
     "genre": "animal adventure",
     "story_type": "original_animal_fable",
@@ -14,22 +14,26 @@
         "actors": [
           [
             "andare",
-            "monkey",
-            300,
+            "fox",
+            350,
             625,
-            1.672
+            1.5
           ],
           [
-            "wife",
-            "parrot",
-            640,
-            235,
+            "king",
+            "hare",
+            930,
+            625,
             1.5
           ]
         ],
         "starts": {
           "andare": [
-            375,
+            270,
+            625
+          ],
+          "king": [
+            1010,
             625
           ]
         },
@@ -37,29 +41,31 @@
           [
             0,
             "andare",
-            300,
+            350,
+            625,
+            "walk"
+          ],
+          [
+            0,
+            "king",
+            930,
             625,
             "walk"
           ]
         ],
-        "perches": [
-          [
-            640,
-            235
-          ]
-        ],
+        "perches": [],
         "rows": [
           {
             "n": "andare",
-            "si": "ගිරවෝ, අපේ කැලෑවේ පුංචි දිය උල්පත අද හිඳිලා. අපි බලන්න යමු.",
-            "en": "spring-rescue-0-0",
+            "si": "හාවෝ, අර ගහ ළඟ මොනවද තියෙන්නේ? අපි බලන්න යමු.",
+            "en": "forest-friends-0-0",
             "act": "talk",
             "laugh": []
           },
           {
-            "n": "wife",
-            "si": "මම උඩින් බලන්නම්. අර ගල් කන්ද ළඟ වතුර දිලිසෙනවා.",
-            "en": "spring-rescue-0-1",
+            "n": "king",
+            "si": "හරි නරියෝ, පරිස්සමෙන් යමු.",
+            "en": "forest-friends-0-1",
             "act": "talk",
             "laugh": []
           }
@@ -81,26 +87,26 @@
         "actors": [
           [
             "andare",
-            "monkey",
-            300,
+            "fox",
+            350,
             625,
-            1.672
+            1.5
           ],
           [
             "king",
-            "bear",
-            970,
+            "hare",
+            930,
             625,
-            1.452
+            1.5
           ]
         ],
         "starts": {
           "andare": [
-            375,
+            270,
             625
           ],
           "king": [
-            895,
+            1010,
             625
           ]
         },
@@ -108,188 +114,14 @@
           [
             0,
             "andare",
-            300,
-            625,
-            "walk"
-          ],
-          [
-            1,
-            "andare",
-            375,
+            350,
             625,
             "walk"
           ],
           [
             0,
             "king",
-            970,
-            625,
-            "walk"
-          ],
-          [
-            1,
-            "king",
-            895,
-            625,
-            "walk"
-          ]
-        ],
-        "perches": [],
-        "rows": [
-          {
-            "n": "king",
-            "si": "වඳුරෝ, මම ගල් අතරේ හිරවුණු අත්තක් දැක්කා. ඒකෙන් වතුර පාර වැහිලා.",
-            "en": "spring-rescue-1-0",
-            "act": "talk",
-            "laugh": []
-          },
-          {
-            "n": "andare",
-            "si": "වලහෝ, අපි දෙන්නා එකතු වෙලා ඒ අත්ත අයින් කරමු.",
-            "en": "spring-rescue-1-1",
-            "act": "talk",
-            "laugh": []
-          }
-        ],
-        "actions": [
-          {
-            "role": "king",
-            "action": "push",
-            "cue": 1,
-            "target": [
-              640,
-              550
-            ]
-          }
-        ]
-      },
-      {
-        "env": "river",
-        "actors": [
-          [
-            "king",
-            "bear",
-            300,
-            625,
-            1.452
-          ],
-          [
-            "farmer",
-            "tiger",
-            970,
-            625,
-            1.364
-          ]
-        ],
-        "starts": {
-          "king": [
-            375,
-            625
-          ],
-          "farmer": [
-            895,
-            625
-          ]
-        },
-        "motion": [
-          [
-            0,
-            "king",
-            300,
-            625,
-            "walk"
-          ],
-          [
-            0,
-            "farmer",
-            970,
-            625,
-            "walk"
-          ]
-        ],
-        "perches": [],
-        "rows": [
-          {
-            "n": "farmer",
-            "si": "වලහෝ, කලබල වෙන්න එපා. ගල උඩින් පරිස්සමෙන් එන්න. මම උදව් කරන්නම්.",
-            "en": "spring-rescue-2-0",
-            "act": "talk",
-            "laugh": []
-          },
-          {
-            "n": "king",
-            "si": "හරි කොටියෝ, අපි එකට තල්ලු කරමු.",
-            "en": "spring-rescue-2-1",
-            "act": "talk",
-            "laugh": []
-          }
-        ],
-        "actions": [
-          {
-            "role": "farmer",
-            "action": "push",
-            "cue": 0,
-            "target": [
-              640,
-              550
-            ]
-          }
-        ]
-      },
-      {
-        "env": "burrow",
-        "actors": [
-          [
-            "andare",
-            "monkey",
-            300,
-            625,
-            1.672
-          ],
-          [
-            "farmer",
-            "tiger",
-            970,
-            625,
-            1.364
-          ]
-        ],
-        "starts": {
-          "andare": [
-            375,
-            625
-          ],
-          "farmer": [
-            895,
-            625
-          ]
-        },
-        "motion": [
-          [
-            0,
-            "andare",
-            300,
-            625,
-            "walk"
-          ],
-          [
-            1,
-            "andare",
-            375,
-            625,
-            "walk"
-          ],
-          [
-            0,
-            "farmer",
-            970,
-            625,
-            "walk"
-          ],
-          [
-            1,
-            "farmer",
-            895,
+            930,
             625,
             "walk"
           ]
@@ -298,15 +130,15 @@
         "rows": [
           {
             "n": "andare",
-            "si": "මෙන්න දිග වැලක්! අපි ඒක අත්ත වටේ දාලා ඇදලා බලමු.",
-            "en": "spring-rescue-3-0",
+            "si": "අර අත්ත පාර හරහා වැටිලා. අපි එකතු වෙලා තල්ලු කරමු.",
+            "en": "forest-friends-1-0",
             "act": "talk",
             "laugh": []
           },
           {
-            "n": "farmer",
-            "si": "හොඳ අදහසක්. එකයි දෙකයි තුනයි, අපි එකට අදිමු!",
-            "en": "spring-rescue-3-1",
+            "n": "king",
+            "si": "හරි, මමත් උදව් කරන්නම්.",
+            "en": "forest-friends-1-1",
             "act": "talk",
             "laugh": []
           }
@@ -314,8 +146,8 @@
         "actions": [
           {
             "role": "andare",
-            "action": "pull",
-            "cue": 1,
+            "action": "push",
+            "cue": 0,
             "target": [
               640,
               550
@@ -328,44 +160,26 @@
         "actors": [
           [
             "andare",
-            "monkey",
-            230,
+            "fox",
+            350,
             625,
-            1.672
+            1.5
           ],
           [
             "king",
-            "bear",
-            640,
+            "hare",
+            930,
             625,
-            1.452
-          ],
-          [
-            "farmer",
-            "tiger",
-            1050,
-            625,
-            1.364
-          ],
-          [
-            "wife",
-            "parrot",
-            640,
-            235,
             1.5
           ]
         ],
         "starts": {
           "andare": [
-            305,
+            270,
             625
           ],
           "king": [
-            565,
-            625
-          ],
-          "farmer": [
-            975,
+            1010,
             625
           ]
         },
@@ -373,52 +187,113 @@
           [
             0,
             "andare",
-            230,
+            350,
             625,
             "walk"
           ],
           [
             0,
             "king",
-            640,
-            625,
-            "walk"
-          ],
-          [
-            0,
-            "farmer",
-            1050,
+            930,
             625,
             "walk"
           ]
         ],
-        "perches": [
-          [
-            640,
-            235
-          ]
-        ],
+        "perches": [],
         "rows": [
           {
-            "n": "wife",
-            "si": "අන්න බලන්න! වතුර ආයෙත් ගලාගෙන එනවා. ඔයාලා හරිම දක්ෂයි.",
-            "en": "spring-rescue-4-0",
+            "n": "andare",
+            "si": "නරියෝ, මේ වැල අදිමු.",
+            "en": "forest-friends-2-0",
             "act": "talk",
             "laugh": []
           },
           {
             "n": "king",
-            "si": "අපි හැමෝම එකතු වුණු නිසයි මේ වැඩේ සාර්ථක වුණේ.",
-            "en": "spring-rescue-4-1",
+            "si": "එකයි දෙකයි තුනයි, අදිමු!",
+            "en": "forest-friends-2-1",
             "act": "talk",
             "laugh": []
           }
         ],
         "actions": [
           {
-            "role": "king",
+            "role": "andare",
+            "action": "pull",
+            "cue": 0,
+            "target": [
+              640,
+              550
+            ]
+          }
+        ]
+      },
+      {
+        "env": "river",
+        "actors": [
+          [
+            "andare",
+            "fox",
+            350,
+            625,
+            1.5
+          ],
+          [
+            "king",
+            "hare",
+            930,
+            625,
+            1.5
+          ]
+        ],
+        "starts": {
+          "andare": [
+            270,
+            625
+          ],
+          "king": [
+            1010,
+            625
+          ]
+        },
+        "motion": [
+          [
+            0,
+            "andare",
+            350,
+            625,
+            "walk"
+          ],
+          [
+            0,
+            "king",
+            930,
+            625,
+            "walk"
+          ]
+        ],
+        "perches": [],
+        "rows": [
+          {
+            "n": "andare",
+            "si": "අන්න පාර ඇරිලා! අපි ඉස්සරහට යමු.",
+            "en": "forest-friends-3-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "ඔව්, දැන් අපිට යන්න පුළුවන්.",
+            "en": "forest-friends-3-1",
+            "act": "talk",
+            "laugh": []
+          }
+        ],
+        "actions": [
+          {
+            "role": "andare",
             "action": "celebrate",
-            "cue": 1,
+            "cue": 0,
             "target": [
               640,
               550
@@ -431,44 +306,26 @@
         "actors": [
           [
             "andare",
-            "monkey",
-            230,
+            "fox",
+            350,
             625,
-            1.672
+            1.5
           ],
           [
             "king",
-            "bear",
-            640,
+            "hare",
+            930,
             625,
-            1.452
-          ],
-          [
-            "farmer",
-            "tiger",
-            1050,
-            625,
-            1.364
-          ],
-          [
-            "wife",
-            "parrot",
-            640,
-            235,
             1.5
           ]
         ],
         "starts": {
           "andare": [
-            305,
+            270,
             625
           ],
           "king": [
-            565,
-            625
-          ],
-          "farmer": [
-            975,
+            1010,
             625
           ]
         },
@@ -476,43 +333,31 @@
           [
             0,
             "andare",
-            230,
+            350,
             625,
             "walk"
           ],
           [
             0,
             "king",
-            640,
-            625,
-            "walk"
-          ],
-          [
-            0,
-            "farmer",
-            1050,
+            930,
             625,
             "walk"
           ]
         ],
-        "perches": [
-          [
-            640,
-            235
-          ]
-        ],
+        "perches": [],
         "rows": [
           {
-            "n": "farmer",
-            "si": "දැන් හැම සතෙකුටම වතුර බොන්න පුළුවන්. අපි මේ උල්පත රැකගමු.",
-            "en": "spring-rescue-5-0",
+            "n": "andare",
+            "si": "හාවෝ, ඔයා හොඳ යාළුවෙක්.",
+            "en": "forest-friends-4-0",
             "act": "talk",
             "laugh": []
           },
           {
-            "n": "andare",
-            "si": "ඔව් යාළුවනේ, එකමුතුකම තමයි අපේ ලොකුම ශක්තිය!",
-            "en": "spring-rescue-5-1",
+            "n": "king",
+            "si": "එකට වැඩ කළාම ඕනෑම වැඩක් ලේසියි!",
+            "en": "forest-friends-4-1",
             "act": "talk",
             "laugh": []
           }
@@ -521,7 +366,7 @@
           {
             "role": "andare",
             "action": "celebrate",
-            "cue": 1,
+            "cue": 0,
             "target": [
               640,
               550
