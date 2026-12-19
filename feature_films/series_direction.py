@@ -91,7 +91,7 @@ def validate(story,kind):
             roles={a[0] for a in s['actors']}
             assert set(s.get('starts',{}))<=roles
             assert all(0<=e[0]<len(s['rows']) and e[1] in roles for e in s['motion'])
-            assert all(a[1] in ('hare','parrot','deer','lion','boar','monkey','elephant','snake','tiger','bear','crocodile','peacock') for a in s['actors'])
+            assert all(a[1] in ('fox','hare','parrot','deer','lion','boar','monkey','elephant','snake','tiger','bear','crocodile','peacock') for a in s['actors'])
 def verify_human(story,local):
     count=0
     for i,sc in enumerate(story['scenes']):
