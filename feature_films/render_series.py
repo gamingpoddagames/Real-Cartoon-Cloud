@@ -102,6 +102,27 @@ def jungle(i,t,span,qs):
    tilt=max(-.22,min(.12,dy/1550))*weight if not v else 0
    rabbit(c,xx,yy,t,z,v,m,face,q=q,focus=(.68+.11*math.sin(t*3),tilt))
   else:draw_animal(c,species,xx,yy,t,z,v,m,face)
+ # Story-specific physical props and visible consequences, behind subtitles.
+ if STORY['id']=='jungle-hidden-spring-rescue':
+  c.save()
+  progress=min(1,max(0,t/max(.1,span)))
+  if i in (1,2,3):
+   shift=progress*95 if i==3 else 0
+   c.set_source_rgb(.34,.20,.10);c.set_line_width(22);c.set_line_cap(cairo.LINE_CAP_ROUND)
+   c.move_to(510+shift,575);c.line_to(760+shift,550);c.stroke()
+   c.set_source_rgb(.53,.35,.18);c.set_line_width(5)
+   c.move_to(510+shift,570);c.line_to(760+shift,545);c.stroke()
+   if i==3:
+    c.set_source_rgb(.52,.42,.20);c.set_line_width(5)
+    c.move_to(poses['andare'][0]+45,550);c.line_to(530+shift,565);c.line_to(poses['farmer'][0]-45,550);c.stroke()
+  if i>=4:
+   c.set_source_rgba(.22,.66,.79,.85)
+   c.move_to(570,465);c.curve_to(650,490,520,565,590,720);c.line_to(760,720);c.curve_to(680,565,740,490,620,465);c.close_path();c.fill()
+   for k in range(8):
+    y=480+(k*32+t*55)%220
+    c.set_source_rgba(.8,.97,1,.65);c.set_line_width(3)
+    c.move_to(620+12*math.sin(k),y);c.line_to(650+12*math.sin(k),y+4);c.stroke()
+  c.restore()
  s.flush()
  return h.sub.compose(s,t,qs)
 def render(i,t):
