@@ -44,14 +44,12 @@ jobs:
           from water_effects import waterfall,pool,water_contact
           from painted_forest import jungle_world
           from object_materials import rock
-          from natural_environment import landscape,basin
+          from natural_environment import landscape,basin,elephant_contacts
           from tree_growth import tree
           import random
           for k in (0,24,48,72):
               t=k/24
-              s,c=jungle_world(1,t)
-              tree(c,135,500,390,12)
-              tree(c,345,485,320,27)
+              s,c=jungle_world(1,t,wet=True)
               landscape(c,t)
               basin(c,t)
               draw_animal(c,'elephant',610,625,t,1.65,0,0,'right')
@@ -60,8 +58,8 @@ jobs:
               c.line_to(1280,720);c.line_to(0,720);c.close_path();c.clip()
               basin(c,t,foreground=True)
               c.restore()
-              for x in (540,655):
-                  water_contact(c,t,x,597,.55)
+              for x,y in elephant_contacts(610,625,1.65,t):
+                  water_contact(c,t,x,590+3*math.sin(x/120),.48)
               s.write_to_png(f'preview/frame{k:03}.png')
           PY
           test -s preview/frame048.png
