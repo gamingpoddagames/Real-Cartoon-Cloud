@@ -20,6 +20,7 @@ class Build:
     leg_extension: float = 0
 
 BUILDS = {
+    'human': Build(32,39,17,17,96,.64,17,5,leg_extension=40),
     'rabbit': Build(53,38,20,31,106,.32,15,39,True,9),
     'fox': Build(44,41,17,23,139,.46,32,11,leg_extension=24),
     'squirrel': Build(45,34,17,21,94,.49,23,8,leg_extension=10),
