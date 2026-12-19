@@ -2,7 +2,7 @@ name: 2D Sinhala multi-scene preview
 on:
   push:
     branches: [2d-dialogue-preview]
-    paths: ['.github/workflows/2d-dialogue-preview.yml', 'feature_films/render_series.py']
+    paths: ['.github/workflows/2d-dialogue-preview.yml', 'feature_films/render_series.py', 'feature_films/physical_acting.py', 'feature_films/new_dialogue_preview.json']
   workflow_dispatch:
 permissions:
   contents: read
@@ -256,7 +256,7 @@ jobs:
           s=s.replace(old,"  action,w,target,u=acting.action_state(sc.get('actions',[]),role,t,qs)\n  c.save()\n  if v<1:acting.acting_transform(c,xx,yy,action,w,face)\n  if species=='hare':\n   listener=")
           old="  else:draw_animal(c,species,xx,yy,t,z,v,m,face)"
           assert old in s
-          s=s.replace(old,old+"\n  c.restore()")
+          s=s.replace(old,"  elif species==\'monkey\':acting.monkey(c,xx,yy,t,z,v,m,face,action,w,target)\n"+old+"\n  c.restore()")
           p.write_text(s)
           p=Path('finalize_series.py')
           s=p.read_text()
@@ -267,7 +267,7 @@ jobs:
           s=s.replace("assert len(actors) in (2,3)","assert len(actors) in (2,3,4)")
           p.write_text(s)
           PY
-          python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py series_branding.py
+          python -m py_compile physical_acting.py render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py series_branding.py
           python series_branding.py
           if [ "$SERIES_TEST" = '1' ]; then
             SERIES_MULTI_SCENE_SAMPLE=1 SERIES_SHORT_SAMPLE=1 FEATURE_MOTION_SAMPLE=1 python render_series.py
