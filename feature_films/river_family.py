@@ -1,4 +1,5 @@
-"""Run python3 river_family.py on Linux with python3-cairo, python3-numpy and ffmpeg installed. Uses sibling river_scene.py."""
+"""Run python3 river_family.py on Linux with python3-cairo, python3-numpy and ffmpeg installed. Uses sibling river_scene.py and locomotion.py."""
+from locomotion import walk
 from river_scene import *
 import math
 class h:
@@ -51,9 +52,8 @@ def elephant_reference(c,x,y,t,face,z,v,m=0):
    c.set_source_rgba(.94,.87,.75,.12);c.move_to(xx,yy+1);c.curve_to(xx+3,yy-1,xx+6,yy+3,xx+9,yy+1);c.stroke()
   c.restore()
  def leg(xx,phase,far):
-  q=(t/1.05+phase)%1;strength=min(1,max(0,v)/55)
-  dx=16*strength*math.sin(math.tau*q);lift=9*strength*max(0,math.sin(math.tau*q))
-  foot=xx+dx;fy=-lift
+  dx,dy=walk(t,v/z,phase,rate=1/1.05,height=9,span=52,contact=.69)
+  foot=xx+dx;fy=dy
   if not far:
    c.push_group()
   skin([('M',xx-16,-91),('C',xx-21,-66,foot-15,-32,foot-17,fy-12),('C',foot-22,fy-1,foot-9,fy+1,foot+14,fy),('C',foot+21,fy-2,foot+17,fy-13,foot+16,fy-24),('C',foot+11,-54,xx+24,-75,xx+19,-91),('Z',)],(xx-20,-80,xx+25,0), '#9c8d80' if far else light,'#786b60' if far else mid,dark)
