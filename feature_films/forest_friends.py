@@ -4,7 +4,7 @@ import subprocess as sp
 import multiprocessing as mp
 from pathlib import Path
 
-def scene(self, frame):
+def scene(self, frame, cast=(2,0)):
     self.k=frame
     self.grips={}
     i=frame//72
@@ -17,8 +17,8 @@ def scene(self, frame):
     x=240+240*q if i in (0,2) else 480
     y=1030-230*q if i in (0,2) else 800
     moving=i in (0,2)
-    self.actor(2,x,595,1.05,1,float(moving),float(i==3),i%2==0,240*q if moving else 0)
-    self.actor(0,y,595,.92,-1,float(moving),float(i==3),i%2==1,230*q if moving else 0,jump=18*max(0,k.sin(t*6))**2 if i==5 else 0)
+    self.actor(cast[0],x,595,1.05,1,float(moving),float(i==3),i%2==0,240*q if moving else 0)
+    self.actor(cast[1],y,595,.92,-1,float(moving),float(i==3),i%2==1,230*q if moving else 0,jump=18*max(0,k.sin(t*6))**2 if i==5 else 0)
     self.drifting_leaves(i,6)
     self.meadow(i,True)
     self.s.flush()
