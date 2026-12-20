@@ -1,0 +1,34 @@
+name: Sinhala bird dialogue study
+on:
+  push:
+    branches: [preview/creek-birds]
+    paths: ['.github/workflows/creek-dialogue.yml']
+permissions:
+  contents: read
+jobs:
+  speech:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Synthesize four original Sinhala lines
+        run: |
+          python -m pip install 'piper-tts==1.7.0'
+          python - <<'PY'
+          import subprocess,wave
+          from piper import PiperVoice
+          lines=['නිලූ, අන්න තරුවක් වතුර උඩ!', 'කෝ? අර පියාඹන එකද?', 'අනේ! ඒ කණාමැදිරියෙක් නේ!', 'බලන්නකෝ, දැන් මුළු කැලේම දිලිසෙනවා!']
+          for i,(repo,name) in enumerate([('chaturadilan/dilu-tts','onnx/si_LK-dilu-medium'),('unicef/piper-si_LK-ashoka-medium','si_LK-ashoka-medium')]):
+              for ext in ['.onnx','.onnx.json']:
+                  subprocess.run(['curl','-fsSL','--retry','3','https://huggingface.co/'+repo+'/resolve/main/'+name+ext,'-o','voice'+ext],check=True)
+              v=PiperVoice.load('voice.onnx')
+              for j in (i,i+2):
+                  with wave.open(str(j)+'.wav','wb') as f:v.synthesize_wav(lines[j],f)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: creek-dialogue
+          path: '*.wav'
+          retention-days: 2
