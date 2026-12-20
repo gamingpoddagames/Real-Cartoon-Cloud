@@ -38,15 +38,14 @@ jobs:
               if [ ! -s models/$f ]; then curl -fL --retry 3 "$base/$f" -o models/$f.tmp; mv models/$f.tmp models/$f; fi
             done
           done
-          printf '%s\n' 'යාලුවේ, ඔයා කොහෙද යන්නේ?' | python -m piper -m models/si_LK-ashoka-medium.onnx -f /tmp/a.wav
-          printf '%s\n' 'මම මල් බලන්න යනවා.' | python -m piper -m models/si_LK-dilu-medium.onnx -f /tmp/b.wav
+          printf '%s\n' 'යාලුවේ, වැස්ස එනවා. අපි ගහ යටට යමු.' | python -m piper -m models/si_LK-ashoka-medium.onnx -f /tmp/a.wav
+          printf '%s\n' 'හොඳයි, අපි දෙන්නා එකට යමු.' | python -m piper -m models/si_LK-dilu-medium.onnx -f /tmp/b.wav
           ffmpeg -v error -y -i /tmp/a.wav -i /tmp/b.wav -filter_complex '[0:a]aresample=24000,aformat=channel_layouts=mono,apad=pad_dur=0.4[a];[1:a]aresample=24000,aformat=channel_layouts=mono[b];[a][b]concat=n=2:v=0:a=1' output/dialogue.wav
-      - name: Render original natural forest
+      - name: Render new rain drop story
         run: |
-          frames=$(python -c 'import wave,math; w=wave.open("output/dialogue.wav"); print(max(72,math.ceil(w.getnframes()/w.getframerate()*24)+12))')
-          /tmp/blender-4.3.2-linux-x64/blender -b --python-exit-code 1 --python style_lab/forest3d.py -- natural frames "$frames" 24 640
-          ffmpeg -v error -y -framerate 24 -i frames/%04d.png -i output/dialogue.wav -af apad -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart output/forest-preview.mp4
-          ffprobe -v error -show_entries format=duration,size output/forest-preview.mp4
+          /tmp/blender-4.3.2-linux-x64/blender -b --python-exit-code 1 --python style_lab/rain_drop.py -- frames output/dialogue.wav
+          ffmpeg -v error -y -framerate 24 -i frames/%04d.png -i output/dialogue.wav -af apad -shortest -c:v libx264 -pix_fmt yuv420p -c:a aac -movflags +faststart output/rain-drop-preview.mp4
+          ffprobe -v error -show_entries format=duration,size output/rain-drop-preview.mp4
       - uses: actions/upload-artifact@v4
         with:
           name: real-cartoon-render-test
