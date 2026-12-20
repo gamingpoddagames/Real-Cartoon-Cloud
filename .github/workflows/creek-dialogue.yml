@@ -1,4 +1,4 @@
-name: Sinhala bird dialogue study
+name: Water lily film production assets
 on:
   push:
     branches: [preview/creek-birds]
@@ -19,7 +19,7 @@ jobs:
           python - <<'PY'
           import subprocess,wave
           from piper import PiperVoice
-          lines=['නිලූ, අන්න තරුවක් වතුර උඩ!', 'කෝ? අර පියාඹන එකද?', 'අනේ! ඒ කණාමැදිරියෙක් නේ!', 'බලන්නකෝ, දැන් මුළු කැලේම දිලිසෙනවා!']
+          lines=['නිලූ, බලන්න! අර පොහොට්ටුව හෙලවෙනවා.', 'ෂ්... හෙමින් බලමු. ඔන්න පෙති ඇරෙනවා!', 'අනේ, ලස්සන රෝස පාට නෙළුම් මලක්!', 'අන්න! මුලින්ම ආවේ බත් කූරා!']
           for i,(repo,name) in enumerate([('chaturadilan/dilu-tts','onnx/si_LK-dilu-medium'),('unicef/piper-si_LK-ashoka-medium','si_LK-ashoka-medium')]):
               for ext in ['.onnx','.onnx.json']:
                   subprocess.run(['curl','-fsSL','--retry','3','https://huggingface.co/'+repo+'/resolve/main/'+name+ext,'-o','voice'+ext],check=True)
@@ -27,8 +27,20 @@ jobs:
               for j in (i,i+2):
                   with wave.open(str(j)+'.wav','wb') as f:v.synthesize_wav(lines[j],f)
           PY
+      - name: Prepare CC0 Greg Zaal forest lighting and surroundings for Blender
+        continue-on-error: true
+        run: |
+          curl -fsSL --retry 2 -o mossy_forest_4k.hdr https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/4k/mossy_forest_4k.hdr
+          python - <<'PY'
+          import pathlib
+          p=pathlib.Path('mossy_forest_4k.hdr')
+          assert p.read_bytes().startswith(b'#?RADIANCE')
+          print(p.stat().st_size)
+          PY
       - uses: actions/upload-artifact@v4
         with:
           name: creek-dialogue
-          path: '*.wav'
+          path: |
+            *.wav
+            *.hdr
           retention-days: 2
