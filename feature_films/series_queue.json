@@ -2614,6 +2614,465 @@
           ]
         }
       ]
+    },
+    {
+      "id": "jungle-parrot-deer-water-sharing",
+      "title": "ගිරවා සහ මුවාගේ වතුර උල්පත",
+      "english_title": "THE SHARED SPRING",
+      "category": "animal",
+      "genre": "animal adventure",
+      "story_type": "original_animal_fable",
+      "series_approved": true,
+      "thumbnail_scene": 2,
+      "scenes": [
+        {
+          "env": "clearing",
+          "actors": [
+            [
+              "son",
+              "hare",
+              320,
+              625,
+              1.65
+            ],
+            [
+              "mother",
+              "deer",
+              760,
+              625,
+              1.5
+            ],
+            [
+              "wife",
+              "parrot",
+              1060,
+              270,
+              1.35
+            ]
+          ],
+          "starts": {
+            "son": [
+              130,
+              625
+            ],
+            "mother": [
+              600,
+              625
+            ]
+          },
+          "motion": [
+            [
+              0,
+              "son",
+              320,
+              625,
+              "hop"
+            ],
+            [
+              0,
+              "mother",
+              760,
+              625,
+              "walk"
+            ]
+          ],
+          "perches": [
+            [
+              1060,
+              270
+            ]
+          ],
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "වියළි කාලයේ කැලෑවේ වතුර අඩු වුණා. මුවා වතුර හොයමින් ගියා.",
+              "en": "shared-spring-0-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "mother",
+              "si": "අද දොළේ වතුර නැහැ. අපි වෙන තැනක් හොයමු.",
+              "en": "shared-spring-0-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "මම උඩින් පියාඹලා බලන්නම්.",
+              "en": "shared-spring-0-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "son",
+              "si": "මමත් ඔයාලා එක්ක එන්නම්.",
+              "en": "shared-spring-0-3",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "ridge",
+          "actors": [
+            [
+              "son",
+              "hare",
+              320,
+              625,
+              1.65
+            ],
+            [
+              "mother",
+              "deer",
+              760,
+              625,
+              1.5
+            ],
+            [
+              "wife",
+              "parrot",
+              1060,
+              270,
+              1.35
+            ]
+          ],
+          "starts": {
+            "son": [
+              130,
+              625
+            ],
+            "mother": [
+              600,
+              625
+            ]
+          },
+          "motion": [
+            [
+              0,
+              "son",
+              320,
+              625,
+              "hop"
+            ],
+            [
+              0,
+              "mother",
+              760,
+              625,
+              "walk"
+            ]
+          ],
+          "perches": [
+            [
+              1060,
+              270
+            ]
+          ],
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "ගිරවා ඈත ගස් අතරින් දිලිසෙන වතුර දැක්කා.",
+              "en": "shared-spring-1-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "අන්න ගස් අතරේ පුංචි උල්පතක් තියෙනවා!",
+              "en": "shared-spring-1-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "mother",
+              "si": "අපි හෙමින් එතැනට යමු.",
+              "en": "shared-spring-1-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "son",
+              "si": "අනිත් යාළුවන්ටත් කියමුද?",
+              "en": "shared-spring-1-3",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "grove",
+          "actors": [
+            [
+              "son",
+              "hare",
+              320,
+              625,
+              1.65
+            ],
+            [
+              "mother",
+              "deer",
+              760,
+              625,
+              1.5
+            ],
+            [
+              "wife",
+              "parrot",
+              1060,
+              270,
+              1.35
+            ]
+          ],
+          "starts": {
+            "son": [
+              130,
+              625
+            ],
+            "mother": [
+              600,
+              625
+            ]
+          },
+          "motion": [
+            [
+              0,
+              "son",
+              320,
+              625,
+              "hop"
+            ],
+            [
+              0,
+              "mother",
+              760,
+              625,
+              "walk"
+            ]
+          ],
+          "perches": [
+            [
+              1060,
+              270
+            ]
+          ],
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "යාළුවෝ උල්පත ළඟට ආවා. එතැන වතුර තිබුණේ ටිකයි.",
+              "en": "shared-spring-2-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "son",
+              "si": "අපි ඔක්කොම බිව්වොත් අනිත් අයට ඉතිරි වෙන්නේ නැහැ.",
+              "en": "shared-spring-2-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "mother",
+              "si": "එහෙනම් අපි අවශ්‍ය තරමට විතරක් බොමු.",
+              "en": "shared-spring-2-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "උල්පත වටේ පිරිසිදුව තියාගමු.",
+              "en": "shared-spring-2-3",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "grove",
+          "actors": [
+            [
+              "son",
+              "hare",
+              320,
+              625,
+              1.65
+            ],
+            [
+              "mother",
+              "deer",
+              760,
+              625,
+              1.5
+            ],
+            [
+              "wife",
+              "parrot",
+              1060,
+              270,
+              1.35
+            ]
+          ],
+          "starts": {
+            "son": [
+              130,
+              625
+            ],
+            "mother": [
+              600,
+              625
+            ]
+          },
+          "motion": [
+            [
+              0,
+              "son",
+              320,
+              625,
+              "hop"
+            ],
+            [
+              0,
+              "mother",
+              760,
+              625,
+              "walk"
+            ]
+          ],
+          "perches": [
+            [
+              1060,
+              270
+            ]
+          ],
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "මුවා උල්පත වටේ වැටුණු කොළ ඉවත් කළා. හාවාත් උදව් කළා.",
+              "en": "shared-spring-3-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "son",
+              "si": "දැන් වතුරට කොළ වැටෙන්නේ අඩුවෙන්.",
+              "en": "shared-spring-3-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "මම අනෙක් යාළුවන්ට මේ තැන ගැන කියන්නම්.",
+              "en": "shared-spring-3-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "mother",
+              "si": "හැමෝටම වතුර ලැබෙන විදිහට බෙදාගමු.",
+              "en": "shared-spring-3-3",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        },
+        {
+          "env": "clearing",
+          "actors": [
+            [
+              "son",
+              "hare",
+              320,
+              625,
+              1.65
+            ],
+            [
+              "mother",
+              "deer",
+              760,
+              625,
+              1.5
+            ],
+            [
+              "wife",
+              "parrot",
+              1060,
+              270,
+              1.35
+            ]
+          ],
+          "starts": {
+            "son": [
+              130,
+              625
+            ],
+            "mother": [
+              600,
+              625
+            ]
+          },
+          "motion": [
+            [
+              0,
+              "son",
+              320,
+              625,
+              "hop"
+            ],
+            [
+              0,
+              "mother",
+              760,
+              625,
+              "walk"
+            ]
+          ],
+          "perches": [
+            [
+              1060,
+              270
+            ]
+          ],
+          "rows": [
+            {
+              "n": "narrator",
+              "si": "හවස යාළුවෝ නැවත එකතු වුණා. හැමෝටම වතුර ලැබුණා.",
+              "en": "shared-spring-4-0",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "son",
+              "si": "අපි බෙදාගත්ත නිසා කාටවත් වතුර නැති වුණේ නැහැ.",
+              "en": "shared-spring-4-1",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "wife",
+              "si": "කැලෑව අපි හැමෝගෙම ගෙදර.",
+              "en": "shared-spring-4-2",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "mother",
+              "si": "ඔව්. අපි සොබාදහමත් යාළුවනුත් රැකගමු.",
+              "en": "shared-spring-4-3",
+              "act": "talk",
+              "laugh": []
+            },
+            {
+              "n": "narrator",
+              "si": "එදා සිට යාළුවෝ උල්පත ආරක්ෂා කළා.",
+              "en": "shared-spring-4-4",
+              "act": "talk",
+              "laugh": []
+            }
+          ]
+        }
+      ]
     }
   ]
 }
