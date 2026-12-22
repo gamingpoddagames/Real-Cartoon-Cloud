@@ -18,6 +18,26 @@ def same_plot(story, titles, used, folk):
     return any(key(clue) in title for title in titles | {key(v) for v in used | folk}
                for clue in clues)
 
+def discover_public_domain():
+    """Discover Aesop source titles for future adaptation; never auto-approve raw text."""
+    import urllib.request
+    url='https://www.gutenberg.org/cache/epub/11339/pg11339.txt'
+    try:
+        with urllib.request.urlopen(url,timeout=20) as response:
+            raw=response.read(2000000).decode('utf-8-sig')
+        body=raw.split('*** START OF')[1].split('*** END OF')[0]
+        titles=list(dict.fromkeys(line.strip() for line in body.splitlines()
+            if 8 <= len(line.strip()) <= 100 and line.strip().isupper()
+            and line.strip().startswith('THE ') and not line.startswith(' ')))
+        out=pathlib.Path('story_discovery');out.mkdir(exist_ok=True)
+        (out/'jungle_sources.json').write_text(json.dumps(
+            [{'title':t,'source':url,'series_approved':False} for t in titles],
+            ensure_ascii=False,indent=2),encoding='utf-8')
+        print('Public-domain source candidates:',len(titles),flush=True)
+        for title in titles[:30]:print('Story candidate:',title)
+    except Exception as exc:
+        print('Story discovery unavailable:',type(exc).__name__,flush=True)
+
 def main():
     kind=os.environ['FEATURE_KIND'];assert kind in ('andare','jungle')
     bank=json.loads(pathlib.Path('studio/feature_films/series_queue.json').read_text(encoding='utf-8'))[kind]
@@ -68,7 +88,9 @@ def main():
         if s['id'] in used or script_key(s) in scripts:continue
         if any(key(t) in titles for t in [s['title'],*s.get('title_aliases',[])]):continue
         eligible.append(s)
-    if not eligible:print('No unused source-verified story; do not repeat or invent folklore');return
+    if not eligible:
+        if kind=='jungle':discover_public_domain()
+        print('No unused approved render-ready story; source discovery is not script approval');return
     s=eligible[0]
     out=pathlib.Path('selected');out.mkdir(exist_ok=True)
     (out/'series_selected.json').write_text(json.dumps({kind:s},ensure_ascii=False,indent=2),encoding='utf-8')
