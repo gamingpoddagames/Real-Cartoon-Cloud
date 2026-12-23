@@ -81,27 +81,16 @@ def install(series):
                 role=route['role']
                 if role not in ps or route['line']>=len(cues):continue
                 cue=cues[route['line']]
-                if t<cue['start']:continue
                 old=ps[role];origin=tuple(route['from']);dest=tuple(route['to'])
                 base=old['scale'];width=old['body_width']
                 def depth(y):return base*max(.55,min(1.25,1+(y-625)/420))
-                # Clone the original route function's globals locally: no change to Andare/Jungle.
-                import types
-                original=daily.improved_motion.at
-                namespace=dict(original.__globals__)
-                views=dict(namespace['VIEWS'],front_right=45,back_right=135,back_left=225,front_left=315)
-                def facing(a,b):
-                    dx,dy=b[0]-a[0],b[1]-a[1]
-                    yaw=math.degrees(math.atan2(dx,dy))%360
-                    return min(views,key=lambda k:abs((views[k]-yaw+180)%360-180))
-                namespace.update(VIEWS=views,facing=facing)
-                route_at=types.FunctionType(original.__code__,namespace,original.__name__,original.__defaults__)
-                q=route_at(t,origin,[(cue['start'],cue['end'],route.get('action','walk'),dest)],old['view'],scale_fn=depth,width=width)
+                # Restore the original ground-contact gait, with one scale for IK and paint.
+                q=daily.improved_motion.at(t,origin,[(cue['start'],cue['end'],route.get('action','walk'),dest)],old['view'],scale_fn=depth,width=width)
                 for key in ('female','palette','mouth','happy','body_width','design_role','appearance','face_time','royal'):
                     if key in old:q[key]=old[key]
                 q['scale']=depth(q['y'])
                 dx,dy=dest[0]-origin[0],dest[1]-origin[1]
-                if dx or dy:q['gami_yaw']=math.degrees(math.atan2(dx,dy))%360
+                q['gami_yaw']=q['yaw']%360
                 ps[role]=q
             for event in sc.get('comedy',[]):
                 if event['action']!='fall' or event['line']>=len(cues):continue
@@ -134,7 +123,7 @@ def install(series):
                     elif event['action']=='laugh':
                         dy=-4*abs(math.sin(u*math.tau*5));p['happy']=1
                 c.save();c.translate(x,y+dy);c.rotate(angle)
-                scale=p['scale']*1.18
+                scale=p['scale']
                 c.scale(scale*p['body_width'],scale);c.translate(-p['x'],-p['y'])
                 render_p=dict(p,legs=[dict(leg,joint=p.get('depth_knees',{}).get(i,leg['joint'])) for i,leg in enumerate(p['legs'])])
                 gami_cast.draw(c,render_p,role);c.restore()
