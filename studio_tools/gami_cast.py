@@ -41,6 +41,9 @@ def draw(c,p,role):
         ln(c,[(0,4),(0,60)],'#344f54',1.3)
         for y in (17,32,47):el(c,0,y,1.8,2,'#e9d6ae')
     c.restore();arm(near)
+    direction=int((p.get('head_yaw',yaw)+22.5)//45)%8
+    side=direction in (1,2,3,5,6,7);back=direction in (3,4,5);sign=-1 if direction in (5,6,7) else 1
+    diagonal=direction%2==1;profile=direction in (2,6)
     c.save();c.translate(*p['head']);c.scale(sign if side else 1,1)
     rw=(24 if diagonal else 22 if side else 26)*b;rh=29 if role!='villager' else 34
     if female:el(c,-rw*.8,9,14,16,H,INK,1)
