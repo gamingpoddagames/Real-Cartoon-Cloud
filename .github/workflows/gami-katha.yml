@@ -1,0 +1,33 @@
+name: Gami Katha Studio
+on:
+  push:
+    branches: [2d-dialogue-preview]
+    paths:
+      - '.github/workflows/gami-katha.yml'
+      - 'studio_tools/gami_art.py'
+      - 'studio_tools/gami_katha.py'
+  workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [preview, final]
+        default: preview
+      sinhala_script:
+        type: string
+        required: false
+      script_json:
+        type: string
+        required: false
+permissions:
+  contents: read
+  actions: read
+  packages: read
+jobs:
+  gami:
+    uses: ./.github/workflows/original-series-sample.yml
+    with:
+      kind: gami
+      mode: ${{ inputs.mode || 'preview' }}
+      sinhala_script: ${{ inputs.sinhala_script || '' }}
+      script_json: ${{ inputs.script_json || '' }}
+    secrets: inherit
