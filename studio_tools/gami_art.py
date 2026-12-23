@@ -77,6 +77,19 @@ def install(series):
             c=cairo.Context(surface)
             daily.fact_visual(c,sc,t,cues)
             ps=daily.people(sc,t,cues)
+            for route in sc.get('gami_routes',[]):
+                role=route['role']
+                if role not in ps or route['line']>=len(cues):continue
+                cue=cues[route['line']]
+                if t<cue['start']:continue
+                old=ps[role];origin=tuple(route['from']);dest=tuple(route['to'])
+                base=old['scale'];width=old['body_width']
+                def depth(y):return base*max(.55,min(1.25,1+(y-625)/420))
+                q=daily.improved_motion.at(t,origin,[(cue['start'],cue['end'],route.get('action','walk'),dest)],old['view'],scale_fn=depth,width=width)
+                for key in ('female','palette','mouth','happy','body_width','design_role','appearance','face_time','royal'):
+                    if key in old:q[key]=old[key]
+                q['scale']=depth(q['y'])
+                ps[role]=q
             for role,p in sorted(ps.items(),key=lambda item:item[1]['y']):
                 x,y=p['x'],p['y'];angle=0;dy=0
                 for event in sc.get('comedy',[]):
@@ -86,7 +99,9 @@ def install(series):
                     if not 0<=u<=1:continue
                     if event['action']=='fall':
                         angle=1.45*min(1,max(0,(u-.18)*3))*min(1,(1-u)*5)
-                        dy=-18*math.sin(math.pi*u)
+                        dy=-18*math.sin(math.pi*u)+80*math.sin(angle)
+                        for i in (0,1):
+                            root=p['arms'][i]['root'];daily.reach(p,i,(root[0]+(-1 if i==0 else 1)*55,root[1]-20),min(1,u*5))
                     elif event['action']=='roll':
                         angle=math.tau*u;x+=110*math.sin(math.pi*u)
                     elif event['action']=='startle':
