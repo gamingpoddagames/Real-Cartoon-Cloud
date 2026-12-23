@@ -1,4 +1,5 @@
 name: Gami Katha Studio
+# Runtime module preflight enabled
 on:
   push:
     branches: [2d-dialogue-preview]
