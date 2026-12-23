@@ -16,7 +16,7 @@ def draw(c,kind,x,y,z,t,face=1,speed=0):
         sh(c,[('M',33,-50+dip),('L',46,-45+dip),('L',33,-42+dip),('Z',)],'#dca83e',INK,1)
         el(c,24,-59+dip,7,4,'#b84032');el(c,29,-51+dip,2,2,INK)
     else:
-        coat={'cow':'#d6c4a5','goat':'#b3a28b','dog':'#aa7948','cat':'#938376'}[kind]
+        coat={'cow':'#f4e9d5','goat':'#d9b88e','dog':'#aa7948','cat':'#938376'}[kind]
         large=kind in ('cow','goat');h=48 if large else 27
         for i,xx in enumerate((-28,25,-18,35)):
             q=t*math.tau*1.5+(i%2)*math.pi+(i//2)*math.pi
@@ -29,7 +29,16 @@ def draw(c,kind,x,y,z,t,face=1,speed=0):
         sh(c,[('M',24,-h-20),('Q',28,-h-47+dip,46,-h-43+dip),('Q',61,-h-38+dip,63,-h-20+dip),('Q',48,-h-10+dip,36,-h-8),('Z',)],coat,INK,1.2)
         if kind=='cow':
             el(c,51,-h-20+dip,15,9,'#b08e79',INK,1)
-            for xx in (-20,12):el(c,xx,-h-14,12,10,'#796657')
+            for xx in (-25,8):
+                sh(c,[('M',xx-13,-h-27),('Q',xx+3,-h-35,xx+13,-h-22),('Q',xx+5,-h-13,xx+12,-h-5),('Q',xx-8,-h+1,xx-13,-h-27),('Z',)],'#51463c',None)
+            el(c,-15,-h+5,13,7,'#d89e8e',INK,1)
+            for xx in (-23,-8):el(c,xx,-h+11,3,6,'#d89e8e',INK,.7)
+            el(c,47,-h-34+dip,8,10,'#51463c')
+            el(c,46,-h-33+dip,4.5,5.5,'#fff8e9')
+            el(c,48,-h-33+dip,2.5,3.5,INK)
+            for xx in (45,57):el(c,xx,-h-20+dip,2,2,'#80574d')
+        if kind=='goat':
+            sh(c,[('M',42,-h-12+dip),('Q',43,-h+5,35,-h+10),('Q',51,-h+5,53,-h-12+dip),('Z',)],'#f1dfbd',INK,.8)
         if large:
             for xx in (36,48):sh(c,[('M',xx,-h-40+dip),('Q',xx-10,-h-58+dip,xx-4,-h-64+dip),('L',xx+5,-h-43+dip),('Z',)],'#8a7863',INK,1)
         else:
@@ -40,7 +49,7 @@ def draw(c,kind,x,y,z,t,face=1,speed=0):
 def ambient(c,env,t):
     if env not in ('mud_house','poor','road_side','road_front','market','well'):return
     animals=[('chicken',90,580,.55),('chicken',125,590,.48),('dog',1110,590,.65),('cat',1030,560,.48)]
-    if env in ('road_side','poor','well'):animals.extend([('cow',950,525,.72),('goat',850,540,.62)])
+    if env in ('mud_house','road_side','road_front','poor','well'):animals.extend([('cow',950,575,1.35),('goat',790,580,1.02)])
     for i,(kind,x,y,z) in enumerate(sorted(animals,key=lambda a:a[2])):
         # Each animal alternates a short walk and idle, inside its own yard lane.
         u=(t+i*2.1)%16
