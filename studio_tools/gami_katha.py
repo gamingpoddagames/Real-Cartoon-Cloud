@@ -14,9 +14,11 @@ def compile_gami(src):
         ENV['andare'].clear();ENV['andare'].update(old_env)
         HUMANS.clear();HUMANS.update(old_roles)
     story.update(category='rasakatha',genre='village folklore',series_profile='gami',story_type='original_folktale')
+    for sc,source in zip(story['scenes'],src['scenes']):
+        sc['comedy']=[dict(role=src['characters'][e['character']],line=int(e['line']),action=e['action']) for e in source.get('comedy',[]) if e['action'] in ('fall','roll','startle','laugh')]
     return story
 SAMPLE={'kind':'gami','id':'gami-shared-harvest','title':'බෙදාගත් අස්වැන්න','english_title':'THE SHARED HARVEST','characters':{'ගොවියා':'farmer','ගෙවිලිය':'mother','ගැමියා':'villager'},'scenes':[
-{'env':'field','cast':['ගොවියා','ගැමියා'],'lines':[{'speaker':'narrator','text':'උදෑසන ගොවියා කුඹුරට ඇවිදගෙන ආවා.'},{'speaker':'ගොවියා','text':'අද අපේ අස්වැන්න හරිම සරුයි.'},{'speaker':'ගැමියා','text':'මගේ කුඹුරේ නම් අස්වැන්න අඩුයි.'}],'moves':[{'character':'ගොවියා','line':0,'from':300,'to':550,'action':'walk'}]},
+{'env':'field','cast':['ගොවියා','ගැමියා'],'lines':[{'speaker':'narrator','text':'ගොවියා කුඹුරට එද්දී ලිස්සා වැටුණා.'},{'speaker':'ගොවියා','text':'අද අපේ අස්වැන්න හරිම සරුයි.'},{'speaker':'ගැමියා','text':'මගේ කුඹුරේ නම් අස්වැන්න අඩුයි.'}],'moves':[{'character':'ගොවියා','line':0,'from':300,'to':550,'action':'walk'}],'comedy':[{'character':'ගොවියා','line':0,'action':'fall'}]},
 {'env':'mud_house','cast':['ගොවියා','ගෙවිලිය'],'lines':[{'speaker':'narrator','text':'ගොවියා ගෙදර ගියා.'},{'speaker':'ගොවියා','text':'අපේ අස්වැන්නෙන් කොටසක් අසල්වැසියාට දෙමු.'},{'speaker':'ගෙවිලිය','text':'ඒක හොඳ අදහසක්.'}]},
 {'env':'road_side','cast':['ගොවියා','ගැමියා'],'lines':[{'speaker':'narrator','text':'දෙදෙනා නැවත පාරේදී හමු වුණා.'},{'speaker':'ගොවියා','text':'අපි එකිනෙකාට උදව් කරමු.'},{'speaker':'ගැමියා','text':'බොහොම ස්තුතියි යාළුවා.'}]}]}
 
