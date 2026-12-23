@@ -221,6 +221,8 @@ jobs:
           s=s.replace("assert motion_checks>0","assert motion_checks>0 or STORY.get('_custom_render')")
           p.write_text(s)
           PY
+          cp ../../studio-tools/studio_tools/gami_art.py .
+          printf '\nimport gami_art, sys\ngami_art.install(sys.modules[__name__])\n' >> series_direction.py
           python cinematic_color.py .
           python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py series_branding.py
           python series_branding.py
