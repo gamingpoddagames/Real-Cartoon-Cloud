@@ -14,6 +14,8 @@ def draw(c,p,role):
     direction=int((yaw+22.5)//45)%8
     side=direction in (1,2,3,5,6,7);back=direction in (3,4,5);sign=-1 if direction in (5,6,7) else 1
     diagonal=direction%2==1
+    # A single orientation controls both the body silhouette and face.
+    profile=direction in (2,6)
     far=0 if sign==1 else 1;near=1-far
     c.save()
     for i in (far,near):
@@ -26,7 +28,7 @@ def draw(c,p,role):
     arm(far)
     sh(c,[('M',p['neck'][0]-8,p['neck'][1]-12),('L',p['neck'][0]+8,p['neck'][1]-12),('L',p['shoulder'][0]+10,p['shoulder'][1]+8),('L',p['shoulder'][0]-10,p['shoulder'][1]+8),('Z',)],S,INK,1)
     c.save();c.translate(*p['shoulder']);c.scale(sign if side else 1,1)
-    w=(29 if diagonal else 24 if side else 34)*b
+    w=(29 if diagonal else 24 if profile else 34)*b
     hem=115 if female else 104 if role=='farmer' else 121
     sh(c,[('M',-w,58),('Q',-w-8,90,-w-4,hem),('Q',0,hem+7,w+5,hem),('Q',w+8,90,w,58),('Z',)],L,INK,1.3)
     for k in (-1,0,1):sh(c,[('M',k*w*.5,65),('Q',k*w*.7,90,k*w*.9,hem)],None,'#493b30',1)
@@ -49,16 +51,18 @@ def draw(c,p,role):
             el(c,rw*.62,5,4,7,S,D,.8)
         for k in (-1,0,1):sh(c,[('M',k*rw*.35,-rh+5),('Q',k*rw*.5,0,k*rw*.4,rh-5)],None,'#594438',.8)
     else:
-        sh(c,[('M',-rw,-15),('Q',-rw,-rh-8,0,-rh),('Q',rw,-rh,rw,-8),('Q',rw+2,1,rw+(3 if side else 0),7),('Q',rw+2,12,rw,15),('Q',rw*.8,rh,0,rh),('Q',-rw,rh-3,-rw,-15),('Z',)],S,INK,1.4)
+        sh(c,[('M',-rw,-15),('Q',-rw,-rh-8,0,-rh),('Q',rw,-rh,rw,-8),('Q',rw+2,1,rw+(8 if profile else 3 if diagonal else 0),7),('Q',rw+2,12,rw,15),('Q',rw*.8,rh,0,rh),('Q',-rw,rh-3,-rw,-15),('Z',)],S,INK,1.4)
         el(c,-rw*.8,5,5,8,S,D,1)
-        for x in ([-rw*.28,rw*.53] if diagonal else [rw*.45] if side else [-rw*.43,rw*.43]):
+        for x in ([rw*.48] if profile else [-rw*.12,rw*.57] if diagonal else [-rw*.43,rw*.43]):
             sh(c,[('M',x-7,-7),('Q',x,-11,x+7,-7)],None,H,2)
             blink=abs(math.sin(p.get('face_time',0)*1.3+1.1))>.997
             if blink:ln(c,[(x-4,-1),(x+4,-1)],H,1.2)
             else:
                 el(c,x,-1,4.5,3.2+1.5*p.get('surprise',0),'#fff4df',INK,.7);el(c,x+1,-1,1.8,2.5,H)
-        mx=rw*.36 if side else 0
-        if not side:sh(c,[('M',0,1),('Q',-5,10,3,11)],None,D,1.3)
+        mx=rw*.68 if profile else rw*.42 if diagonal else 0
+        if not profile:
+            nx=rw*.37 if diagonal else 0
+            sh(c,[('M',nx,1),('Q',nx+5,7,nx+2,10)],None,D,1.3)
         if role=='farmer':
             sh(c,[('M',mx-8,10),('Q',mx-4,7,mx,10),('Q',mx+4,7,mx+8,10),('L',mx+7,12),('Q',mx,10,mx-7,12),('Z',)],H,None)
         opening=max(0,min(1,p.get('mouth',0)))
