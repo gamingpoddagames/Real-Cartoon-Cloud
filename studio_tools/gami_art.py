@@ -106,7 +106,17 @@ def install(series):
                     for i in (0,1):
                         root=p['arms'][i]['root']
                         daily.reach(p,i,(root[0]+(-1 if i==0 else 1)*35,root[1]-35),min(1,(u-.2)*8))
-            for role,p in ps.items():supervisor.pose(role,p,t,id(sc))
+            active=next((i for i,cue in enumerate(cues) if cue['start']<=t<cue['end']),None)
+            speaker=sc['rows'][active]['n'] if active is not None and active<len(sc['rows']) else None
+            for role,p in ps.items():
+                moving=any(r['role']==role and cues[r['line']]['start']<=t<cues[r['line']]['end'] for r in sc.get('gami_routes',[]) if r['line']<len(cues))
+                target=speaker if speaker in ps and speaker!=role else next((n for n in ps if n!=role),None) if speaker==role else None
+                if target and not moving:
+                    other=ps[target];yaw=p.get('gami_yaw',p['yaw'])
+                    desired=math.degrees(math.atan2(other['x']-p['x'],other['y']-p['y']))%360
+                    delta=(desired-yaw+180)%360-180
+                    p['head_yaw']=(yaw+max(-80,min(80,delta)))%360
+                supervisor.pose(role,p,t,id(sc))
             supervisor.save()
             for role,p in sorted(ps.items(),key=lambda item:item[1]['y']):
                 x,y=p['x'],p['y'];angle=0;dy=0
