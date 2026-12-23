@@ -78,6 +78,8 @@ def install(series):
             period,weather=daily.nature.settings(sc)
             surface=gami_world.background(sc['env'],sc.get('_variant',0),period)
             c=cairo.Context(surface)
+            import gami_animals
+            gami_animals.ambient(c,sc['env'],t)
             daily.fact_visual(c,sc,t,cues)
             ps=daily.people(sc,t,cues)
             for route in sc.get('gami_routes',[]):
