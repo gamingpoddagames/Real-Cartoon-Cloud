@@ -152,9 +152,10 @@ jobs:
           if os.environ['REQUEST_KIND']=='gami':
               import sys
               sys.path.insert(0,'../../studio-tools/studio_tools')
-              from gami_katha import compile_gami,SAMPLE
-              assert not plain and not custom, 'Gami currently accepts script_json only'
-              custom=json.dumps(compile_gami(json.loads(script) if script else SAMPLE),ensure_ascii=False)
+              from gami_katha import compile_gami,analyze_gami,SAMPLE
+              assert not custom and not (plain and script), 'Choose one Gami script input'
+              custom=json.dumps(analyze_gami(plain) if plain else compile_gami(json.loads(script) if script else SAMPLE),ensure_ascii=False)
+              plain=''
               script=''
           if plain:
               import sys
