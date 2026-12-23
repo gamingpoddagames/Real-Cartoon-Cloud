@@ -47,7 +47,8 @@ def draw(c,p,role):
             el(c,x,-1,5,3.8,'#fff4df',INK,.7);el(c,x+1,-1,2,3,H)
         mx=rw*.58 if side else 0
         if not side:sh(c,[('M',0,1),('Q',-5,10,3,11)],None,D,1.3)
-        if role=='farmer':sh(c,[('M',mx-12,15),('Q',mx-5,8,mx,13),('Q',mx+7,8,mx+12,15),('Q',mx,20,mx-12,15),('Z',)],H,INK,.6)
+        if role=='farmer':
+            sh(c,[('M',mx-9,13),('Q',mx-4,10,mx,12),('Q',mx+4,10,mx+9,13)],None,H,1.5)
         el(c,mx,22,7,1.4+5*max(0,min(1,p.get('mouth',0))),'#633b31',INK,.7)
         sh(c,[('M',-rw,-12),('Q',-rw-4,-rh-10,0,-rh-5),('Q',rw+5,-rh-5,rw,-12),('Q',rw*.3,-rh+3,-rw*.6,-rh+7),('Z',)],H,INK,1)
     if role=='farmer':
