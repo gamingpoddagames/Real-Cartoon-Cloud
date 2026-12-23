@@ -248,12 +248,20 @@ jobs:
           python cinematic_color.py .
           python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py series_branding.py
           python series_branding.py
-          if [ "$SERIES_TEST" = '1' ]; then
+          if [ "$REQUEST_KIND" = 'gami' ]; then
+            cp ../../studio-tools/studio_tools/gami_repair.py .
+            if [ "$SERIES_TEST" = '1' ]; then
+              SERIES_SHORT_SAMPLE=1 FEATURE_MOTION_SAMPLE=1 python gami_repair.py
+            else
+              python gami_repair.py
+            fi
+          elif [ "$SERIES_TEST" = '1' ]; then
             SERIES_SHORT_SAMPLE=1 FEATURE_MOTION_SAMPLE=1 python render_series.py
           else
             python render_series.py
           fi
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: original-${{ inputs.mode || 'preview' }}-${{ inputs.kind == 'gami' && 'gami' || matrix.kind }}
           path: |
@@ -264,5 +272,6 @@ jobs:
             cartoon/forest2d/feature_output/thumbnail.jpg
             cartoon/forest2d/world_coverage.json
             cartoon/forest2d/feature_output/gami_quality.json
+            cartoon/forest2d/gami_repair_history.json
           compression-level: 0
           if-no-files-found: error
