@@ -8,12 +8,12 @@ def analyze(text,kind,ident,title):
     blocks=re.split(r'(?m)^\s*(?:දර්ශනය|Scene)\s*\d+\s*[:.\-]?\s*',text,flags=re.I)
     blocks=[b.strip() for b in blocks if b.strip()]
     if len(blocks)<2: raise ValueError('Mark at least two scenes with දර්ශනය 1, දර්ශනය 2')
-    registry={}; scenes=[]
+    registry={}; scenes=[]; doors={}; pending=[]
     for block in blocks:
         lines=block.splitlines(); heading=lines.pop(0)
         env=next((v for k,v in (PLACES if kind=='andare' else FOREST) if k in heading),None)
         if env is None: raise ValueError('Unknown scene location: '+heading)
-        rows=[]; cast=[]; moves=[]
+        rows=[]; cast=[]; moves=[]; door=None
         for raw in lines:
             raw=raw.strip()
             if not raw:continue
@@ -35,6 +35,17 @@ def analyze(text,kind,ident,title):
                     n=moving[0]; action='hop' if 'පැන' in dialogue else 'run' if 'දිව' in dialogue else 'walk'
                     if registry[n]=='parrot' or (kind=='andare' and action!='walk'):raise ValueError('Unsupported motion: '+dialogue)
                     moves.append(dict(character=n,line=len(rows),action=action,**{'from':120,'to':650}))
+            if speaker=='narrator' and 'දොර' in dialogue and any(w in dialogue for w in ('අරින','ඇර','විවෘත','වහ','වැස')):
+                if kind!='andare' or len(moving)!=1 or door is not None:raise ValueError('Door action requires one human actor and one door action per scene')
+                n=moving[0]; action='close' if any(w in dialogue for w in ('වහ','වැස')) else 'open'
+                door=dict(character=n,line=len(rows),action=action,x=850,initial=doors.get(env,1 if action=='close' else 0))
+                doors[env]=int(action=='open')
+                moves.append(dict(character=n,line=len(rows),action='walk',**{'from':500,'to':900}))
             rows.append(dict(speaker=speaker,text=dialogue.strip()))
         scenes.append(dict(env=env,cast=cast,lines=rows,moves=moves))
-    return compile_script(dict(kind=kind,id=ident,title=title,characters=registry,scenes=scenes))
+        pending.append(door)
+    out=compile_script(dict(kind=kind,id=ident,title=title,characters=registry,scenes=scenes))
+    for sc,door in zip(out['scenes'],pending):
+        if door:
+            door['role']=registry[door.pop('character')];sc['door_action']=door
+    return out
