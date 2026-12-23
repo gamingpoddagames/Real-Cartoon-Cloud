@@ -170,6 +170,13 @@ jobs:
               assert all(sc.get('rows') for sc in story['scenes']), 'Each scene needs dialogue rows'
           else:
               story=next(s for s in bank if s['id']==target)
+          if custom:
+              import sys
+              sys.path.insert(0,'../../studio-tools/studio_tools')
+              from world_director import direct
+              report=direct(story,kind)
+              pathlib.Path('world_coverage.json').write_text(json.dumps(report,ensure_ascii=False,indent=2))
+              print('World coverage:',json.dumps(report,ensure_ascii=False))
           pathlib.Path('series_selected.json').write_text(json.dumps({kind:story},ensure_ascii=False),encoding='utf-8')
           PY
           cp ../../studio/feature_films/{render_series,series_direction,finalize_series,cue_direction,canopy_camera,andare_direction,body_repair_2d,aerial_landscape,thumbnail_polish,cinematic_color,painted_forest,series_branding}.py .
@@ -197,5 +204,6 @@ jobs:
             !cartoon/forest2d/feature_output/motion_*.mp4
             !cartoon/forest2d/feature_output/sample_*.mp4
             cartoon/forest2d/feature_output/thumbnail.jpg
+            cartoon/forest2d/world_coverage.json
           compression-level: 0
           if-no-files-found: error
