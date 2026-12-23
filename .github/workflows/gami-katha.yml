@@ -9,6 +9,8 @@ on:
       - 'studio_tools/gami_cast.py'
       - 'studio_tools/gami_world.py'
       - 'studio_tools/gami_quality.py'
+      - 'studio_tools/gami_animals.py'
+      - 'studio_tools/gami_life.py'
       - 'studio_tools/gami_katha.py'
   workflow_dispatch:
     inputs:
