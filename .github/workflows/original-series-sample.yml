@@ -238,7 +238,7 @@ jobs:
           s=s.replace("assert motion_checks>0","assert motion_checks>0 or STORY.get('_custom_render')")
           p.write_text(s)
           PY
-          for module in gami_art gami_cast gami_world gami_quality gami_life; do
+          for module in gami_art gami_cast gami_world gami_quality gami_life gami_animals; do
             cp "../../studio-tools/studio_tools/$module.py" "$module.py"
             test -s "$module.py"
           done
