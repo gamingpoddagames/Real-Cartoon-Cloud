@@ -174,6 +174,12 @@ jobs:
           PY
           cp ../../studio/feature_films/{render_series,series_direction,finalize_series,cue_direction,canopy_camera,andare_direction,body_repair_2d,aerial_landscape,thumbnail_polish,cinematic_color,painted_forest,series_branding}.py .
           test "$(git hash-object body_repair_2d.py)" = '446e60334d0343b0f0ece37ce35b0ab1dee24ae2'
+          cp ../../studio-tools/studio_tools/object_interaction.py .
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('series_direction.py')
+          p.write_text(p.read_text()+'\nimport object_interaction, sys\nobject_interaction.install(sys.modules[__name__])\n')
+          PY
           python cinematic_color.py .
           python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py series_branding.py
           python series_branding.py
