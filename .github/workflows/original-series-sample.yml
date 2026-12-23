@@ -238,11 +238,11 @@ jobs:
           s=s.replace("assert motion_checks>0","assert motion_checks>0 or STORY.get('_custom_render')")
           p.write_text(s)
           PY
-          for module in gami_art gami_cast gami_world; do
+          for module in gami_art gami_cast gami_world gami_quality; do
             cp "../../studio-tools/studio_tools/$module.py" "$module.py"
             test -s "$module.py"
           done
-          python -m py_compile gami_art.py gami_cast.py gami_world.py
+          python -m py_compile gami_art.py gami_cast.py gami_world.py gami_quality.py
           python -c 'import gami_cast,gami_world; print("Gami artwork modules ready")'
           printf '\nimport gami_art, sys\ngami_art.install(sys.modules[__name__])\n' >> series_direction.py
           python cinematic_color.py .
