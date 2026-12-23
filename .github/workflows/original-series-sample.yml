@@ -13,6 +13,10 @@ on:
         type: choice
         options: [both, andare, jungle]
         default: both
+      sinhala_script:
+        description: 'Sinhala screenplay with numbered scene headings and speaker: dialogue'
+        type: string
+        required: false
       script_json:
         description: 'Structured script with characters, scenes, lines and moves'
         type: string
@@ -130,6 +134,7 @@ jobs:
         working-directory: cartoon/forest2d
         env:
           SERIES_TEST: ${{ inputs.mode == 'final' && '0' || '1' }}
+          SINHALA_SCRIPT: ${{ inputs.sinhala_script }}
           SCRIPT_JSON: ${{ inputs.script_json }}
           CUSTOM_STORY: ${{ inputs.story_json }}
           REQUEST_KIND: ${{ inputs.kind }}
@@ -143,6 +148,14 @@ jobs:
           target={'andare':'andare-folk-locked-door-well','jungle':'jungle-one-path-two-measures'}[kind]
           custom=os.environ.get('CUSTOM_STORY','').strip()
           script=os.environ.get('SCRIPT_JSON','').strip()
+          plain=os.environ.get('SINHALA_SCRIPT','').strip()
+          if plain:
+              import sys
+              sys.path.insert(0,'../../studio-tools/studio_tools')
+              from sinhala_script import analyze
+              assert not custom and not script, 'Choose one script input'
+              assert os.environ['REQUEST_KIND']==kind, 'Select one engine kind'
+              custom=json.dumps(analyze(plain,kind,'custom-sinhala-story','සිංහල කතාව'),ensure_ascii=False)
           if script:
               import sys
               sys.path.insert(0,'../../studio-tools/studio_tools')
