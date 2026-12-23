@@ -39,12 +39,15 @@ def scenery(surface,env):
     return s
 def install(series):
     daily=series.daily
+    import gami_quality
+    supervisor=gami_quality.Supervisor()
     old_config=series.configure;old_frame=series.human_frame
     def configure(story,kind):
         old_config(story,kind)
         if story.get('series_profile')!='gami':return
         for sc in story['scenes']:
             sc['_gami_art']=True
+            supervisor.scene(sc)
             if not sc.get('motion') and not sc.get('door_action'):
                 n=len(sc['cast']);sc['positions']=[round(640+(j-(n-1)/2)*150) for j in range(n)]
         import gami_cast
@@ -103,6 +106,8 @@ def install(series):
                     for i in (0,1):
                         root=p['arms'][i]['root']
                         daily.reach(p,i,(root[0]+(-1 if i==0 else 1)*35,root[1]-35),min(1,(u-.2)*8))
+            for role,p in ps.items():supervisor.pose(role,p,t,id(sc))
+            supervisor.save()
             for role,p in sorted(ps.items(),key=lambda item:item[1]['y']):
                 x,y=p['x'],p['y'];angle=0;dy=0
                 for event in sc.get('comedy',[]):
