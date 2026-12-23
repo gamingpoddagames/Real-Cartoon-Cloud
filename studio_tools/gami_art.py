@@ -89,6 +89,8 @@ def install(series):
                 for key in ('female','palette','mouth','happy','body_width','design_role','appearance','face_time','royal'):
                     if key in old:q[key]=old[key]
                 q['scale']=depth(q['y'])
+                dx,dy=dest[0]-origin[0],dest[1]-origin[1]
+                if dx or dy:q['gami_yaw']=math.degrees(math.atan2(dx,dy))%360
                 ps[role]=q
             for role,p in sorted(ps.items(),key=lambda item:item[1]['y']):
                 x,y=p['x'],p['y'];angle=0;dy=0
