@@ -118,6 +118,8 @@ def install(series):
                     p['head_yaw']=(yaw+max(-80,min(80,delta)))%360
                 supervisor.pose(role,p,t,id(sc))
             supervisor.save()
+            import gami_life
+            ps=gami_life.populate(daily,sc,t,ps)
             for role,p in sorted(ps.items(),key=lambda item:item[1]['y']):
                 x,y=p['x'],p['y'];angle=0;dy=0
                 for event in sc.get('comedy',[]):
