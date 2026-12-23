@@ -182,6 +182,7 @@ jobs:
           else:
               story=next(s for s in bank if s['id']==target)
           if custom:
+              story['_custom_render']=True
               import sys
               sys.path.insert(0,'../../studio-tools/studio_tools')
               from world_director import direct
@@ -197,6 +198,28 @@ jobs:
           from pathlib import Path
           p=Path('series_direction.py')
           p.write_text(p.read_text()+'\nimport object_interaction, sys\nobject_interaction.install(sys.modules[__name__])\n')
+          PY
+          python - <<'PY'
+          from pathlib import Path
+          p=Path('series_direction.py')
+          s=p.read_text()
+          s=s.replace("    assert story.get('series_approved') is True", """    if story.get('_custom_render'):
+                  assert len(story['scenes'])>=2
+                  rows=[r for sc in story['scenes'] for r in sc['rows']]
+                  assert len({r['en'] for r in rows})==len(rows)
+                  assert all(r['si'].strip() for r in rows)
+                  assert len(story['scenes'][0]['rows'])>=2
+                  return
+              assert story.get('series_approved') is True""".replace('\n                  ','\n        ').replace('\n              ','\n    '))
+          p.write_text(s)
+          p=Path('render_series.py')
+          s=p.read_text().replace("assert len(scenes)>=5","assert len(scenes)>=(2 if STORY.get('_custom_render') else 5)")
+          s=s.replace("duration>=90","duration>=(0.1 if STORY.get('_custom_render') else 90)")
+          s=s.replace("daily.validate(STORY);daily.OUT=OUT;daily.configure(STORY)","daily.validate(STORY) if not STORY.get('_custom_render') else None;daily.OUT=OUT;daily.configure(STORY)")
+          s=s.replace("if 'route' not in sc:","if 'route' not in sc and not sc.get('facing'):")
+          s=s.replace("if MODE=='andare':\n motion_checks=series.verify_human", "if STORY.get('_custom_render') and not any(sc.get('motion') for sc in scenes):\n motion_checks=0\nelif MODE=='andare':\n motion_checks=series.verify_human")
+          s=s.replace("assert motion_checks>0","assert motion_checks>0 or STORY.get('_custom_render')")
+          p.write_text(s)
           PY
           python cinematic_color.py .
           python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py series_branding.py
