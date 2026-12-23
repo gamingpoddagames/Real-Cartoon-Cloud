@@ -144,12 +144,12 @@ jobs:
           persist-credentials: false
       - uses: actions/checkout@v4
         with:
-          ref: 2d-dialogue-preview
+          ref: ${{ github.sha }}
           path: studio-tools
           persist-credentials: false
       - name: Test rural script compiler
         working-directory: studio-tools/studio_tools
-        run: python -m unittest -v test_gami
+        run: python -m unittest -v test_gami test_gami_quality
       - name: Compile and render selected story
         working-directory: cartoon/forest2d
         env:
@@ -263,5 +263,6 @@ jobs:
             !cartoon/forest2d/feature_output/sample_*.mp4
             cartoon/forest2d/feature_output/thumbnail.jpg
             cartoon/forest2d/world_coverage.json
+            cartoon/forest2d/feature_output/gami_quality.json
           compression-level: 0
           if-no-files-found: error
