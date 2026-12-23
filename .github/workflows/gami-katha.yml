@@ -5,6 +5,8 @@ on:
     paths:
       - '.github/workflows/gami-katha.yml'
       - 'studio_tools/gami_art.py'
+      - 'studio_tools/gami_cast.py'
+      - 'studio_tools/gami_world.py'
       - 'studio_tools/gami_katha.py'
   workflow_dispatch:
     inputs:
