@@ -1,0 +1,76 @@
+"""Standalone rural scenery artwork for the shared Cairo stage."""
+import cairo,random,math
+def background(env,variant=0,period='day'):
+    s=cairo.ImageSurface(cairo.FORMAT_ARGB32,1280,720);c=cairo.Context(s)
+    r=random.Random(240+variant)
+    def path(cmd,col,edge=None,w=1):
+        for op,*v in cmd:
+            if op=='M':c.move_to(*v)
+            elif op=='L':c.line_to(*v)
+            elif op=='C':c.curve_to(*v)
+            elif op=='Z':c.close_path()
+        c.set_source_rgb(*col)
+        if edge:c.fill_preserve();c.set_source_rgb(*edge);c.set_line_width(w);c.stroke()
+        else:c.fill()
+    def poly(pts,col,edge=None):path([('M',*pts[0])]+[('L',*p) for p in pts[1:]]+[('Z',)],col,edge)
+    def oval(x,y,rx,ry,col):
+        c.save();c.translate(x,y);c.scale(rx,ry);c.arc(0,0,1,0,math.tau);c.set_source_rgb(*col);c.fill();c.restore()
+    def line(pts,col,w):
+        c.move_to(*pts[0])
+        for p in pts[1:]:c.line_to(*p)
+        c.set_source_rgb(*col);c.set_line_width(w);c.stroke()
+    def rect(x,y,w,h,col):poly([(x,y),(x+w,y),(x+w,y+h),(x,y+h)],col)
+    sky=cairo.LinearGradient(0,0,0,480);sky.add_color_stop_rgb(0,.30,.57,.72);sky.add_color_stop_rgb(1,.89,.88,.67);c.set_source(sky);c.paint()
+    for x,y in ((150,90),(520,130),(990,70)):
+        for j in range(5):oval(x+j*38,y+r.randrange(-12,12),49,17,(.92,.92,.82))
+    for j,col in enumerate(((.38,.55,.48),(.30,.48,.35),(.42,.56,.29))):
+        y=270+j*40
+        path([('M',0,720),('L',0,y),('C',200,y-130,290,y+45,480,y-40),('C',700,y-140,850,y+50,1280,y-30),('L',1280,720),('Z',)],col)
+    rect(0,440,1280,280,(.65,.56,.32))
+    def tree(x,y,z):
+        path([('M',x-12*z,y),('C',x-8*z,y-90*z,x-24*z,y-140*z,x-8*z,y-210*z),('L',x+10*z,y-210*z),('C',x+3*z,y-140*z,x+15*z,y-70*z,x+17*z,y),('Z',)],(.35,.24,.15))
+        for j in range(15):
+            xx=x+r.uniform(-75,75)*z;yy=y-r.uniform(170,250)*z
+            oval(xx,yy,r.uniform(25,48)*z,r.uniform(20,40)*z,(.19+r.random()*.13,.37+r.random()*.15,.18))
+    def house(x,y,z):
+        def p(a,b):return (x+a*z,y+b*z)
+        poly([p(0,0),p(290,0),p(290,-155),p(0,-155)],(.78,.61,.39),(.40,.28,.17))
+        poly([p(290,0),p(365,-35),p(365,-170),p(290,-155)],(.57,.42,.25))
+        poly([p(-30,-145),p(125,-245),p(325,-145),p(365,-170),p(190,-255),p(125,-245)],(.46,.24,.14))
+        for j in range(8):
+            yy=-235+j*12;left=125-(yy+245)*1.5;right=125+(yy+245)*2
+            line([p(left,yy),p(right,yy)],(.66,.38,.20),2*z)
+        poly([p(115,0),p(175,0),p(175,-105),p(115,-105)],(.24,.17,.12))
+        for xx in (30,215):
+            poly([p(xx,-65),p(xx+38,-65),p(xx+38,-115),p(xx,-115)],(.32,.23,.15))
+            line([p(xx+19,-65),p(xx+19,-115)],(.72,.53,.30),3*z)
+    if env=='field':
+        for j in range(7):
+            y=380+j*29
+            poly([(0,y),(1280,y-15),(1280,y+12),(0,y+27)],(.37+j*.025,.53+j*.025,.16))
+            line([(0,y+27),(1280,y+12)],(.70,.57,.30),3)
+            for x in range(0,1280,13+j*2):
+                yy=y+r.randrange(3,20)
+                for dx in (-5,0,5):line([(x,yy),(x+dx,yy-9-j)],(.22,.40,.10),1.5)
+        house(950,410,.45);tree(85,450,1.1)
+    elif env=='hut_inside':
+        rect(0,0,1280,540,(.69,.51,.31));rect(0,540,1280,180,(.52,.39,.25))
+        for x in range(0,1280,160):rect(x,0,12,540,(.36,.25,.15))
+        rect(70,130,240,180,(.24,.40,.36));rect(850,255,150,370,(.28,.19,.12))
+        for x in (80,130,190):oval(x,500,27,37,(.53,.27,.16));oval(x,469,15,5,(.26,.16,.11))
+    else:
+        tree(75,510,1.25);tree(1190,500,1.1)
+        house(115,500,1.0);house(900,465,.75)
+        path([('M',0,720),('C',300,570,500,500,710,460),('C',850,510,1050,610,1280,720),('Z',)],(.78,.65,.43))
+        if env=='well':
+            oval(930,520,85,35,(.43,.42,.35));rect(845,460,170,60,(.55,.53,.45));oval(930,460,85,35,(.66,.63,.52));oval(930,460,65,23,(.22,.34,.34))
+        if env=='market':
+            for x in (80,920):
+                rect(x,390,240,90,(.48,.31,.18));poly([(x-20,390),(x+120,310),(x+260,390)],(.69,.35,.21))
+                for j in range(9):oval(x+15+j*24,385,11,9,(.72,.59,.19))
+    if env!='hut_inside':
+        for j in range(180):
+            x=r.randrange(1280);y=r.randrange(650,720)
+            if 300<x<980:continue
+            line([(x,y),(x-4,y-9),(x,y),(x+6,y-12)],(.33,.43,.19),1.5)
+    s.flush();return s
