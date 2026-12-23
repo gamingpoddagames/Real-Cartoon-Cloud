@@ -60,6 +60,18 @@ def background(env,variant=0,period='day'):
         for xx in (30,215):
             poly([p(xx,-65),p(xx+38,-65),p(xx+38,-115),p(xx,-115)],(.32,.23,.15))
             line([p(xx+19,-65),p(xx+19,-115)],(.72,.53,.30),3*z)
+    def banana(x,y,z):
+        line([(x,y),(x-5*z,y-115*z)],(.38,.53,.19),12*z)
+        for dx,dy in [(-75,-140),(65,-155),(-90,-95),(85,-100),(10,-190)]:
+            path([('M',x,y-110*z),('C',x+dx*.3*z,y+(dy-40)*z,x+dx*z,y+(dy-25)*z,x+dx*z,y+dy*z),('C',x+dx*.65*z,y+(dy+25)*z,x+dx*.2*z,y-105*z,x,y-110*z),('Z',)],(.24,.48,.14))
+            line([(x,y-110*z),(x+dx*z,y+dy*z)],(.49,.62,.23),1.5*z)
+    def flowers(x,y):
+        for j in range(8):
+            xx=x+j*9;yy=y-r.randrange(12,30)
+            line([(xx,y),(xx,yy)],(.25,.43,.16),2)
+            for k in range(5):
+                a=k*math.tau/5;oval(xx+4*math.cos(a),yy+4*math.sin(a),3,3,(.87,.37,.35))
+            oval(xx,yy,2,2,(.96,.78,.24))
     if env=='field':
         for j in range(7):
             y=380+j*29
@@ -78,6 +90,8 @@ def background(env,variant=0,period='day'):
         for x in (80,130,190):oval(x,500,27,37,(.53,.27,.16));oval(x,469,15,5,(.26,.16,.11))
     else:
         tree(75,510,1.25);tree(1190,500,1.1)
+        house(510,445,.42);banana(390,510,.75);banana(1100,525,.85)
+        for x in (60,205,1080,1170):flowers(x,570)
         if env in ('mud_house','poor'):
             house(95,520,1.15)
             for j in range(12):
@@ -89,6 +103,8 @@ def background(env,variant=0,period='day'):
             house(115,480,.72);house(930,445,.58)
             tree(780,450,.72)
         path([('M',0,720),('C',300,570,500,500,710,460),('C',850,510,1050,610,1280,720),('Z',)],(.78,.65,.43))
+        for x in (80,1160):
+            poly([(x,580),(x+28,565),(x+53,582),(x+40,600),(x+4,600)],(.48,.46,.39))
         if env=='well':
             oval(930,520,85,35,(.43,.42,.35));rect(845,460,170,60,(.55,.53,.45));oval(930,460,85,35,(.66,.63,.52));oval(930,460,65,23,(.22,.34,.34))
         if env=='market':
