@@ -4,6 +4,19 @@ on:
     branches: [2d-dialogue-preview]
     paths: ['.github/workflows/original-series-sample.yml']
   workflow_dispatch:
+    inputs:
+      mode:
+        type: choice
+        options: [preview, final]
+        default: preview
+      kind:
+        type: choice
+        options: [both, andare, jungle]
+        default: both
+      story_json:
+        description: 'Optional story object in original series_queue JSON schema (single kind only)'
+        type: string
+        required: false
 permissions:
   contents: read
   actions: read
@@ -14,9 +27,9 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: [andare, jungle]
+        kind: ${{ fromJSON(inputs.kind == 'andare' && '["andare"]' || inputs.kind == 'jungle' && '["jungle"]' || '["andare","jungle"]') }}
     concurrency:
-      group: daily-series-render-${{ matrix.kind }}
+      group: original-studio-render-${{ matrix.kind }}
       cancel-in-progress: false
     env:
       CARTOON_PREVIEW: '1'
@@ -150,7 +163,9 @@ jobs:
       - name: Compile and render selected story
         working-directory: cartoon/forest2d
         env:
-          SERIES_TEST: '1'
+          SERIES_TEST: ${{ inputs.mode == 'final' && '0' || '1' }}
+          CUSTOM_STORY: ${{ inputs.story_json }}
+          REQUEST_KIND: ${{ inputs.kind }}
         run: |
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
@@ -159,7 +174,14 @@ jobs:
           kind=os.environ['FEATURE_KIND']
           bank=json.loads(pathlib.Path('../../studio/feature_films/series_queue.json').read_text(encoding='utf-8'))[kind]
           target={'andare':'andare-folk-locked-door-well','jungle':'jungle-one-path-two-measures'}[kind]
-          story=next(s for s in bank if s['id']==target)
+          custom=os.environ.get('CUSTOM_STORY','').strip()
+          if custom:
+              assert os.environ['REQUEST_KIND']==kind, 'Select a single kind for custom story'
+              story=json.loads(custom)
+              assert isinstance(story,dict) and story.get('id') and story.get('scenes'), 'Original story schema required'
+              assert all(sc.get('rows') for sc in story['scenes']), 'Each scene needs dialogue rows'
+          else:
+              story=next(s for s in bank if s['id']==target)
           pathlib.Path('series_selected.json').write_text(json.dumps({kind:story},ensure_ascii=False),encoding='utf-8')
           PY
           cp ../../studio/feature_films/{render_series,series_direction,finalize_series,cue_direction,canopy_camera,andare_direction,body_repair_2d,aerial_landscape,thumbnail_polish,cinematic_color,painted_forest,series_branding}.py .
@@ -174,7 +196,7 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: original-sample-${{ matrix.kind }}
+          name: original-${{ inputs.mode || 'preview' }}-${{ matrix.kind }}
           path: |
             cartoon/forest2d/feature_output/*.mp4
             cartoon/forest2d/feature_output/thumbnail.jpg
