@@ -33,6 +33,17 @@ class Supervisor:
                     if old and planted and old[2] and 0<t-old[0]<.15 and p.get('motion') in ('walk','run','depth_walk'):
                         if math.dist(world,old[1])>4:self.issue('foot_slide',{'role':role,'pixels':round(math.dist(world,old[1]),2)})
                     self.previous[key]=(t,world,planted)
+    def guidance(self):
+        rules={
+            'missing_actor':('Script Director','Resolve character registry and scene cast'),
+            'missing_cue':('Script Director','Bind action to an existing dialogue cue'),
+            'paused_action':('Acting Director','Remove fall or roll until gait is approved'),
+            'invalid_joint':('Motion Director','Reject non-finite pose and inspect IK input'),
+            'invalid_scale':('Design Director','Use identical valid scale for IK and painting'),
+            'orientation_mismatch':('Design Director','Derive head and torso from skeleton yaw'),
+            'bone_length':('Motion Director','Restore fixed-length IK; inspect model proportions'),
+            'foot_slide':('Motion Director','Inspect planted world contact and scale consistency')}
+        return [dict(issue=k,owner=rules[k][0],instruction=rules[k][1],count=v['count']) for k,v in self.errors.items()]
     def save(self):
         Path('feature_output').mkdir(exist_ok=True)
-        Path('feature_output/gami_quality.json').write_text(json.dumps({'frames_checked':self.frames,'issues':self.errors,'numeric_status':'review_required' if self.errors else 'pass','visual_status':'unreviewed'},indent=2))
+        Path('feature_output/gami_quality.json').write_text(json.dumps({'frames_checked':self.frames,'issues':self.errors,'numeric_status':'review_required' if self.errors else 'pass','visual_status':'unreviewed','correction_queue':self.guidance(),'release_approved':False},indent=2))
