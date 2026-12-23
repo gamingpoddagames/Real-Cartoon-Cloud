@@ -43,7 +43,10 @@ def install(series):
     def configure(story,kind):
         old_config(story,kind)
         if story.get('series_profile')!='gami':return
-        for sc in story['scenes']:sc['_gami_art']=True
+        for sc in story['scenes']:
+            sc['_gami_art']=True
+            if not sc.get('motion') and not sc.get('door_action'):
+                n=len(sc['cast']);sc['positions']=[round(640+(j-(n-1)/2)*150) for j in range(n)]
         import gami_cast
         old_draw=daily.heritage.draw
         def draw(c,p,role):
@@ -63,7 +66,8 @@ def install(series):
         import functools
         @functools.lru_cache(maxsize=32)
         def rural_background(kind,variant=0,period='day'):
-            return scenery(bg(kind,variant,period),kind)
+            import gami_world
+            return gami_world.background(kind,variant,period)
         daily.background=rural_background
     def frame(sc,t,cues,genre):
         if sc.get('_gami_art'):return daily.draw(sc,t,cues,genre)
