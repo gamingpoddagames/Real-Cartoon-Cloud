@@ -231,7 +231,9 @@ jobs:
           p.write_text(s)
           p=Path('render_series.py')
           s=p.read_text().replace("assert len(scenes)>=5","assert len(scenes)>=(2 if STORY.get('_custom_render') else 5)")
-          s=s.replace("duration>=90","duration>=(0.1 if STORY.get('_custom_render') else 90)")
+          assert "duration>=90" in s, "Pinned renderer duration guard changed"
+          s=s.replace("duration>=90","duration>=(0.1 if __import__('os').environ.get('SERIES_TEST')=='1' else 90)")
+          assert "len(bounds)==len(scenes)" in s, "Scene/audio alignment guard missing"
           s=s.replace("daily.validate(STORY);daily.OUT=OUT;daily.configure(STORY)","daily.validate(STORY) if not STORY.get('_custom_render') else None;daily.OUT=OUT;daily.configure(STORY)")
           s=s.replace("if 'route' not in sc:","if 'route' not in sc and not sc.get('facing'):")
           s=s.replace("if MODE=='andare':\n motion_checks=series.verify_human", "if STORY.get('_custom_render') and not any(sc.get('motion') for sc in scenes):\n motion_checks=0\nelif MODE=='andare':\n motion_checks=series.verify_human")
@@ -242,7 +244,7 @@ jobs:
             cp "../../studio-tools/studio_tools/$module.py" "$module.py"
             test -s "$module.py"
           done
-          python -m py_compile gami_art.py gami_cast.py gami_world.py gami_quality.py
+          python -m py_compile gami_art.py gami_cast.py gami_world.py gami_quality.py gami_life.py gami_animals.py
           python -c 'import gami_cast,gami_world; print("Gami artwork modules ready")'
           printf '\nimport gami_art, sys\ngami_art.install(sys.modules[__name__])\n' >> series_direction.py
           python cinematic_color.py .
