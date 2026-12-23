@@ -1,0 +1,46 @@
+{
+  "engine": "Blender Cycles",
+  "resolution": [
+    1920,
+    1080
+  ],
+  "fps": 30,
+  "voice": "Sinhala V4",
+  "paid_api": false,
+  "shots": [
+    {
+      "seconds": 5,
+      "location": "village house",
+      "action": "farmer opens door and exits"
+    },
+    {
+      "seconds": 7,
+      "location": "village road",
+      "action": "farmer walks toward rice field"
+    },
+    {
+      "seconds": 6,
+      "location": "rice paddy",
+      "action": "farmer enters field and examines rice plants"
+    },
+    {
+      "seconds": 6,
+      "location": "rice paddy",
+      "action": "farmer speaks with second farmer"
+    }
+  ],
+  "required_assets": [
+    "two distinct rigged realistic human meshes",
+    "traditional clothing with cloth simulation",
+    "rice paddy environment",
+    "village house",
+    "walk and reach motion"
+  ],
+  "quality_gates": [
+    "no placeholder primitive characters",
+    "foot contact without sliding",
+    "consistent character identity",
+    "verified Sinhala audio",
+    "rendered frames inspected before delivery"
+  ]
+}
