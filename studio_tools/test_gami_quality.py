@@ -1,0 +1,18 @@
+import unittest
+from gami_quality import Supervisor
+class QualityTests(unittest.TestCase):
+    def test_scene(self):
+        s=Supervisor()
+        s.scene({'cast':['farmer'],'rows':[{}],'gami_routes':[{'role':'missing','line':2}],'comedy':[{'action':'fall'}]})
+        self.assertEqual(set(s.errors),{'missing_actor','missing_cue','paused_action'})
+    def test_pose(self):
+        s=Supervisor()
+        arm={'root':(0,0),'joint':(0,38),'end':(0,76)}
+        leg={'root':(0,0),'joint':(0,40),'end':(0,78),'foot':(0,88),'planted':True}
+        p=dict(head=(0,0),neck=(0,10),shoulder=(0,20),hip=(0,40),scale=1,body_width=1,yaw=90,gami_yaw=0,arms=[arm,arm],legs=[leg,leg],x=0,y=0,motion='walk')
+        s.pose('farmer',p,0,1)
+        self.assertIn('orientation_mismatch',s.errors)
+        p['x']=10;p['legs']=[dict(leg,foot=(10,88))]*2
+        s.pose('farmer',p,.04,1)
+        self.assertIn('foot_slide',s.errors)
+if __name__=='__main__':unittest.main()
