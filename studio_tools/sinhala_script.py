@@ -1,6 +1,6 @@
 """Conservative Sinhala screenplay parser for the original asset library."""
 import re
-from script_to_scene import compile_script
+from script_to_scene import compile_script, HUMANS, ANIMALS
 ASSETS={'අන්දරේ':'andare','රජතුමා':'king','රජු':'king','ගැමියා':'villager','බිරිඳ':'wife','හාවා':'hare','මුවා':'deer','ගිරවා':'parrot','අලියා':'elephant'}
 PLACES=[('මාලිග','court'),('රජ සභ','court'),('ළිඳ','well'),('ගෙදර ඇතුළ','hut_inside'),('ගෙදර','mud_house'),('පාර','road_side')]
 FOREST=[('ගල්','ridge'),('ගුහ','burrow'),('ගස් අතර','grove'),('කැල','clearing'),('වනාන්තර','clearing')]
@@ -27,7 +27,7 @@ def analyze(text,kind,ident,title):
                 if speaker not in cast:cast.append(speaker)
             if speaker=='narrator':
                 for name,asset in ASSETS.items():
-                    if name in dialogue and asset in ({'andare','king','villager','wife'} if kind=='andare' else {'hare','deer','parrot','elephant'}):
+                    if name in dialogue and asset in (HUMANS if kind=='andare' else ANIMALS):
                         registry[name]=asset
                         if name not in cast:cast.append(name)
                 moving=[n for n in cast if n in dialogue]
