@@ -24,6 +24,7 @@ def draw(c,p,role):
         a=p['arms'][i];limb(c,a['root'],a['joint'],a['end'],(10*b,8*b,5.8*b),D if side and i==far else S)
         hand(c,a['end'],a['joint'],1 if i==0 else -1,p.get('hand_poses',{}).get(i,'relaxed'),S,profile=side,scale=.9)
     arm(far)
+    sh(c,[('M',p['neck'][0]-8,p['neck'][1]-12),('L',p['neck'][0]+8,p['neck'][1]-12),('L',p['shoulder'][0]+10,p['shoulder'][1]+8),('L',p['shoulder'][0]-10,p['shoulder'][1]+8),('Z',)],S,INK,1)
     c.save();c.translate(*p['shoulder']);c.scale(sign if side else 1,1)
     w=(29 if diagonal else 24 if side else 34)*b
     hem=115 if female else 104 if role=='farmer' else 121
@@ -39,7 +40,7 @@ def draw(c,p,role):
         for y in (17,32,47):el(c,0,y,1.8,2,'#e9d6ae')
     c.restore();arm(near)
     c.save();c.translate(*p['head']);c.scale(sign if side else 1,1)
-    rw=(27 if diagonal else 24 if side else 29)*b;rh=33 if role!='villager' else 37
+    rw=(24 if diagonal else 22 if side else 26)*b;rh=29 if role!='villager' else 34
     if female:el(c,-rw*.8,9,14,16,H,INK,1)
     if back:
         el(c,0,0,rw,rh,H,INK,1.3)
@@ -48,16 +49,21 @@ def draw(c,p,role):
             el(c,rw*.62,5,4,7,S,D,.8)
         for k in (-1,0,1):sh(c,[('M',k*rw*.35,-rh+5),('Q',k*rw*.5,0,k*rw*.4,rh-5)],None,'#594438',.8)
     else:
-        sh(c,[('M',-rw,-15),('Q',-rw,-rh-8,0,-rh),('Q',rw,-rh,rw,-8),('Q',rw+2,1,rw+(10 if side else 0),7),('Q',rw+2,12,rw,15),('Q',rw*.8,rh,0,rh),('Q',-rw,rh-3,-rw,-15),('Z',)],S,INK,1.4)
+        sh(c,[('M',-rw,-15),('Q',-rw,-rh-8,0,-rh),('Q',rw,-rh,rw,-8),('Q',rw+2,1,rw+(3 if side else 0),7),('Q',rw+2,12,rw,15),('Q',rw*.8,rh,0,rh),('Q',-rw,rh-3,-rw,-15),('Z',)],S,INK,1.4)
         el(c,-rw*.8,5,5,8,S,D,1)
         for x in ([-rw*.28,rw*.53] if diagonal else [rw*.45] if side else [-rw*.43,rw*.43]):
             sh(c,[('M',x-7,-7),('Q',x,-11,x+7,-7)],None,H,2)
-            el(c,x,-1,5,3.8,'#fff4df',INK,.7);el(c,x+1,-1,2,3,H)
-        mx=rw*.58 if side else 0
+            blink=abs(math.sin(p.get('face_time',0)*1.3+1.1))>.997
+            if blink:ln(c,[(x-4,-1),(x+4,-1)],H,1.2)
+            else:
+                el(c,x,-1,4.5,3.2+1.5*p.get('surprise',0),'#fff4df',INK,.7);el(c,x+1,-1,1.8,2.5,H)
+        mx=rw*.36 if side else 0
         if not side:sh(c,[('M',0,1),('Q',-5,10,3,11)],None,D,1.3)
         if role=='farmer':
-            sh(c,[('M',mx-9,13),('Q',mx-4,10,mx,12),('Q',mx+4,10,mx+9,13)],None,H,1.5)
-        el(c,mx,22,7,1.4+5*max(0,min(1,p.get('mouth',0))),'#633b31',INK,.7)
+            sh(c,[('M',mx-8,10),('Q',mx-4,7,mx,10),('Q',mx+4,7,mx+8,10),('L',mx+7,12),('Q',mx,10,mx-7,12),('Z',)],H,None)
+        opening=max(0,min(1,p.get('mouth',0)))
+        if opening>.15:el(c,mx,19,5,1+3*opening,'#633b31',INK,.6)
+        else:sh(c,[('M',mx-6,18),('Q',mx,20+3*p.get('happy',0),mx+6,18)],None,'#633b31',1.2)
         sh(c,[('M',-rw,-12),('Q',-rw-4,-rh-10,0,-rh-5),('Q',rw+5,-rh-5,rw,-12),('Q',rw*.3,-rh+3,-rw*.6,-rh+7),('Z',)],H,INK,1)
     if role=='farmer':
         sh(c,[('M',-rw-2,-23),('Q',0,-rh-13,rw+3,-23),('L',rw+2,-16),('Q',0,-26,-rw-2,-16),('Z',)],T,INK,1)
