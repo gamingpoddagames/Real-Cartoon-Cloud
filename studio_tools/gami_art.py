@@ -44,6 +44,12 @@ def install(series):
         old_config(story,kind)
         if story.get('series_profile')!='gami':return
         for sc in story['scenes']:sc['_gami_art']=True
+        import gami_cast
+        old_draw=daily.heritage.draw
+        def draw(c,p,role):
+            if role in gami_cast.CAST:return gami_cast.draw(c,p,role)
+            return old_draw(c,p,role)
+        daily.heritage.draw=draw
         original=daily.natural.appearance
         def appearance(story_id,role):
             base=original(story_id,role)
