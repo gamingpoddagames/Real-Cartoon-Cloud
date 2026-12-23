@@ -130,6 +130,9 @@ jobs:
           ref: 2d-dialogue-preview
           path: studio-tools
           persist-credentials: false
+      - name: Test rural script compiler
+        working-directory: studio-tools/studio_tools
+        run: python -m unittest -v test_gami
       - name: Compile and render selected story
         working-directory: cartoon/forest2d
         env:
@@ -137,7 +140,7 @@ jobs:
           SINHALA_SCRIPT: ${{ inputs.sinhala_script }}
           SCRIPT_JSON: ${{ inputs.script_json }}
           CUSTOM_STORY: ${{ inputs.story_json }}
-          REQUEST_KIND: ${{ inputs.kind }}
+          REQUEST_KIND: ${{ inputs.kind || (github.event_name == 'push' && matrix.kind == 'andare' && 'gami') || matrix.kind }}
         run: |
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
