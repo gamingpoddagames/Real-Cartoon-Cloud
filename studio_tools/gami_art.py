@@ -103,6 +103,17 @@ def install(series):
                 dx,dy=dest[0]-origin[0],dest[1]-origin[1]
                 if dx or dy:q['gami_yaw']=math.degrees(math.atan2(dx,dy))%360
                 ps[role]=q
+            for event in sc.get('comedy',[]):
+                if event['action']!='fall' or event['line']>=len(cues):continue
+                cue=cues[event['line']]
+                u=(t-cue['start'])/max(.1,cue['end']-cue['start'])
+                if not .2<u<1:continue
+                for role,p in ps.items():
+                    if role==event['role']:continue
+                    p['surprise']=1;p['mouth']=.65;p['happy']=0
+                    for i in (0,1):
+                        root=p['arms'][i]['root']
+                        daily.reach(p,i,(root[0]+(-1 if i==0 else 1)*35,root[1]-35),min(1,(u-.2)*8))
             for role,p in sorted(ps.items(),key=lambda item:item[1]['y']):
                 x,y=p['x'],p['y'];angle=0;dy=0
                 for event in sc.get('comedy',[]):
@@ -111,8 +122,9 @@ def install(series):
                     u=(t-cue['start'])/max(.1,cue['end']-cue['start'])
                     if not 0<=u<=1:continue
                     if event['action']=='fall':
-                        angle=1.45*min(1,max(0,(u-.18)*3))*min(1,(1-u)*5)
-                        dy=-18*math.sin(math.pi*u)+80*math.sin(angle)
+                        angle=-.18*math.sin(math.pi*min(1,u/.22)) if u<.22 else 1.48*min(1,((u-.22)/.35)**2)*min(1,(1-u)*4)
+                        dy=-12*math.sin(math.pi*u)-35*math.sin(angle)
+                        x+=55*max(0,u-.22)
                         for i in (0,1):
                             root=p['arms'][i]['root'];daily.reach(p,i,(root[0]+(-1 if i==0 else 1)*55,root[1]-20),min(1,u*5))
                     elif event['action']=='roll':
