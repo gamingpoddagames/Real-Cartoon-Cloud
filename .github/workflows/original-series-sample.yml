@@ -1,0 +1,182 @@
+name: Original series sample only
+on:
+  push:
+    branches: [2d-dialogue-preview]
+    paths: ['.github/workflows/original-series-sample.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+jobs:
+  render:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        kind: [andare, jungle]
+    concurrency:
+      group: daily-series-render-${{ matrix.kind }}
+      cancel-in-progress: false
+    env:
+      CARTOON_PREVIEW: '1'
+      CARTOON_LANGUAGE: si-LK
+      CARTOON_REAL_RECORDINGS_ONLY: '0'
+      CARTOON_VOICE_STUDIO_V4: '1'
+      CARTOON_VOICE_STUDIO_RATE: '1.08'
+      CARTOON_VOICE_STUDIO_MODELS: ${{ github.workspace }}/voice-models
+      CARTOON_TIGHT_SCENES: '1'
+      CARTOON_EXACT_VOICES: '0'
+      PYTHONUNBUFFERED: '1'
+      FEATURE_KIND: ${{ matrix.kind }}
+      FEATURE_STORY_PATH: series_selected.json
+      CARTOON_LONG_FORM: '1'
+      CARTOON_SINHALA_SPEECH_STYLE: natural_review
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          ref: c16e57f16e2e69ca075199f81ce20ca507348b05
+          path: cartoon
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+      - name: Install Python drawing tools without Ubuntu apt
+        timeout-minutes: 8
+        run: |
+          set -euo pipefail
+          python -m pip install --retries 3 --timeout 20 cairocffi cairosvg pillow numpy edge-tts imageio-ffmpeg av
+          # Use the hosted runner's existing Cairo shared library. Build pycairo
+          # only when the development headers already exist; no apt upgrades.
+          if command -v pkg-config >/dev/null && pkg-config --exists cairo; then
+            python -m pip install --retries 2 --timeout 20 pycairo || true
+          fi
+          if ! python -c 'import cairo' 2>/dev/null; then
+            mkdir -p "$RUNNER_TEMP/cairo-compat"
+            printf 'from cairocffi import *\n' > "$RUNNER_TEMP/cairo-compat/cairo.py"
+            export PYTHONPATH="$RUNNER_TEMP/cairo-compat:${PYTHONPATH:-}"
+            echo "PYTHONPATH=$PYTHONPATH" >> "$GITHUB_ENV"
+          fi
+          python -c 'import cairo,cairosvg; s=cairo.ImageSurface(cairo.FORMAT_RGB24,16,16); print("Cairo drawing ready",len(s.get_data()))'
+          if ! command -v ffmpeg >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/city-bin"
+            ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/city-bin/ffmpeg"
+            echo "$RUNNER_TEMP/city-bin" >> "$GITHUB_PATH"
+            export PATH="$RUNNER_TEMP/city-bin:$PATH"
+          fi
+          ffmpeg -version | sed -n '1p'
+      - name: Install verified Sinhala Unicode font without apt
+        timeout-minutes: 5
+        run: |
+          set -euo pipefail
+          ROOT="$RUNNER_TEMP/cartoon-fonts"
+          mkdir -p "$ROOT"
+          FONT="$ROOT/NotoSansSinhala-Regular.ttf"
+          EXPECTED=31f83eec724a27779d1434afc84beabee239c0ff77dc8d04bee9f49c60b23fdd
+          SYSTEM=/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf
+          if [ -f "$SYSTEM" ] && echo "$EXPECTED  $SYSTEM" | sha256sum -c --status; then
+            cp "$SYSTEM" "$FONT"
+          else
+            # Exact Debian 2020 Noto static font, locally checked with RAQM.
+            PKG="$ROOT/fonts-noto-core.deb"
+            curl -fL --retry 2 --connect-timeout 10 --max-time 60 'https://deb.debian.org/debian/pool/main/f/fonts-noto/fonts-noto-core_20201225-2_all.deb' -o "$PKG"
+            dpkg-deb -x "$PKG" "$ROOT/extract"
+            cp "$ROOT/extract/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf" "$FONT"
+          fi
+          echo "$EXPECTED  $FONT" | sha256sum -c
+          export CARTOON_SINHALA_FONT="$FONT"
+          echo "CARTOON_SINHALA_FONT=$FONT" >> "$GITHUB_ENV"
+          python -c 'import os; from PIL import ImageFont,features; assert features.check_feature("raqm"); f=ImageFont.truetype(os.environ["CARTOON_SINHALA_FONT"],27,layout_engine=ImageFont.Layout.RAQM); print("Verified Sinhala",f.getname(),"RAQM",features.version_feature("raqm"),"HarfBuzz",features.version_feature("harfbuzz"))'
+      - name: Restore cached models and pip downloads
+        id: voice-cache
+        uses: actions/cache/restore@v4
+        continue-on-error: true
+        with:
+          path: |
+            voice-models
+            ~/.cache/pip
+          key: ${{ runner.os }}-voice-studio-v4-ashoka-dilu-piper170-v1
+      - name: Install the original Voice Studio runtime
+        run: |
+          python -m pip install --retries 3 --timeout 45 'piper-tts==1.7.0' numpy imageio-ffmpeg
+          python -c 'import piper,onnxruntime;print("Piper and ONNX runtime available")'
+      - name: Download only missing or invalid Voice Studio models
+        run: |
+          python - <<'PY'
+          import pathlib,json,os,subprocess,hashlib
+          root=pathlib.Path(os.environ['CARTOON_VOICE_STUDIO_MODELS']);root.mkdir(exist_ok=True)
+          sources=[('unicef/piper-si_LK-ashoka-medium','si_LK-ashoka-medium'),('chaturadilan/dilu-tts','onnx/si_LK-dilu-medium')]
+          manifest=root/'checksums.json'
+          try: known=json.loads(manifest.read_text())
+          except (OSError,ValueError):known={}
+          result={}
+          for repo,stem in sources:
+              for ext in ('.onnx.json','.onnx'):
+                  p=root/(pathlib.Path(stem).name+ext)
+                  def valid():
+                      try:
+                          if ext=='.onnx.json':json.loads(p.read_text(encoding='utf-8'))
+                          elif p.stat().st_size<1000000:return False
+                          return known.get(p.name)==hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+                      except (OSError,ValueError):return False
+                  if not valid():
+                      tmp=p.with_suffix(p.suffix+'.part')
+                      try:
+                          subprocess.run(['curl','-fL','--retry','3','--retry-all-errors','--connect-timeout','20','--max-time','300','https://huggingface.co/'+repo+'/resolve/main/'+stem+ext,'-o',str(tmp)],check=True)
+                          if ext=='.onnx.json':json.loads(tmp.read_text(encoding='utf-8'))
+                          elif tmp.stat().st_size<1000000:raise ValueError('Incomplete ONNX model')
+                          tmp.replace(p)
+                      finally:tmp.unlink(missing_ok=True)
+                  else:print('Verified cache hit:',p.name)
+                  result[p.name]=hashlib.file_digest(p.open('rb'),'sha256').hexdigest()
+          manifest.write_text(json.dumps(result,indent=2))
+          PY
+      - name: Save verified downloads before inference
+        if: steps.voice-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            voice-models
+            ~/.cache/pip
+          key: ${{ runner.os }}-voice-studio-v4-ashoka-dilu-piper170-v1
+      - uses: actions/checkout@v4
+        with:
+          ref: 05e651ff9b4d7ead00c6be8c3e0a8ffad8db4639
+          path: studio
+          persist-credentials: false
+      - name: Compile and render selected story
+        working-directory: cartoon/forest2d
+        env:
+          SERIES_TEST: '1'
+        run: |
+          cp ../../studio/jungle_engine/animals.py jungle_animals.py
+          cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
+          python - <<'PY'
+          import json,os,pathlib
+          kind=os.environ['FEATURE_KIND']
+          bank=json.loads(pathlib.Path('../../studio/feature_films/series_queue.json').read_text(encoding='utf-8'))[kind]
+          target={'andare':'andare-folk-locked-door-well','jungle':'jungle-one-path-two-measures'}[kind]
+          story=next(s for s in bank if s['id']==target)
+          pathlib.Path('series_selected.json').write_text(json.dumps({kind:story},ensure_ascii=False),encoding='utf-8')
+          PY
+          cp ../../studio/feature_films/{render_series,series_direction,finalize_series,cue_direction,canopy_camera,andare_direction,body_repair_2d,aerial_landscape,thumbnail_polish,cinematic_color,painted_forest,series_branding}.py .
+          test "$(git hash-object body_repair_2d.py)" = '446e60334d0343b0f0ece37ce35b0ab1dee24ae2'
+          python cinematic_color.py .
+          python -m py_compile render_series.py series_direction.py finalize_series.py cinematic_color.py painted_forest.py series_branding.py
+          python series_branding.py
+          if [ "$SERIES_TEST" = '1' ]; then
+            SERIES_SHORT_SAMPLE=1 FEATURE_MOTION_SAMPLE=1 python render_series.py
+          else
+            python render_series.py
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: original-sample-${{ matrix.kind }}
+          path: |
+            cartoon/forest2d/feature_output/*.mp4
+            cartoon/forest2d/feature_output/thumbnail.jpg
+          compression-level: 0
+          if-no-files-found: error
