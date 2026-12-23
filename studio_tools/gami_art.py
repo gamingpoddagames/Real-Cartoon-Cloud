@@ -70,6 +70,34 @@ def install(series):
             return gami_world.background(kind,variant,period)
         daily.background=rural_background
     def frame(sc,t,cues,genre):
-        if sc.get('_gami_art'):return daily.draw(sc,t,cues,genre)
+        if sc.get('_gami_art'):
+            import cairo,gami_world,gami_cast
+            period,weather=daily.nature.settings(sc)
+            surface=gami_world.background(sc['env'],sc.get('_variant',0),period)
+            c=cairo.Context(surface)
+            daily.fact_visual(c,sc,t,cues)
+            ps=daily.people(sc,t,cues)
+            for role,p in sorted(ps.items(),key=lambda item:item[1]['y']):
+                x,y=p['x'],p['y'];angle=0;dy=0
+                for event in sc.get('comedy',[]):
+                    if event['role']!=role or event['line']>=len(cues):continue
+                    cue=cues[event['line']]
+                    u=(t-cue['start'])/max(.1,cue['end']-cue['start'])
+                    if not 0<=u<=1:continue
+                    if event['action']=='fall':
+                        angle=1.45*min(1,max(0,(u-.18)*3))*min(1,(1-u)*5)
+                        dy=-18*math.sin(math.pi*u)
+                    elif event['action']=='roll':
+                        angle=math.tau*u;x+=110*math.sin(math.pi*u)
+                    elif event['action']=='startle':
+                        dy=-65*math.sin(math.pi*u);p['surprise']=1
+                    elif event['action']=='laugh':
+                        dy=-4*abs(math.sin(u*math.tau*5));p['happy']=1
+                c.save();c.translate(x,y+dy);c.rotate(angle)
+                scale=p['scale']*1.18
+                c.scale(scale*p['body_width'],scale);c.translate(-p['x'],-p['y'])
+                gami_cast.draw(c,p,role);c.restore()
+            surface.flush()
+            return daily.subtitles.compose(surface,t,cues)
         return old_frame(sc,t,cues,genre)
     series.configure=configure;series.human_frame=frame
