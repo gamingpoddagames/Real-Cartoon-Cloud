@@ -19,3 +19,22 @@ SAMPLE={'kind':'gami','id':'gami-shared-harvest','title':'බෙදාගත් 
 {'env':'field','cast':['ගොවියා','ගැමියා'],'lines':[{'speaker':'narrator','text':'උදෑසන ගොවියා කුඹුරට ඇවිදගෙන ආවා.'},{'speaker':'ගොවියා','text':'අද අපේ අස්වැන්න හරිම සරුයි.'},{'speaker':'ගැමියා','text':'මගේ කුඹුරේ නම් අස්වැන්න අඩුයි.'}],'moves':[{'character':'ගොවියා','line':0,'from':300,'to':550,'action':'walk'}]},
 {'env':'mud_house','cast':['ගොවියා','ගෙවිලිය'],'lines':[{'speaker':'narrator','text':'ගොවියා ගෙදර ගියා.'},{'speaker':'ගොවියා','text':'අපේ අස්වැන්නෙන් කොටසක් අසල්වැසියාට දෙමු.'},{'speaker':'ගෙවිලිය','text':'ඒක හොඳ අදහසක්.'}]},
 {'env':'road_side','cast':['ගොවියා','ගැමියා'],'lines':[{'speaker':'narrator','text':'දෙදෙනා නැවත පාරේදී හමු වුණා.'},{'speaker':'ගොවියා','text':'අපි එකිනෙකාට උදව් කරමු.'},{'speaker':'ගැමියා','text':'බොහොම ස්තුතියි යාළුවා.'}]}]}
+
+def analyze_gami(text,ident='gami-custom',title='ගැමි කතාව'):
+    import sinhala_script as parser
+    old_assets=parser.ASSETS.copy();old_places=parser.PLACES[:]
+    old_env=ENV['andare'].copy();old_roles=HUMANS.copy()
+    try:
+        parser.ASSETS.clear()
+        parser.ASSETS.update({'ගොවියා':'farmer','ගෙවිලිය':'mother','ගැමියා':'villager','ආච්චි':'elderwoman','පුතා':'son','දුව':'girl'})
+        parser.PLACES[:]=[('කුඹුර','field'),('කුඹු','field'),('පොළ','market'),('කඩමණ්ඩිය','market'),('ගෙදර ඇතුළ','hut_inside'),('ගෙදර','mud_house'),('ළිඳ','well'),('පාර','road_side')]
+        ENV['andare'].update(RURAL_ENVS);HUMANS.update(RURAL_ROLES)
+        story=parser.analyze(text,'andare',ident,title)
+    finally:
+        parser.ASSETS.clear();parser.ASSETS.update(old_assets)
+        parser.PLACES[:]=old_places
+        ENV['andare'].clear();ENV['andare'].update(old_env)
+        HUMANS.clear();HUMANS.update(old_roles)
+    if any(not set(sc['cast'])<=RURAL_ROLES for sc in story['scenes']):raise ValueError('Unsupported rural cast')
+    story.update(category='rasakatha',genre='village folklore',series_profile='gami',story_type='original_folktale')
+    return story
