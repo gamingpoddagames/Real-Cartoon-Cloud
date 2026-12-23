@@ -6,10 +6,19 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
+  packages: read
 jobs:
   preview:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    container:
+      image: ghcr.io/gamingpoddagames/real-cartoon-legacy-runtime:v1
+      credentials:
+        username: ${{ github.actor }}
+        password: ${{ secrets.GITHUB_TOKEN }}
+    defaults:
+      run:
+        shell: bash
     env:
       CARTOON_PREVIEW: '1'
       CARTOON_LANGUAGE: en-US
@@ -24,14 +33,6 @@ jobs:
           path: cartoon
           token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
           persist-credentials: false
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.11'
-      - run: |
-          sudo apt-get update
-          sudo apt-get install -y ffmpeg espeak-ng libcairo2-dev pkg-config fonts-noto-core
-          pip install pycairo cairosvg pillow numpy edge-tts imageio-ffmpeg av
-          echo "CARTOON_SINHALA_FONT=/usr/share/fonts/truetype/noto/NotoSansSinhala-Regular.ttf" >> "$GITHUB_ENV"
       - working-directory: cartoon/forest2d
         run: |
           cp ../../studio/feature_films/{render_andare_sugar,locomotion,human_locomotion,test_human_locomotion}.py .
@@ -42,4 +43,5 @@ jobs:
         with:
           name: andare-sugar-preview
           path: cartoon/forest2d/sugar_output/andare-sugar.mp4
+          compression-level: 0
           if-no-files-found: error
