@@ -13,6 +13,10 @@ on:
         type: choice
         options: [both, andare, jungle]
         default: both
+      script_json:
+        description: 'Structured script with characters, scenes, lines and moves'
+        type: string
+        required: false
       story_json:
         description: 'Optional story object in original series_queue JSON schema (single kind only)'
         type: string
@@ -117,10 +121,16 @@ jobs:
           ref: 05e651ff9b4d7ead00c6be8c3e0a8ffad8db4639
           path: studio
           persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          ref: 2d-dialogue-preview
+          path: studio-tools
+          persist-credentials: false
       - name: Compile and render selected story
         working-directory: cartoon/forest2d
         env:
           SERIES_TEST: ${{ inputs.mode == 'final' && '0' || '1' }}
+          SCRIPT_JSON: ${{ inputs.script_json }}
           CUSTOM_STORY: ${{ inputs.story_json }}
           REQUEST_KIND: ${{ inputs.kind }}
         run: |
@@ -132,6 +142,14 @@ jobs:
           bank=json.loads(pathlib.Path('../../studio/feature_films/series_queue.json').read_text(encoding='utf-8'))[kind]
           target={'andare':'andare-folk-locked-door-well','jungle':'jungle-one-path-two-measures'}[kind]
           custom=os.environ.get('CUSTOM_STORY','').strip()
+          script=os.environ.get('SCRIPT_JSON','').strip()
+          if script:
+              import sys
+              sys.path.insert(0,'../../studio-tools/studio_tools')
+              from script_to_scene import compile_script
+              assert not custom, 'Choose script_json or story_json, not both'
+              assert json.loads(script)['kind']==kind and os.environ['REQUEST_KIND']==kind
+              custom=json.dumps(compile_script(json.loads(script)),ensure_ascii=False)
           if custom:
               assert os.environ['REQUEST_KIND']==kind, 'Select a single kind for custom story'
               story=json.loads(custom)
