@@ -1,12 +1,14 @@
 """Rural ambient animal artwork using shared Cairo drawing primitives."""
 import math
 from andare_adult import sh,el,ln,INK
-def draw(c,kind,x,y,z,t):
-    c.save();c.translate(x,y);c.scale(z,z)
+def draw(c,kind,x,y,z,t,face=1,speed=0):
+    c.save();c.translate(x,y);c.scale(z*face,z)
     el(c,0,1,42,5,'#82704d')
     if kind=='chicken':
         a=math.sin(t*2.4);dip=12*max(0,a)**5
-        for xx in (-8,8):ln(c,[(xx,-19),(xx,0),(xx+8,0)],'#a87532',2)
+        for i,xx in enumerate((-8,8)):
+            q=t*math.tau*2+i*math.pi;step= min(1,speed/20)*8*math.cos(q);lift=min(1,speed/20)*5*max(0,math.sin(q))
+            ln(c,[(xx,-19),(xx+step*.5,-9),(xx+step,-lift),(xx+step+8,-lift)],'#a87532',2)
         sh(c,[('M',-15,-35),('Q',-43,-68,-40,-28),('Q',-30,-12,-12,-20),('Z',)],'#79503a',INK,1)
         el(c,0,-28,24,19,'#bc8650',INK,1)
         sh(c,[('M',9,-37),('Q',13,-58+dip,24,-53+dip),('L',30,-39+dip),('L',16,-23),('Z',)],'#d7ad68',INK,1)
@@ -16,8 +18,10 @@ def draw(c,kind,x,y,z,t):
     else:
         coat={'cow':'#d6c4a5','goat':'#b3a28b','dog':'#aa7948','cat':'#938376'}[kind]
         large=kind in ('cow','goat');h=48 if large else 27
-        for xx in (-28,25,-18,35):
-            sh(c,[('M',xx-5,-h),('Q',xx-8,-h*.4,xx-4,0),('L',xx+5,0),('L',xx+7,-h),('Z',)],coat,INK,1)
+        for i,xx in enumerate((-28,25,-18,35)):
+            q=t*math.tau*1.5+(i%2)*math.pi+(i//2)*math.pi
+            strength=min(1,speed/30);step=12*strength*math.cos(q);lift=8*strength*max(0,math.sin(q))
+            sh(c,[('M',xx-5,-h),('Q',xx+step*.4-8,-h*.4,xx+step-4,-lift),('L',xx+step+5,-lift),('Q',xx+step*.4+7,-h*.4,xx+7,-h),('Z',)],coat,INK,1)
         sh(c,[('M',-42,-h-9),('Q',-50,-h-34,-14,-h-32),('Q',18,-h-38,40,-h-20),('Q',49,-h,22,-h+5),('Q',-24,-h+12,-42,-h-9),('Z',)],coat,INK,1.2)
         sway=8*math.sin(t*2)
         sh(c,[('M',-40,-h-20),('C',-62,-h-30,-57+sway,-h+2,-65+sway,-h+8)],None,coat,5)
@@ -37,4 +41,11 @@ def ambient(c,env,t):
     if env not in ('mud_house','poor','road_side','road_front','market','well'):return
     animals=[('chicken',90,580,.55),('chicken',125,590,.48),('dog',1110,590,.65),('cat',1030,560,.48)]
     if env in ('road_side','poor','well'):animals.extend([('cow',950,525,.72),('goat',850,540,.62)])
-    for kind,x,y,z in sorted(animals,key=lambda a:a[2]):draw(c,kind,x,y,z,t)
+    for i,(kind,x,y,z) in enumerate(sorted(animals,key=lambda a:a[2])):
+        # Each animal alternates a short walk and idle, inside its own yard lane.
+        u=(t+i*2.1)%16
+        travel=min(1,max(0,(u-3)/4))-min(1,max(0,(u-11)/4))
+        face=1 if u<11 else -1
+        speed=10 if 3<u<7 or 11<u<15 else 0
+        draw(c,kind,x+40*travel,y,z,t,face,speed)
+
