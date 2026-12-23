@@ -37,10 +37,26 @@ def background(env,variant=0,period='day'):
         poly([p(0,0),p(290,0),p(290,-155),p(0,-155)],(.78,.61,.39),(.40,.28,.17))
         poly([p(290,0),p(365,-35),p(365,-170),p(290,-155)],(.57,.42,.25))
         poly([p(-30,-145),p(125,-245),p(325,-145),p(365,-170),p(190,-255),p(125,-245)],(.46,.24,.14))
+        # Irregular overlapping clay tiles, timber eaves and plaster texture.
+        for row in range(10):
+            yy=-238+row*9
+            left=125-(yy+245)*1.5;right=125+(yy+245)*2
+            for xx in range(int(left)+5,int(right)-5,13):
+                col=(.48+r.random()*.16,.25+r.random()*.09,.13+r.random()*.06)
+                path([('M',*p(xx,yy)),('C',*p(xx+3,yy-4),*p(xx+10,yy-4),*p(xx+12,yy)),('L',*p(xx+12,yy+8)),('L',*p(xx,yy+8)),('Z',)],col)
+        for j in range(160):
+            xx=r.uniform(5,285);yy=r.uniform(-140,-5)
+            line([p(xx,yy),p(xx+r.uniform(1,5),yy)],(.72,.55,.35),.7*z)
         for j in range(8):
             yy=-235+j*12;left=125-(yy+245)*1.5;right=125+(yy+245)*2
             line([p(left,yy),p(right,yy)],(.66,.38,.20),2*z)
         poly([p(115,0),p(175,0),p(175,-105),p(115,-105)],(.24,.17,.12))
+        poly([p(-8,0),p(300,0),p(310,9),p(-15,9)],(.47,.34,.22))
+        for xx in (12,278):
+            poly([p(xx,-143),p(xx+8,-143),p(xx+8,0),p(xx,0)],(.36,.24,.15))
+        for yy in range(-98,-5,14):
+            line([p(120,yy),p(170,yy)],(.37,.25,.15),1.3*z)
+        oval(*p(162,-45),3*z,3*z,(.83,.67,.32))
         for xx in (30,215):
             poly([p(xx,-65),p(xx+38,-65),p(xx+38,-115),p(xx,-115)],(.32,.23,.15))
             line([p(xx+19,-65),p(xx+19,-115)],(.72,.53,.30),3*z)
@@ -60,7 +76,16 @@ def background(env,variant=0,period='day'):
         for x in (80,130,190):oval(x,500,27,37,(.53,.27,.16));oval(x,469,15,5,(.26,.16,.11))
     else:
         tree(75,510,1.25);tree(1190,500,1.1)
-        house(115,500,1.0);house(900,465,.75)
+        if env in ('mud_house','poor'):
+            house(95,520,1.15)
+            for j in range(12):
+                x=470+j*24
+                line([(x,515),(x-3,448)],(.39,.27,.15),5)
+            for y in (462,485):line([(460,y),(755,y-8)],(.52,.36,.19),4)
+            for x in (420,445,475):oval(x,522,18,25,(.59,.31,.18));oval(x,501,10,4,(.24,.16,.10))
+        else:
+            house(115,480,.72);house(930,445,.58)
+            tree(780,450,.72)
         path([('M',0,720),('C',300,570,500,500,710,460),('C',850,510,1050,610,1280,720),('Z',)],(.78,.65,.43))
         if env=='well':
             oval(930,520,85,35,(.43,.42,.35));rect(845,460,170,60,(.55,.53,.45));oval(930,460,85,35,(.66,.63,.52));oval(930,460,65,23,(.22,.34,.34))
@@ -73,4 +98,9 @@ def background(env,variant=0,period='day'):
             x=r.randrange(1280);y=r.randrange(650,720)
             if 300<x<980:continue
             line([(x,y),(x-4,y-9),(x,y),(x+6,y-12)],(.33,.43,.19),1.5)
+    if env!='hut_inside':
+        for j in range(240):
+            x=r.randrange(1280);y=r.randrange(565,720)
+            c.set_source_rgba(.31,.22,.12,.10);c.set_line_width(.7)
+            c.move_to(x,y);c.line_to(x+r.randrange(2,12),y+1);c.stroke()
     s.flush();return s
