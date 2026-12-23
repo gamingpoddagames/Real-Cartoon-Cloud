@@ -11,7 +11,7 @@ on:
         default: preview
       kind:
         type: choice
-        options: [both, andare, jungle]
+        options: [both, andare, jungle, gami]
         default: both
       sinhala_script:
         description: 'Sinhala screenplay with numbered scene headings and speaker: dialogue'
@@ -44,7 +44,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        kind: ${{ fromJSON(inputs.kind == 'andare' && '["andare"]' || inputs.kind == 'jungle' && '["jungle"]' || '["andare","jungle"]') }}
+        kind: ${{ fromJSON((inputs.kind == 'andare' || inputs.kind == 'gami') && '["andare"]' || inputs.kind == 'jungle' && '["jungle"]' || '["andare","jungle"]') }}
     concurrency:
       group: original-studio-render-${{ matrix.kind }}
       cancel-in-progress: false
@@ -149,6 +149,13 @@ jobs:
           custom=os.environ.get('CUSTOM_STORY','').strip()
           script=os.environ.get('SCRIPT_JSON','').strip()
           plain=os.environ.get('SINHALA_SCRIPT','').strip()
+          if os.environ['REQUEST_KIND']=='gami':
+              import sys
+              sys.path.insert(0,'../../studio-tools/studio_tools')
+              from gami_katha import compile_gami,SAMPLE
+              assert not plain and not custom, 'Gami currently accepts script_json only'
+              custom=json.dumps(compile_gami(json.loads(script) if script else SAMPLE),ensure_ascii=False)
+              script=''
           if plain:
               import sys
               sys.path.insert(0,'../../studio-tools/studio_tools')
@@ -164,7 +171,7 @@ jobs:
               assert json.loads(script)['kind']==kind and os.environ['REQUEST_KIND']==kind
               custom=json.dumps(compile_script(json.loads(script)),ensure_ascii=False)
           if custom:
-              assert os.environ['REQUEST_KIND']==kind, 'Select a single kind for custom story'
+              assert os.environ['REQUEST_KIND'] in (kind,'gami'), 'Select a single kind for custom story'
               story=json.loads(custom)
               assert isinstance(story,dict) and story.get('id') and story.get('scenes'), 'Original story schema required'
               assert all(sc.get('rows') for sc in story['scenes']), 'Each scene needs dialogue rows'
@@ -197,7 +204,7 @@ jobs:
           fi
       - uses: actions/upload-artifact@v4
         with:
-          name: original-${{ inputs.mode || 'preview' }}-${{ matrix.kind }}
+          name: original-${{ inputs.mode || 'preview' }}-${{ inputs.kind == 'gami' && 'gami' || matrix.kind }}
           path: |
             cartoon/forest2d/feature_output/*.mp4
             !cartoon/forest2d/feature_output/chunk_*.mp4
