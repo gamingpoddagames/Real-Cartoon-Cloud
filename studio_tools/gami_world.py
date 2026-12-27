@@ -1,7 +1,24 @@
 """Gami-only adapter for the existing layered village scenery."""
+import os
+from pathlib import Path
+from functools import lru_cache
+
+@lru_cache(maxsize=12)
+def artwork(env):
+    import cairo
+    root=os.environ.get('GAMI_ARTWORK_DIR')
+    if not root:return None
+    name={'poor':'mud_house','road_front':'road_side'}.get(env,env)
+    p=Path(root)/(name+'.png')
+    if not p.is_file():return None
+    return cairo.ImageSurface.create_from_png(str(p))
+
 def paint(daily,c,sc,t,period,weather):
     env=sc['env'];variant=sc.get('_variant',0)
-    if env=='field':
+    image=artwork(env)
+    if image is not None:
+        c.save();c.scale(1280/image.get_width(),720/image.get_height());c.set_source_surface(image,0,0);c.paint();c.restore()
+    elif env=='field':
         paddy(c,t)
     elif env in ('mud_house','poor','road_side','road_front','well','market'):
         village(c,env,t)
