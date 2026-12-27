@@ -106,6 +106,10 @@ def install(series):
         if sc['env']=='field':
             for p in ps.values():
                 ground=gami_world.bund_y(p['x'])
+                working=(p is ps.get('farmer') and t>2.5 and p.get('motion') not in ('walk','run','depth_walk'))
+                if working:
+                    ground+=min(1,max(0,(t-2.5)/1.2))*43
+                    p['gami_work']=True
                 dy=ground-p['y']
                 cdy=lambda q:(q[0],q[1]+dy)
                 for key in ('head','neck','shoulder'):
@@ -145,6 +149,10 @@ def install(series):
         for _,kind,item in sorted(entries,key=lambda e:e[0]):
             if kind==0:gami_animals.paint(c,item,t);continue
             role,p=item;x,y=p['x'],p['y'];z=p['scale']
+            if p.get('gami_work'):
+                for j in range(3):
+                    u=(t*.85+j/3)%1
+                    c.save();c.translate(x,y-2);c.scale(1,.24);c.set_source_rgba(.83,.91,.78,(1-u)*.55);c.set_line_width(1.5);c.arc(0,0,7+35*u,0,math.tau);c.stroke();c.restore()
             c.save();c.translate(x,y);c.scale(z*p['body_width'],z);c.translate(-x,-y)
             render_p=dict(p,legs=[dict(leg,joint=p.get('depth_knees',{}).get(i,leg['joint'])) for i,leg in enumerate(p['legs'])])
             if role=='farmer':
@@ -155,11 +163,18 @@ def install(series):
                 root=render_p['arms'][i]['root']
                 sx,sy=root[0],root[1]-5
                 target=(sx+direction*(32 if moving else 26),sy+(4 if moving else 48))
+                if p.get('gami_work'):
+                    cycle=(1-math.cos(t*math.tau/2.1))/2
+                    target=(sx+direction*(24+28*cycle),sy+12+58*cycle)
                 daily.reach(render_p,i,target,1)
                 render_p['hand_poses']=dict(render_p.get('hand_poses',{}), **{})
                 render_p['hand_poses'][i]='closed'
                 hx,hy=render_p['arms'][i]['end']
-                if moving:
+                if p.get('gami_work'):
+                    angle=.30+1.10*cycle
+                    dx=direction*math.cos(angle);dy=math.sin(angle)
+                    ax,ay=hx-32*dx,hy-32*dy;bx,by=hx+105*dx,min(y-3,hy+105*dy)
+                elif moving:
                     ax,ay=hx+direction*32,hy+4; bx,by=sx-direction*78,sy-10
                 else:
                     ax,ay=hx,hy-20; bx,by=hx,y-4
