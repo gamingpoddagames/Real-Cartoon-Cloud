@@ -41,6 +41,7 @@ def paddy(c,t):
         for j in range(10):
             a=j*math.tau/10;dx=math.cos(a)*h*.48;dy=math.sin(a)*h*.17
             poly([(x+20,y-h),(x+20+dx*.55,y-h+dy-12),(x+20+dx,y-h+dy+10),(x+20+dx*.45,y-h+dy+2)],(.20,.39+(j%3)*.035,.18))
+    tropical_woodland(c,t)
     for x,y,z in [(270,333,.6),(1030,339,.75)]:
         poly([(x,y),(x+70*z,y),(x+70*z,y-36*z),(x,y-36*z)],(.72,.55,.36))
         poly([(x-9*z,y-35*z),(x+30*z,y-65*z),(x+82*z,y-35*z)],(.47,.29,.19))
@@ -112,3 +113,77 @@ def village(c,env,t):
             poly([(x,460),(x+8,460),(x+8,565),(x,565)],(.35,.24,.14))
             poly([(x-45,460),(x+180,460),(x+145,410),(x-15,410)],(.59,.36,.18))
             poly([(x,525),(x+145,525),(x+145,540),(x,540)],(.44,.29,.16))
+
+def tropical_woodland(c,t):
+    """Layered procedural wet-zone vegetation; every leaf is vector geometry."""
+    import math,random,cairo
+    rng=random.Random(817)
+    def color(rgb):c.set_source_rgb(*rgb)
+    def shape(pts,col):
+        color(col);c.move_to(*pts[0])
+        for p in pts[1:]:c.line_to(*p)
+        c.close_path();c.fill()
+    def stroke(pts,col,w):
+        color(col);c.set_line_width(w);c.move_to(*pts[0])
+        for p in pts[1:]:c.line_to(*p)
+        c.stroke()
+    def ellipse(x,y,rx,ry,col):
+        c.save();c.translate(x,y);c.scale(rx,ry);color(col);c.arc(0,0,1,0,math.tau);c.fill();c.restore()
+    # Forest texture follows the actual hill silhouettes rather than a flat horizon.
+    for layer in range(3):
+        for i in range(240):
+            x=rng.uniform(0,1280)
+            top=185+layer*35+35*math.sin(x/185+layer)+15*math.sin(x/83+layer)
+            y=rng.uniform(top+5,max(top+5,min(329,top+55)))
+            h=rng.uniform(3,10)*(1+layer*.25)
+            col=(.25+layer*.025+rng.random()*.045,.40+layer*.025+rng.random()*.07,.29-layer*.035)
+            ellipse(x,y,h*.85,h,col)
+    def broadleaf(x,y,h):
+        stroke([(x,y),(x-3,y-h*.4),(x+2,y-h*.8)],(.36,.28,.18),h*.065)
+        for j in range(6):
+            a=(j-2.5)*.48;bx=x+math.sin(a)*h*.43;by=y-h*.70-abs(math.cos(a))*h*.17
+            stroke([(x,y-h*.42),(bx,by)],(.35,.29,.19),h*.027)
+            for k in range(7):
+                xx=bx+rng.uniform(-h*.19,h*.19);yy=by+rng.uniform(-h*.15,h*.10)
+                ellipse(xx,yy,h*.19,h*.13,(.15+rng.random()*.09,.33+rng.random()*.13,.13+rng.random()*.05))
+                ellipse(xx-h*.04,yy-h*.04,h*.12,h*.075,(.25+rng.random()*.08,.43+rng.random()*.10,.17))
+    def palm(x,y,h):
+        bend=h*.12;cx=x+bend;cy=y-h
+        shape([(x-h*.035,y),(x+h*.04,y),(cx+h*.018,cy),(cx-h*.02,cy)],(.43,.34,.23))
+        for j in range(1,15):
+            u=j/15;xx=x+bend*u;yy=y-h*u
+            stroke([(xx-h*.025,yy),(xx+h*.025,yy-1)],(.32,.27,.18),max(.5,h*.009))
+        for j in range(9):
+            a=j*math.tau/9;dx=math.cos(a)*h*.46;dy=math.sin(a)*h*.15
+            sway=math.sin(t*1.3+x*.02+j)*h*.018
+            pts=[(cx+dx*u,cy+dy*u-h*.12*math.sin(math.pi*u)+sway*u) for u in [k/16 for k in range(17)]]
+            stroke(pts,(.35,.46,.18),max(.6,h*.012))
+            for k in range(2,16):
+                u=k/16;px,py=pts[k];length=h*.13*math.sin(math.pi*u)**.6
+                for sign in (-1,1):
+                    tip=(px+dx*.10+sign*length*.35,py+length*(.75 if sign>0 else -.32))
+                    shape([(px,py),(px+dx*.045,py+sign*length*.15),tip],(.17+.045*(j%3),.36+.045*(k%3),.12))
+        for j in range(4):ellipse(cx-4+j*3,cy+5+j%2*3,h*.024,h*.032,(.42,.38,.18))
+    def banana(x,y,h):
+        stroke([(x,y),(x+2,y-h*.72)],(.43,.54,.23),h*.07)
+        for j in range(7):
+            a=(j-3)*.53;dx=math.sin(a)*h*.70;dy=-math.cos(a)*h*.64
+            root=(x+2,y-h*.68);tip=(root[0]+dx,root[1]+dy+h*.13)
+            mid=(root[0]+dx*.52,root[1]+dy*.65-h*.06)
+            w=h*.11
+            color((.22+.025*(j%3),.46+.035*(j%3),.13))
+            c.move_to(*root);c.curve_to(mid[0]-w,mid[1]-w,tip[0]-w*.4,tip[1]-w,*tip)
+            c.curve_to(tip[0]+w*.4,tip[1]+w,mid[0]+w,mid[1]+w,*root);c.fill()
+            stroke([root,mid,tip],(.49,.62,.24),max(.5,h*.012))
+            for k in range(2,7):
+                u=k/7;px=root[0]+(tip[0]-root[0])*u;py=root[1]+(tip[1]-root[1])*u
+                stroke([(px,py),(px+w*.55,py+w*.35)],(.30,.49,.17),.6)
+    # Small distant crowns, then taller mixed trees and banana clumps.
+    for x in range(12,1280,34):
+        broadleaf(x+rng.uniform(-8,8),330+rng.uniform(-6,5),rng.uniform(22,47))
+    for x,y,h in [(45,344,116),(155,337,91),(420,332,77),(805,334,90),(1110,342,124),(1240,345,110)]:
+        palm(x,y,h)
+    for x,y,h in [(95,345,65),(330,338,54),(500,337,49),(735,339,56),(980,343,64),(1190,346,71)]:
+        broadleaf(x,y,h)
+    for x in (20,220,390,680,880,1060,1260):
+        for j in range(3):banana(x+j*12,346+j*2,rng.uniform(27,47))
