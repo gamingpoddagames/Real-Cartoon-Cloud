@@ -26,8 +26,10 @@ jobs:
       - name: Render spatial animation
         run: |
           mkdir -p "$PWD/frames"
-          timeout 600 xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path gami_godot --rendering-method gl_compatibility --fixed-fps 24 --resolution 1280x720 -- --capture="$PWD/frames" 2>&1 | tee render.log
-          test "$(find frames -name '*.png' | wc -l)" -eq 240
+          timeout 600 xvfb-run -a /tmp/godot/Godot_v4.3-stable_linux.x86_64 --path gami_godot --rendering-method gl_compatibility --audio-driver Dummy --fixed-fps 24 --resolution 1280x720 -- --capture="$PWD/frames" 2>&1 | tee render.log
+          count=$(find frames -name '*.png' | wc -l)
+          echo "Captured frames: $count"
+          if [ "$count" -ne 240 ]; then echo "::error::Expected 240 frames, got $count"; exit 1; fi
           ! grep -E 'SCRIPT ERROR|Parse Error' render.log
           ffmpeg -y -framerate 24 -i frames/%06d.png -c:v libx264 -pix_fmt yuv420p -movflags +faststart Gami-Spatial-Preview.mp4
           ffprobe -v error -show_streams Gami-Spatial-Preview.mp4
