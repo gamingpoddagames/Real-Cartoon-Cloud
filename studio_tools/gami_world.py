@@ -13,35 +13,61 @@ def paint(daily,c,sc,t,period,weather):
         c.set_source_surface(daily.background(env,variant,period));c.paint()
     daily.nature.motion(c,env,t,period,weather)
 
+def bund_y(x):
+    return 550+12*__import__('math').sin((x-640)/260)
+
 def paddy(c,t):
-    """Original perspective paddy landscape with irrigated plots and earthen bunds."""
     import cairo,math,random
-    def poly(points,col):
-        c.set_source_rgb(*col);c.move_to(*points[0])
-        for p in points[1:]:c.line_to(*p)
+    rng=random.Random(1907)
+    def poly(pts,col):
+        c.set_source_rgb(*col);c.move_to(*pts[0])
+        for q in pts[1:]:c.line_to(*q)
         c.close_path();c.fill()
-    g=cairo.LinearGradient(0,0,0,360)
-    g.add_color_stop_rgb(0,.48,.73,.86);g.add_color_stop_rgb(1,.88,.91,.75)
-    c.set_source(g);c.paint()
+    def line(pts,col,w):
+        c.set_source_rgb(*col);c.set_line_width(w);c.move_to(*pts[0])
+        for q in pts[1:]:c.line_to(*q)
+        c.stroke()
+    def oval(x,y,w,h,col):
+        c.save();c.translate(x,y);c.scale(w,h);c.set_source_rgb(*col);c.arc(0,0,1,0,math.tau);c.fill();c.restore()
+    g=cairo.LinearGradient(0,0,0,350)
+    g.add_color_stop_rgb(0,.40,.68,.83);g.add_color_stop_rgb(1,.91,.92,.76);c.set_source(g);c.paint()
     for j in range(3):
-        pts=[(0,360)]+[(x,260+j*24+25*math.sin(x/170+j*2)) for x in range(0,1281,32)]+[(1280,360)]
-        poly(pts,(.31+j*.07,.49+j*.06,.30+j*.035))
-    poly([(0,350),(1280,350),(1280,720),(0,720)],(.46,.58,.27))
-    rng=random.Random(72)
-    for row in range(5):
-        y0=350+row*row*11;y1=350+(row+1)**2*11
-        for j in range(4):
-            def edge(k,y):return 640+(k-2)*(100+(y-350)*1.2)
-            x0=edge(j,y0);x1=edge(j+1,y0);x2=edge(j+1,y1);x3=edge(j,y1)
-            poly([(x0+3,y0+3),(x1-3,y0+3),(x2-5,y1-4),(x3+5,y1-4)],(.28,.47+row*.025,.29))
-            for k in range(65):
-                y=rng.uniform(y0+3,max(y0+4,y1-4));x=rng.uniform(edge(j,y)+6,edge(j+1,y)-6)
-                h=3+(y-350)*.045
-                c.set_source_rgb(.38,.64,.19);c.set_line_width(max(.6,h*.12))
-                for d in (-1,0,1):
-                    c.move_to(x,y);c.line_to(x+d*h*.5+math.sin(t*2+x)*h*.1,y-h);c.stroke()
-    poly([(0,600),(1280,600),(1280,720),(0,720)],(.61,.46,.28))
-    poly([(0,600),(1280,600),(1280,610),(0,610)],(.40,.37,.19))
+        poly([(0,340)]+[(x,185+j*35+35*math.sin(x/185+j)+15*math.sin(x/83+j)) for x in range(0,1281,16)]+[(1280,340)],(.34+j*.035,.49+j*.045,.40-j*.025))
+    for x in range(-20,1320,19):
+        h=rng.uniform(15,55);y=rng.uniform(303,330)
+        oval(x,y-h*.45,h*.55,h*.65,(.20+rng.random()*.10,.36+rng.random()*.10,.20))
+    for x,y,h in [(65,340,128),(190,330,100),(360,326,90),(925,332,115),(1170,345,150)]:
+        line([(x,y),(x+7,y-h*.55),(x+20,y-h)],(.43,.33,.22),max(3,h*.045))
+        for j in range(10):
+            a=j*math.tau/10;dx=math.cos(a)*h*.48;dy=math.sin(a)*h*.17
+            poly([(x+20,y-h),(x+20+dx*.55,y-h+dy-12),(x+20+dx,y-h+dy+10),(x+20+dx*.45,y-h+dy+2)],(.20,.39+(j%3)*.035,.18))
+    for x,y,z in [(270,333,.6),(1030,339,.75)]:
+        poly([(x,y),(x+70*z,y),(x+70*z,y-36*z),(x,y-36*z)],(.72,.55,.36))
+        poly([(x-9*z,y-35*z),(x+30*z,y-65*z),(x+82*z,y-35*z)],(.47,.29,.19))
+        poly([(x+28*z,y),(x+43*z,y),(x+43*z,y-24*z),(x+28*z,y-24*z)],(.24,.19,.13))
+    g=cairo.LinearGradient(0,330,0,720);g.add_color_stop_rgb(0,.43,.57,.38);g.add_color_stop_rgb(1,.30,.46,.35);c.set_source(g);c.rectangle(0,330,1280,390);c.fill()
+    def ridge(fn,width):
+        xs=list(range(0,1281,16))
+        poly([(x,fn(x)-width*.5) for x in xs]+[(x,fn(x)+width*.7) for x in reversed(xs)],(.36,.31,.19))
+        poly([(x,fn(x)-width*.5) for x in xs]+[(x,fn(x)+width*.22) for x in reversed(xs)],(.64,.54,.32))
+        line([(x,fn(x)-width*.46) for x in xs],(.45,.57,.23),max(2,width*.15))
+    rows=[(lambda x:355+4*math.sin(x/130),7),(lambda x:390+7*math.sin(x/200),10),(lambda x:440+9*math.sin(x/230),15),(bund_y,32),(lambda x:680+17*math.sin(x/210),40)]
+    for i in range(1800):
+        x=rng.uniform(0,1280);y=rng.uniform(335,720)
+        if any(abs(y-f(x))<w*.72 for f,w in rows):continue
+        h=3+(y-330)*.057;dx=math.sin(t*2+x*.07)*h*.16
+        if i%4==0:
+            line([(x-h*.7,y+2),(x+h*.7,y+2)],(.55,.65,.49),.7)
+        for j in (-2,-1,0,1,2):
+            col=(.22+rng.random()*.15,.43+rng.random()*.22,.13+rng.random()*.09)
+            line([(x,y),(x+j*h*.16+dx*.4,y-h*.55),(x+j*h*.36+dx,y-h*(.75+rng.random()*.25))],col,max(.65,h*.075))
+    for f,w in rows:ridge(f,w)
+    for x0 in (180,970):
+        pts=[(640+(x0-640)*(0.25+(y-330)/390)+15*math.sin(y/70),y) for y in range(335,721,8)]
+        line(pts,(.37,.32,.19),12);line(pts,(.60,.52,.31),7)
+    for i in range(320):
+        x=rng.uniform(0,1280);y=bund_y(x)+rng.uniform(-9,7)
+        oval(x,y,rng.uniform(.5,2.4),.65,(.48,.41,.25))
 
 def village(c,env,t):
     """Gami-specific rural courtyard and road, with distant homes and palms."""
