@@ -96,7 +96,7 @@ def draw(c,p,role):
         c.save();c.translate(*l['foot']);c.scale(sign if side>.4 else 1,1)
         if moving and not l.get('planted',True):c.rotate(.12)
         grad(c,[('M',-7,-10),('Q',-3,-14,3,-9),('Q',7,-7,13+3*side,-3),('Q',15,2,1,3),('Q',-9,4,-7,-10),('Z',)],col,dark,-8,-10,14,2)
-        if role not in ('son','girl'):curve(c,[('M',-6,-1),('Q',3,-9,9,-2)],'#694c35',2.6)
+        if role not in ('son','girl','farmer'):curve(c,[('M',-6,-1),('Q',3,-9,9,-2)],'#694c35',2.6)
         c.restore()
     def arm(i):
         a=p['arms'][i];r,k,e=a['root'],a['joint'],a['end'];color=dark if side>.55 and i==far else skin
@@ -105,8 +105,8 @@ def draw(c,p,role):
         # women use shorter blouse sleeves, and villager has longer work shirt.
         end=mix(r,k,.70 if role=='villager' else .50 if role=='farmer' else .35)
         n=perp(r,k);w=10.5*build
-        grad(c,[('M',*offset(r,n,w)),('Q',*offset(mix(r,end,.48),n,w+3),*offset(end,n,w)),('Q',*end,*offset(end,n,-w)),('Q',*offset(mix(r,end,.4),n,-w-2),*offset(r,n,-w)),('Z',)],top,ts,*r,*end)
-        if role=='farmer':curve(c,[('M',*offset(end,n,-w)),('Q',*end,*offset(end,n,w))],'#f6ebd0',2.8)
+        if role!='farmer':
+            grad(c,[('M',*offset(r,n,w)),('Q',*offset(mix(r,end,.48),n,w+3),*offset(end,n,w)),('Q',*end,*offset(end,n,-w)),('Q',*offset(mix(r,end,.4),n,-w-2),*offset(r,n,-w)),('Z',)],top,ts,*r,*end)
         hand(c,e,k,1 if i==0 else -1,p.get('hand_poses',{}).get(i,'relaxed'),color,profile=side>.65,scale=.85 if role in ('son','girl') else .94)
     arm(far)
     # Neck is an actual bridge between the torso and skull, not a detached oval.
@@ -139,9 +139,15 @@ def draw(c,p,role):
     chest=waist+(w-waist)*.75
     # Cloth silhouette has neck opening, shoulder roll, waist, and soft hem.
     body=[('M',-w+6,-7),('Q',-w-4,0,-w,17),('C',-chest,30,-waist-2,47,-waist-2,62),('Q',0,69,waist+3,63),('C',waist+7,49,chest+5,30,w,13),('Q',w+2,-1,w-7,-7),('Q',0,1,-w+6,-7),('Z',)]
-    grad(c,body,top,ts,-w,-8,w,65)
-    curve(c,[('M',-waist*.7,48),('Q',-waist*.2,57,-waist*.65,64)],shade(ts,.85),1.1)
-    if v>-.35:
+    grad(c,body,skin if role=='farmer' else top,dark if role=='farmer' else ts,-w,-8,w,65)
+    if role=='farmer':
+        if v>-.35:
+            for side_sign in (-1,1):
+                curve(c,[('M',side_sign*w*.75,14),('Q',side_sign*w*.4,25,side_sign*3,22)],shade(skin,.8),1.2)
+            el(c,0,52,1.8,2.1,dark)
+        else:
+            curve(c,[('M',0,8),('Q',-2,32,0,54)],shade(skin,.82),1.2)
+    elif v>-.35:
         if role in ('farmer','villager','son'):
             if role=='farmer':
                 sh(c,[('M',-12,-7),('L',-4,5),('L',-13,9),('L',-18,-3),('Z',)],'#f2e8ca',INK,.8)
