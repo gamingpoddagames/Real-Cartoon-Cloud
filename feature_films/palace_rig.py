@@ -69,35 +69,49 @@ def draw_arm(s,arm,royal,point=0,food=0,pinch=0):
         p('ffd47b',[(x,-16),(x+4,-6,x+4,6,x,16)],1,3 if x==49 else 1.4)
     p(dark,[(31,-16),(40,-12,41,-9,41,-4)],.46,1.7)
     c.restore()
-    align(b,w)
-    fore=[(-10,-12),(5,-19,29,-13,62,-9),(67,-3,67,4,62,9),
-          (39,9,13,19,-3,14),(-17,12,-19,-5,-10,-12)]
-    p(g(-15,30,'f6b475','dc8044','ae512b'),fore)
-    p(edge,fore,.5,1.2)
+    # Continuous skin silhouette: elbow and wrist share the same contour.
+    def unit(x,y):
+        d=max(1e-6,hypot(y[0]-x[0],y[1]-x[1]))
+        return ((y[0]-x[0])/d,(y[1]-x[1])/d)
+    u=unit(a,b); v=unit(b,w)
+    n=(-v[1],v[0])
+    root=(b[0]-u[0]*14,b[1]-u[1]*14)
+    def edgepoint(q,r,sign):
+        return (q[0]+sign*n[0]*r,q[1]+sign*n[1]*r)
+    l0=edgepoint(root,13,1); l1=edgepoint(b,16,1); l2=edgepoint(w,8,1)
+    r0=edgepoint(root,13,-1); r1=edgepoint(b,16,-1); r2=edgepoint(w,8,-1)
+    shape=[l0,(*l1,*l1,*l2),r2,(*r1,*r1,*r0)]
+    p(g(min(root[1],w[1])-16,abs(w[1]-root[1])+32,'f6b475','dc8044','ae512b'),shape)
     if royal:
+        align(b,w)
         for x in (48,55):
-            p('91521f',[(x,-11),(x,11)],1,8)
-            p(g(-12,24,'fff1a9','f9be42','ad5b14'),[(x,-11),(x,11)],1,6)
-    c.restore()
+            p('91521f',[(x,-10),(x,10)],1,8)
+            p('ffd47b',[(x,-10),(x,10)],1,5)
+        c.restore()
     c.save()
     c.translate(*w)
     c.rotate(arm.hand_angle)
-    if a[0]<0:
-        c.scale(1,-1)
-    outline=[(-5,-8),(4,-9,8,-14,18,-13),(25,-12,31,-7,29,0),
-             (28,9,22,13,13,12),(7,12,4,9,-5,8)]
-    p(g(-13,26,'f7b476','e58a51','bc602f'),outline)
-    p(edge,outline,.67,1.2)
+    if a[0]<0:c.scale(1,-1)
+    skin='e99457'
+    # Palm and four articulated digits, with the thumb rooted on the palm.
+    palm=[(-7,-8),(2,-9,8,-12,16,-11),(23,-10,24,0,21,8),(15,13,5,10,-7,8)]
+    p(g(-13,26,'f7b476',skin,'bc602f'),palm)
     for i in (3,2,1,0):
         y=-7+i*5
-        x=31-i*1.6+point*(13 if i==0 else -5)
-        x-=pinch*(5 if i else 0)
-        curl=pinch*(3 if i else 5)+point*(3 if i else 0)
-        finger=[(16,y),(19,y-2,x-2,y-1,x,y+1+curl)]
-        p(edge,finger,.76,6.8)
-        p('e99457' if i<2 else 'db8048',finger,1,5.2)
-    p(edge,[(5,-8),(12,-18,20+6*pinch,-17,23+6*pinch,-13+5*pinch)],.84,9)
-    p('f1a667',[(5,-8),(12,-18,20+6*pinch,-17,23+6*pinch,-13+5*pinch)],1,7)
+        length=(14,15,13,10)[i]
+        extension=point if i==0 else 0
+        curl=min(1,.30+.65*pinch+.65*point*(i!=0))
+        q=(16,y)
+        angle=.10+curl*.72-extension*.65
+        m=(q[0]+length*.48*cos(angle),q[1]+length*.48*sin(angle))
+        tip=(m[0]+length*.52*cos(angle+curl*1.4),m[1]+length*.52*sin(angle+curl*1.4))
+        if extension:tip=(34,y-2)
+        path=[q,m,tip]
+        p(edge,path,.8,6.3)
+        p(skin,path,1,4.7)
+    thumb=[(5,-7),(9,-14),(15+8*pinch,-14+9*pinch),(20+7*pinch,-10+7*pinch)]
+    p(edge,thumb,.85,8)
+    p('f1a667',thumb,1,6)
     if food>0:
         o(29,-3,8*food,5*food,'fff9de')
         for j in range(12):
