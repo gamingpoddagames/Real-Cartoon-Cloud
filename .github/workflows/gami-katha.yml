@@ -6,6 +6,7 @@ on:
     paths:
       - '.github/workflows/gami-katha.yml'
       - 'studio_tools/gami_art.py'
+      - 'studio_tools/gami_blender_art.py'
       - 'studio_tools/gami_cast.py'
       - 'studio_tools/gami_world.py'
       - 'studio_tools/gami_quality.py'
@@ -29,10 +30,29 @@ permissions:
   actions: read
   packages: read
 jobs:
+  artwork:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install open source Blender
+        run: sudo apt-get update && sudo apt-get install -y blender xvfb libgl1-mesa-dri
+      - name: Generate scene artwork
+        run: xvfb-run -a blender -b -t 4 -P studio_tools/gami_blender_art.py -- "$PWD/gami_artwork"
+      - name: Verify artwork files
+        run: |
+          for scene in field mud_house road_side well market; do test -s "gami_artwork/$scene.png" || exit 1; done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gami-blender-artwork
+          path: gami_artwork/*.png
+          if-no-files-found: error
   gami:
+    needs: artwork
     uses: ./.github/workflows/original-series-sample.yml
     with:
       kind: gami
+      gami_artwork: true
       mode: ${{ inputs.mode || 'preview' }}
       sinhala_script: ${{ inputs.sinhala_script || '' }}
       script_json: ${{ inputs.script_json || '' }}
