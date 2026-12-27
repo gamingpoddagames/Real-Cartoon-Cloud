@@ -21,6 +21,8 @@ def score():
     track=np.zeros_like(t)
     lips=np.zeros((2,SECONDS*FPS))
     subs=[]
+    global caption_cues
+    caption_cues=[]
     def timestamp(x):
         return '00:00:%02d,%03d'%divmod(round(x*1000),1000)
     for j,(a,b,who,voice,speed,line,sub) in enumerate(DIALOGUE):
@@ -49,6 +51,7 @@ def score():
             split=a+.47*len(v)/sr
             captions=[(a,split,'දේවයන් වහන්ස, මේ තරම් රස වැලි'),(split,b,'ගන්න තියෙන්නේ කොහේද?')]
         for start,end,caption in captions:
+            caption_cues.append((start,end,caption))
             subs.append(f'{len(subs)+1}\n{timestamp(start)} --> {timestamp(end)}\n{caption}\n')
     Path('andare.srt').write_text('\n'.join(subs),encoding='utf8')
     for j,n in enumerate([62,69,74,69,66,69,62,57,62,69,67,64,62,69,74,78,81,78,81,86,50,0,0,0,57,64,69,73,69,64,62,66,69,74,78,74,62,74]):
@@ -429,13 +432,28 @@ def frame(k):
     lens.scale(zoom,zoom)
     lens.set_source_surface(s.s,0,0)
     lens.paint()
+    # Shape complete Sinhala strings with the original verified RAQM font.
+    from PIL import Image, ImageDraw, ImageFont, features
+    assert features.check_feature('raqm')
+    for start,end,caption in caption_cues:
+        if start<=k/FPS<end:
+            font=ImageFont.truetype(os.environ['CARTOON_SINHALA_FONT'],44,layout_engine=ImageFont.Layout.RAQM)
+            overlay=Image.new('RGBA',(1920,1080))
+            draw=ImageDraw.Draw(overlay)
+            draw.text((960,1015),caption,font=font,anchor='ms',language='si',fill='white',stroke_width=1,stroke_fill='black')
+            raw=bytearray(overlay.tobytes('raw','BGRA'))
+            arr=np.frombuffer(raw,dtype=np.uint8).reshape(-1,4)
+            arr[:,:3]=(arr[:,:3].astype(np.uint16)*arr[:,3:4]//255).astype(np.uint8)
+            layer=cairo.ImageSurface.create_for_data(raw,cairo.FORMAT_ARGB32,1920,1080)
+            painter=cairo.Context(out);painter.set_source_surface(layer);painter.paint()
+            break
     return bytes(out.get_data())
 if __name__=='__main__':
     lips=score()
     bg=Court(0,seed=67)
     bg.palace()
     style='FontName=Noto Sans Sinhala,FontSize=12,Bold=0,Outline=2,Shadow=1,MarginV=12,MarginL=35,MarginR=35'
-    cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1080 -r 24 -i - -i andare.wav -vf'.split()+["subtitles=andare.srt:force_style='"+style+"'"]+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Andare-Side-Walk.mp4'.split()
+    cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1080 -r 24 -i - -i andare.wav '.split()+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Andare-Side-Walk.mp4'.split()
     with mp.get_context('fork').Pool(4) as pool,sp.Popen(cmd,stdin=sp.PIPE) as enc:
         for data in pool.imap(frame,range(SECONDS*FPS)):enc.stdin.write(data)
         enc.stdin.close()
