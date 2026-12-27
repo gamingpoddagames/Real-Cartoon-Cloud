@@ -244,12 +244,16 @@ class Court(Stage):
             return ((waist-half)*(1-blend)+(lo-radius)*blend,
                     (waist+half)*(1-blend)+(hi+radius)*blend)
         shade,light,band=('41122f','ffaf82','f2ac38') if royal else ('93401e','fffbd7','006e70')
+        from functools import lru_cache
+        span=lru_cache(maxsize=None)(span)
+        motion=max(leg.lift for leg in feet)/23
         def fold(u,v):
             l,r=span(v)
             x=l+(r-l)*u
             lift=max(leg.lift*max(0,1-((x+offset-leg.ankle[0])/76)**2)**2 for leg in feet)
             hem=(-32 if royal else -43)-bob+5*sin(pi*u)-.88*lift
-            return x,-163+(hem+163)*v
+            flutter=motion*v*v*sin(2*pi*u-7*self.t)
+            return x+3*flutter,-163+(hem+163)*v+2*flutter
         def row(v):
             return [fold(n/36,v) for n in range(37)]
         def pleat(u,w):
@@ -413,4 +417,5 @@ if __name__=='__main__':
     cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1080 -r 24 -i - -i andare.wav -vf'.split()+["subtitles=andare.srt:force_style='"+style+"'"]+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Andare-Side-Walk.mp4'.split()
     with mp.get_context('fork').Pool(4) as pool,sp.Popen(cmd,stdin=sp.PIPE) as enc:
         for data in pool.imap(frame,range(SECONDS*FPS)):enc.stdin.write(data)
-    if enc.returncode:raise SystemExit(enc.returncode)
+        enc.stdin.close()
+        if enc.wait():raise SystemExit(enc.returncode)
