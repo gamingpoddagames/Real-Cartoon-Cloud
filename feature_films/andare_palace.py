@@ -1,6 +1,6 @@
 from kite_friends import Stage,ease
-from locomotion import footfall
-from palace_rig import arm_pose,draw_arm
+from locomotion import joint
+from palace_rig import arm_pose,draw_arm,profile_arm,profile_foot,approach
 from math import sin,cos,pi
 import numpy as np
 import multiprocessing as mp
@@ -8,7 +8,8 @@ import subprocess as sp
 import random, wave, sys
 from pathlib import Path
 FPS=24
-SECONDS=15
+SECONDS=18
+INTRO=3
 DIALOGUE=[
 (.75,3.06,0,'kal16',1.09,'Your Majesty, what is that?', 'දේවයන් වහන්ස, මේ මොනවාද?'),
 (3.3,5.65,1,'rms',.92,'Just sand. Nothing but sand.', 'වැලි, අන්දරේ. නිකම්ම වැලි.'),
@@ -23,6 +24,8 @@ def score():
     def timestamp(x):
         return '00:00:%02d,%03d'%divmod(round(x*1000),1000)
     for j,(a,b,who,voice,speed,line,sub) in enumerate(DIALOGUE):
+        a+=INTRO
+        b+=INTRO
         cmd=['ffmpeg','-v','error','-f','lavfi','-i',f"flite=text='{line}':voice={voice}",'-af',f'aresample=24000,asetrate={round(sr*speed)},aresample=24000','-f','s16le','-']
         v=np.frombuffer(sp.check_output(cmd),'<i2').astype(float)
         v*=.74/max(abs(v))
@@ -35,18 +38,18 @@ def score():
     Path('andare.srt').write_text('\n'.join(subs),encoding='utf8')
     for j,n in enumerate([62,69,74,69,66,69,62,57,62,69,67,64,62,69,74,78,81,78,81,86,50,0,0,0,57,64,69,73,69,64,62,66,69,74,78,74,62,74]):
         if not n:continue
-        u=np.maximum(0,t-.394*j)
+        u=np.maximum(0,t-INTRO-.394*j)
         a=2*pi*440*2**((n-69)/12)*u
         track+=.067*(1-np.exp(-140*u))*np.exp(-5*u)*(np.sin(a)+.35*np.sin(2.01*a)+.2*np.sin(3*a))
-    for start,base in [(.14,116),(.42,118),(.71,128),(6.28,1150),(7.2,870),(7.67,1120),(8.02,285),(14.23,242),(14.46,192)]:
-        u=np.maximum(0,t-start)
+    for start,base in [(.62,116),(1.14,118),(1.66,128),(2.18,114),(6.28,1150),(7.2,870),(7.67,1120),(8.02,285),(14.23,242),(14.46,192)]:
+        u=np.maximum(0,t-start-(INTRO if start>3 else 0))
         track+=.104*np.sin(2*pi*base*(.56*u+.022*(1-np.exp(-20*u))))*np.exp(-14*u)
     for start in (.1,4.92,5.18,9.94,14.02):
         u=np.clip(t-start,0,.22)
         track+=.03*np.sin(pi*u/.22)**2*np.sin(2*pi*(1650*u+1800*u*u))
     with wave.open('andare.wav','wb') as w:
         w.setparams((1,2,sr,0,'NONE','NONE'))
-        w.writeframes((track*np.clip((15-t)*3,0,1)*32000).clip(-32767,32767).astype('<i2').tobytes())
+        w.writeframes((track*np.clip((SECONDS-t)*3,0,1)*32000).clip(-32767,32767).astype('<i2').tobytes())
     return lips
 gold='ffc957'
 ink='311c24'
@@ -111,7 +114,7 @@ class Court(Stage):
             x=rng.uniform(-97,97)
             y=rng.uniform(378+abs(x)*.43,429)
             o(640+x,y,1.8,1.3,rng.choice(('ffffff','f4e5c5','d9c4b1')),0,.7)
-    def face(self,royal,talk,shock,taste):
+    def face(self,royal,talk,shock,taste,side=0):
         p,o,g=self.path,self.oval,self.grad
         hair='261c26'
         skin=self.volume(6,0,89,'ffce8c','d9824b','94401f')
@@ -119,14 +122,17 @@ class Court(Stage):
         if not royal:
             o(-78,-44,26,29,hair)
             o(-82,-53,15,11,'46313a')
+        self.c.save()
+        self.c.translate(43*side,0)
         o(-65,13,23,29,'a74528')
         o(-67,12,15,21,'e0814d')
         o(-67,18,8,12,'a84831')
-        p(skin,[(-67,-37),(-42,-93,43,-85,66,-51),(88,-25,66,2,76,20),(96,69,46,91,3,80),(-39,74,-55,38,-62,12),(-68,-12)])
+        self.c.restore()
+        p(skin,[(-67+43*side,-37),(-42+45*side,-93,43,-85,66,-51),(88,-25,66+8*side,2,76,20),(96,69,46+18*side,91,3+21*side,80),(-39+31*side,74,-55+36*side,38,-62+42*side,12),(-68+45*side,-12)])
         if royal:
             p(hair,[(-53,25),(-25,48,-8,63,34,57),(62,54,76,39,76,31),(83,80,40,108,10,101),(-28,96,-49,73,-53,25)])
             o(27,51,35,19,'dd8550')
-        p(hair,[(-72,-10),(-80,-86,-12,-97,42,-77),(70,-71,70,-53,76,-37),(57,-40,39,-52,28,-62),(-8,-38,-20,-43,-39,-35),(-41,-9,-58,0,-57,16)])
+        p(hair,[(-72,-10),(-80,-86,-12,-97,42,-77),(70,-71,70,-53,76,-37),(57,-40,39,-52,28,-62),(-8+32*side,-38,-20+39*side,-43,-39+44*side,-35),(-41+44*side,-9,-58+47*side,0,-57+47*side,16)])
         if royal:
             p('8a1d32',[(-80,-66),(-67,-116),(-30,-107),(3,-143),(38,-109),(69,-119),(82,-61)])
             for j in range(-2,3):
@@ -144,14 +150,28 @@ class Court(Stage):
                 p('bf844c',[(-76,-56-j*9),(-35,-47-j*9,13,-89-j*9,65,-61-j*7)],.68,2)
             p('b42628',[(-84,-49),(-50,-35,16,-76,76,-50)],1,8)
             o(-77,-45,15,13,'e7d0a5')
+        if side:
+            # The near ear sits over the hairline, not behind the cheek.
+            x=-65+43*side
+            o(x,13,22,28,'a74528')
+            o(x-1,12,15,21,'e0814d')
+            o(x-2,18,8,12,'a84831')
         blink=max(.06,min(1,abs((self.t+royal*1.3)%3.2-2.6)*10))*(1-.9*taste)
         gaze=pulse(self.t,5.1,5.9,7.15,7.9) if not royal else pulse(self.t,5.9,6.8,7.65,8.32)
-        for x in (-10,49):
+        for eye in (0,1):
+            x=49+23*side if eye else -10+53*side
+            width=max(0,1-1.26*side) if eye else 1-.16*side
+            if width<.03:continue
+            self.c.save()
+            self.c.translate(x,0)
+            self.c.scale(width,1)
+            x=0
             h=(19-3*royal+6*shock)*blink
             if blink<=.35:
                 p(ink,[(x-16,0),(x-7,-8,x+7,-8,x+16,0)],1,3.3)
                 b=-26-10*shock+royal*3
                 p(ink,[(x-17,b+2),(x-10,b-8,x+6,b-6,x+16,b+2+4*royal)],1,5+3*royal)
+                self.c.restore()
                 continue
             o(x,0,18-royal,h,'fff9dd')
             look=5+sin(self.t*2)+gaze*2
@@ -161,27 +181,39 @@ class Court(Stage):
             o(x+look+3,dy-6,3,4,'ffffff')
             b=-26-10*shock+royal*3
             p(ink,[(x-17,b+2),(x-10,b-8,x+6,b-6,x+16,b+2+4*royal)],1,5+3*royal)
-        o(-26,27,16,7,'c45232',0,.38)
+            self.c.restore()
+        o(-26+46*side,27,16,7,'c45232',0,.38)
+        self.c.save()
+        self.c.translate(44*side,0)
+        self.c.scale(1-.11*side,1)
         o(30,21,16,11,'bd592d')
         o(31,18,14,10,'ed9557')
         gap=max(talk,shock*.46,taste*.42)
         if gap>.08:
             o(31,54,18-6*shock,3+12*gap,'521e23')
             o(30,55+6*gap,10,4*gap,'ee7871')
-        else:p(ink,[(10,49),(20,60,46,58,53,47)],1,3)
+        else:p(ink,[(10,49),(20,60,46-17*side,58,53-21*side,47)],1,3)
         for sign in (-1,1):
-            x=30
+            self.c.save()
+            self.c.translate(30,0)
+            self.c.scale(1-.76*side if sign>0 else 1,1)
+            x=0
             p(hair,[(x,34),(x+sign*9,18,x+sign*30,42,x+sign*43,25),(x+sign*39,47,x+sign*18,48,x,40)])
+            self.c.restore()
+        self.c.restore()
         if royal:
             for n in range(6):
                 p('a08069',[(-30+n*11,64+4*sin(n*.68)),(-23+n*11,76+n%3)],.54,1.4)
-        o(-66,38,8,11,gold)
-        o(-66,37,4,7,'ae502d')
+        o(-66+43*side,38,8,11,gold)
+        o(-66+43*side,37,4,7,'ae502d')
     def actor(self,royal,k):
         c,p,o,g,r=self.c,self.path,self.oval,self.grad,self.rect
         t=self.t
-        step=ease(t/.98)
-        x=955 if royal else 266+171*step
+        travel,weight=approach(t+INTRO)
+        if royal: travel,weight=0,0
+        side=0 if royal else 1-ease((t+.64)/.58)
+        phase=travel/160
+        x=955 if royal else 117+travel
         z=1.1 if royal else 1
         shock=pulse(t,7.09,7.53,9.17,10.18) if royal else 0
         scoop=pulse(t,5.38,6.35,7.24,8.25) if not royal else 0
@@ -195,47 +227,71 @@ class Court(Stage):
         c.set_line_join(1)
         suit='ac1639' if royal else '008989'
         deep='5d142d' if royal else '084b54'
-        travel=171*step if not royal else 0
-        swing=sin(pi*step)*sin(4*pi*step) if not royal else 0
+        swing=0
+        rise=weight*(4-5*cos(4*pi*phase))
+        stride=sin(2*pi*phase)*weight
         if royal:
             cape=[(-47,-268),(-117,-252,-79,-105,-136,-44),(-77,-21,-17,-42,28,-45),(47,-258)]
             p(g(-267,240,'7e112d','ae163a','550d25'),cape)
             p(gold,[(-128,-53),(-111,-47,-94,-43,-61,-44)],1,4)
         for j in (1,-1):
-            dx,lift,_=footfall(travel,85.5,.59,26,.545 if j>0 else .045)
-            fx=j*(38 if royal else 51)+(0 if royal else dx)
-            fy=-17-lift
-            self.haze(fx+7,2,43,7,'4b2919',.66/(1+lift*.18))
-            p('994024',[(j*31,-95),(fx,fy)],1,27)
-            p('c87035',[(j*31-4,-95),(fx-4,fy)],1,14)
+            near=j<0
+            fx,lift,pitch,_=profile_foot(travel,near)
+            if royal:fx=j*38
+            fy=-17-lift-(0 if near else 5*side)
+            self.haze(fx+7,fy+18+lift,43,7,'4b2919',.66/(1+lift*.18))
+            hip=(j*(30-24*side),-143-rise)
+            knee=joint(hip,(fx,fy),69)
+            p('974126' if near else '723122',[hip,knee,(fx,fy)],1,27)
+            p('c87035' if near else 'a9552f',[hip,knee,(fx,fy)],1,17)
             c.save()
             c.translate(fx,fy)
-            c.rotate(.22*lift/26)
+            c.rotate(pitch)
             p('3b2022',[(-19,7),(-1,3,33,2,45,8),(49,19,16,18,-18,15)])
             p(g(-9,20,'ee9b58','a94f26'),[(-14,-8),(0,-4,30,-2,41,4),(47,13,7,12,-17,8)])
             p('643024',[(-5,-6),(4,-8,17,1,17,10)],1,9)
             p('ffd078',[(-5,-6),(4,-8,17,1,17,10)],1,4)
             c.restore()
         c.translate(-12*shock+7*scoop,-5*shock+1.6*sin(t*3.8)-4*abs(swing))
+        c.translate(0,-rise)
+        if side:
+            draw_arm(self,profile_arm(False,phase,weight,side,t),False)
+        c.save()
+        c.scale(1-.29*side,1)
+        c.translate(0,-7*abs(stride))
         p(g(-193,152,'fff4ca','edc581','b56c36') if not royal else g(-193,152,'93264b','671c42','3a1637'),[(-62,-193),(-66,-124,-81,-65,-82,-42),(-27,-26,37,-32,83,-42),(74,-130,60,-174,57,-193)])
         for n in range(-3,4):p('844022' if not royal else 'e2925b',[(n*16,-179),(n*23,-50)],.45,2)
         for y in (-59,-51):p(suit if not royal else gold,[(-79,y),(-25,y+9,28,y+7,80,y)],1,5)
+        c.restore()
+        c.save()
+        c.translate(6*side,0)
+        c.scale(1-.26*side,1)
         p(g(-284,132,'f44146' if royal else '32c8b3',suit,deep),[(-65,-258),(-38,-290,34,-283,64,-257),(72,-231,93,-192,67,-153),(-59,-147),(-80,-176,-66,-220,-65,-258)])
         p(g(-293,41,'8a3620','dd793e'),[(-27,-295),(29,-295),(30,-268),(10,-247,-6,-247,-27,-268)])
         p(gold,[(-34,-268),(0,-239,24,-258,36,-270)],1,4)
+        c.save()
+        c.translate(33*side,0)
+        c.scale(1-.51*side,1)
         for j in range(3):p(gold if royal else 'ffecb6',[(-45,-270),(-34,-207+j*11,36,-201+j*11,52,-263)],1,4)
         o(5,-208,11,15,gold)
         o(5,-208,6,10,'a51736')
+        c.restore()
         r(-69,-168,142,25,g(-168,25,'ffdf75','d87e22','ffbc42') if royal else 'cc2e30')
+        c.translate(35*side,0)
         p(gold if royal else 'd63031',[(-49,-158),(-63,-118,-58,-93,-34,-72),(-6,-89),(-33,-113,-25,-127,-26,-159)])
-        h=12*scoop+9*taste
+        c.restore()
+        h=12*side+12*scoop+9*taste
         hy=-345+11*scoop+5*taste+2*sin(3*t)+3*gesture
         c.save()
         c.translate(h,hy)
         c.rotate(.035*sin(t*3)+.07*scoop-.06*shock)
         c.scale(.89 if royal else .83,.89 if royal else .85)
-        self.face(royal,float(lips[royal,k]),shock,taste)
+        self.face(royal,float(lips[royal,k]),shock,taste,side)
         c.restore()
+        if side:
+            draw_arm(self,profile_arm(True,phase,weight,side,t),False)
+            c.restore()
+            return
         pick=ease((t-5.37)/.95)
         eat=ease((t-6.35)/.78)
         release=ease((t-7.49)/.82)
@@ -250,7 +306,7 @@ class Court(Stage):
         c.restore()
 
 def frame(k):
-    t=k/FPS
+    t=k/FPS-INTRO
     s=Court(t)
     c=s.c
     c.save()
@@ -264,7 +320,10 @@ def frame(k):
     s.actor(0,k)
     for x in (206,1074):s.haze(x,154,72,74,'fff583',.22+.09*sin(t*10+x))
     s.meadow(9,True,bank=True)
-    if t<3.2: zoom,px,py=1+.065*ease(t/3),550,344
+    if t<0:
+        zoom=1+.14*(1-ease((t+.88)/.88))
+        px,py=approach(t+INTRO)[0]*.9,350
+    elif t<3.2: zoom,px,py=1+.065*ease(t/3),550,344
     elif t<5.5: zoom,px,py=1.79,1240,60
     elif t<7.95: zoom,px,py=2.07+.14*ease((t-5.5)/2.45),293,222
     elif t<10.48: zoom,px,py=1.8,1240,55
@@ -283,7 +342,7 @@ if __name__=='__main__':
     bg=Court(0,seed=67)
     bg.palace()
     style='FontName=Noto Sans Sinhala,FontSize=19,Bold=1,Outline=2,Shadow=1,MarginV=16'
-    cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1080 -r 24 -i - -i andare.wav -vf'.split()+["subtitles=andare.srt:force_style='"+style+"'"]+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Andare-Revised.mp4'.split()
+    cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1080 -r 24 -i - -i andare.wav -vf'.split()+["subtitles=andare.srt:force_style='"+style+"'"]+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Andare-Side-Walk.mp4'.split()
     with mp.get_context('fork').Pool(4) as pool,sp.Popen(cmd,stdin=sp.PIPE) as enc:
         for data in pool.imap(frame,range(SECONDS*FPS)):enc.stdin.write(data)
     if enc.returncode:raise SystemExit(enc.returncode)
