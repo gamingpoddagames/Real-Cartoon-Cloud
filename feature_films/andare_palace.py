@@ -1,5 +1,4 @@
 from kite_friends import Stage,ease
-from locomotion import joint
 from palace_rig import arm_pose,draw_arm,profile_arm,profile_foot,approach
 from math import sin,cos,pi
 import numpy as np
@@ -206,6 +205,41 @@ class Court(Stage):
                 p('a08069',[(-30+n*11,64+4*sin(n*.68)),(-23+n*11,76+n%3)],.54,1.4)
         o(-66+43*side,38,8,11,gold)
         o(-66+43*side,37,4,7,'ae502d')
+    def court_wrap(self,royal,side,feet,offset,bob):
+        """Tie the pleats to the belt, drape the border over both sandals."""
+        p,g=self.path,self.grad
+        (back,_),(front,_)=sorted(feet)
+        width=78-21*side
+        left=min(-width,back-offset-24)
+        right=max(width,front-offset+27)
+        waist=6*side
+        half=65-18*side
+        shade,light,band=('41122f','ffaf82','f2ac38') if royal else ('93401e','fffbd7','006e70')
+        def edge(u):
+            x=left+(right-left)*u
+            # The lower edge stays in floor coordinates as the shoulders rise.
+            lift=sum(max(0,-17-y)*max(0,1-((x+offset-fx)/59)**2)**2 for fx,y in feet)
+            return x,-22-bob+6*sin(pi*u)-.43*lift
+        def fold(u,v):
+            x,y=edge(u)
+            top=waist+half*(2*u-1)
+            return (top+(x-top)*v+side*4*sin(pi*v),-163+(y+163)*v)
+        def row(v):
+            return [fold(n/36,v) for n in range(37)]
+        def pleat(u,w):
+            return [fold(u,i/16) for i in range(17)]+[fold(u+w*i/16,i/16) for i in range(16,-1,-1)]
+        cloth=g(-163,148,*(['9d3054','741e44','451538'] if royal else ['e0a054','fff0be','edbc72','bf713b']))
+        p(cloth,row(0)+row(1)[::-1])
+        for u in (.085,.21,.34,.485,.63,.77,.89):
+            p(shade,pleat(u,-.054),.24)
+            p(light,pleat(u,.045),.33)
+            p(shade,[fold(u,i/16) for i in range(17)],.43,1.35)
+        # Overlapping panel, with a double woven border following the hem.
+        seam=[fold(.57+.19*(i/20)**.65,i/20) for i in range(21)]
+        p(shade,seam,.38,4)
+        p(light,seam,.9,1.7)
+        for v,w,color in ((.85,.015,band),(.887,.065,band),(.908,.013,'ffdc82'),(.982,.018,shade)):
+            p(color,row(v)+row(v+w)[::-1])
     def actor(self,royal,k):
         c,p,o,g,r=self.c,self.path,self.oval,self.grad,self.rect
         t=self.t
@@ -227,9 +261,8 @@ class Court(Stage):
         c.set_line_join(1)
         suit='ac1639' if royal else '008989'
         deep='5d142d' if royal else '084b54'
-        swing=0
         rise=weight*(4-5*cos(4*pi*phase))
-        stride=sin(2*pi*phase)*weight
+        feet=[]
         if royal:
             cape=[(-47,-268),(-117,-252,-79,-105,-136,-44),(-77,-21,-17,-42,28,-45),(47,-258)]
             p(g(-267,240,'7e112d','ae163a','550d25'),cape)
@@ -240,10 +273,8 @@ class Court(Stage):
             if royal:fx=j*38
             fy=-17-lift-(0 if near else 5*side)
             self.haze(fx+7,fy+18+lift,43,7,'4b2919',.66/(1+lift*.18))
-            hip=(j*(30-24*side),-143-rise)
-            knee=joint(hip,(fx,fy),69)
-            p('974126' if near else '723122',[hip,knee,(fx,fy)],1,27)
-            p('c87035' if near else 'a9552f',[hip,knee,(fx,fy)],1,17)
+            feet.append((fx,fy))
+            # The opaque court wrap covers the leg down to the shoe.
             c.save()
             c.translate(fx,fy)
             c.rotate(pitch)
@@ -252,17 +283,12 @@ class Court(Stage):
             p('643024',[(-5,-6),(4,-8,17,1,17,10)],1,9)
             p('ffd078',[(-5,-6),(4,-8,17,1,17,10)],1,4)
             c.restore()
-        c.translate(-12*shock+7*scoop,-5*shock+1.6*sin(t*3.8)-4*abs(swing))
-        c.translate(0,-rise)
+        offset=-12*shock+7*scoop
+        bob=-5*shock+1.6*sin(t*3.8)-rise
+        c.translate(offset,bob)
         if side:
             draw_arm(self,profile_arm(False,phase,weight,side,t),False)
-        c.save()
-        c.scale(1-.29*side,1)
-        c.translate(0,-7*abs(stride))
-        p(g(-193,152,'fff4ca','edc581','b56c36') if not royal else g(-193,152,'93264b','671c42','3a1637'),[(-62,-193),(-66,-124,-81,-65,-82,-42),(-27,-26,37,-32,83,-42),(74,-130,60,-174,57,-193)])
-        for n in range(-3,4):p('844022' if not royal else 'e2925b',[(n*16,-179),(n*23,-50)],.45,2)
-        for y in (-59,-51):p(suit if not royal else gold,[(-79,y),(-25,y+9,28,y+7,80,y)],1,5)
-        c.restore()
+        self.court_wrap(royal,side,feet,offset,bob)
         c.save()
         c.translate(6*side,0)
         c.scale(1-.26*side,1)
@@ -296,7 +322,7 @@ class Court(Stage):
         eat=ease((t-6.35)/.78)
         release=ease((t-7.49)/.82)
         for j in (-1,1):
-            arm=arm_pose(j,royal,t,swing,gesture,shock,pick,eat,release,(h+25,hy+43))
+            arm=arm_pose(j,royal,t,0,gesture,shock,pick,eat,release,(h+25,hy+43))
             food=pulse(t,6.2,6.34,7.04,7.28) if not royal and j>0 else 0
             draw_arm(self,arm,royal,gesture if j==1 else 0,food)
             if food:
