@@ -3,7 +3,7 @@ import math
 
 # positions are ground contacts, not sprite centres. Conservative half-width
 # and height of the existing artwork, in unscaled stage coordinates.
-BOUNDS={'cow':(112,164),'goat':(72,110),'dog':(75,65),'cat':(60,55),'chicken':(38,48),'rooster':(43,57)}
+BOUNDS={'cow':(122,168),'goat':(72,110),'dog':(75,65),'cat':(60,55),'chicken':(38,48),'rooster':(43,57)}
 def box(x,y,z,w,h):
     return (x-w*z-8,y-h*z-8,x+w*z+8,y+8)
 def overlaps(a,b):
@@ -36,6 +36,8 @@ def layout(sc,occupied):
     out=[]
     for kind,x,y,z,face in ZONES.get(sc['env'],[]):
         b=box(x,y,z,*BOUNDS[kind])
+        if kind in ('dog','cat'):
+            b=(b[0]-24 if face>0 else b[0],b[1],b[2]+24 if face<0 else b[2],b[3])
         if any(overlaps(b,o) for o in occupied):continue
         occupied.append(b);out.append((kind,x,y,z,face))
     return out
@@ -43,8 +45,76 @@ def paint(c,a,t):
     import village_animals as original
     kind,x,y,z,face=a
     kwargs=dict(face=face,scale=z)
-    if kind=='cow':kwargs['drink']=.20+.16*math.sin(t*.7)**2
+    if kind in ('dog','cat'):
+        # Short, one-way walk in reserved space; never repeat a drifting loop.
+        start=.35;end=1.15;u=max(0,min(1,(t-start)/(end-start)))
+        x-=face*24*(1-u)
+        kwargs['moving']=start<t<end
+    if kind=='cow':return organic_cow(c,x,y,t,face,z)
     elif kind=='goat':kwargs['graze']=.30+.24*math.sin(t*.8)**2
     elif kind=='dog':kwargs['sniff']=.15+.18*math.sin(t*.9)**2
     if kind=='rooster':original.chicken(c,x,y,t,rooster=True,**kwargs)
     else:getattr(original,kind)(c,x,y,t,**kwargs)
+
+def organic_cow(c,x,y,t,face,scale):
+    """Hand-drawn zebu-inspired silhouette; four independent leg roots.
+    Original animal module is not mutated. Gami-only artwork."""
+    import cairo
+    from village_animals import shadow,stride
+    from gami_cast import grad,curve,shade
+    from andare_adult import sh,el
+    E='#684938';C='#c18b55';D='#8a5b3b';L='#e5b982'
+    shadow(c,x,y,83*scale,8*scale)
+    c.save();c.translate(x,y);c.scale(face*scale,scale);c.set_line_cap(cairo.LINE_CAP_ROUND);c.set_line_join(cairo.LINE_JOIN_ROUND)
+    breath=1.4*math.sin(t*2.0)
+    def leg(xx,top,rear,far):
+        dx,lift=stride(t,False,.5 if far else 0,9,1.6)
+        hoofx=xx+dx+(-7 if rear else 4);hy=-lift
+        knee=xx+(-11 if rear else 5);ky=-45 if rear else -49
+        q=9 if rear else 7
+        cmd=[('M',xx-q,top),('C',xx-q-3,top+15,knee-q,ky-9,knee-q*.7,ky),
+             ('Q',knee-3,-27,hoofx-5,hy-8),('Q',hoofx-8,hy-5,hoofx-7,hy-1),
+             ('Q',hoofx,hy+2,hoofx+6,hy-1),('Q',hoofx+6,hy-6,hoofx+3,hy-10),
+             ('Q',knee+6,-31,knee+6,ky),('C',knee+11,ky-9,xx+q+3,top+20,xx+q,top),('Z',)]
+        grad(c,cmd,D if far else C,shade(D,.78),xx-q,top,xx+q,0,E,1)
+        sh(c,[('M',hoofx-6,hy-6),('Q',hoofx-9,hy-2,hoofx-7,hy+1),('Q',hoofx,hy+2,hoofx+7,hy+1),('Q',hoofx+8,hy-3,hoofx+3,hy-7),('Z',)],'#50483c',E,.8)
+        curve(c,[('M',hoofx,hy-4),('Q',hoofx+1,hy-2,hoofx+1,hy)],'#a38c73',.8)
+    # Offset far limbs so four legs are visible even while standing.
+    leg(-44,-73,True,True);leg(42,-75,False,True)
+    tail=-80+7*math.sin(t*3)
+    curve(c,[('M',-68,-111),('C',-95,-113,-82,-61,tail,-40)],D,4)
+    grad(c,[('M',tail,-43),('Q',tail-8,-34,tail-3,-26),('Q',tail+7,-30,tail+4,-42),('Z',)],'#7c5036','#473a2c',tail,-43,tail,-26,E,.8)
+    body=[('M',-78,-94),('C',-88,-116,-67,-139,-44,-135),('C',-15,-132,5,-133,20,-140),
+          ('Q',41,-159,53,-133),('C',67,-111,64,-86,44,-71),('C',20,-56+breath,-3,-56+breath,-31,-64),
+          ('C',-51,-69,-76,-66,-78,-94),('Z',)]
+    grad(c,body,L,D,-55,-144,15,-55,E,1.5)
+    # Soft asymmetrical coat marking following the rib cage, not a flat highlight stripe.
+    sh(c,[('M',-66,-108),('C',-55,-128,-28,-120,-12,-122),('Q',11,-132,22,-119),('C',24,-101,-4,-101,-22,-95),('Q',-48,-94,-66,-108),('Z',)],'#d4a16b',None)
+    curve(c,[('M',-68,-91),('Q',-51,-100,-46,-117)],'#9c6a47',1.5)
+    curve(c,[('M',28,-125),('Q',4,-100,21,-79)],'#a27048',1.6)
+    # Small udder below belly, behind front legs.
+    grad(c,[('M',-35,-63),('Q',-26,-68,-12,-60),('Q',-9,-47,-21,-45),('Q',-35,-46,-35,-63),('Z',)],'#d8a68a','#a66e59',-33,-64,-12,-45,E,.8)
+    for xx in (-28,-18):curve(c,[('M',xx,-47),('Q',xx-1,-39,xx+1,-40)],'#a66e59',2.8)
+    leg(-58,-73,True,False);leg(26,-75,False,False)
+    graze=.26+.23*math.sin(t*.72)**2
+    hx=70+18*graze;hy=-120+65*graze
+    neck=[('M',38,-132),('C',51,-138,hx-8,hy-22,hx+13,hy-12),('Q',hx+20,hy+10,hx+3,hy+25),
+          ('C',hx-8,hy+35,48,-76,36,-72),('C',20,-82,30,-107,38,-132),('Z',)]
+    grad(c,neck,L,D,38,-135,62,-66,E,1.4)
+    curve(c,[('M',44,-120),('Q',43,-91,39,-79)],'#a06c45',1.2)
+    c.save();c.translate(hx,hy);c.rotate(.42*graze)
+    # Horns curve outward then up, ears are separately hinged.
+    grad(c,[('M',-9,-19),('Q',-20,-32,-14,-46),('Q',-8,-34,0,-22),('Z',)],'#efe3c5','#baa486',-14,-46,-4,-20,E,.9)
+    grad(c,[('M',8,-19),('Q',18,-35,14,-47),('Q',25,-34,19,-17),('Z',)],'#f5e7cb','#baa486',16,-47,17,-19,E,.9)
+    facecmd=[('M',-16,-9),('C',-12,-28,9,-29,19,-12),('Q',21,-3,25,7),
+      ('C',34,13,34,28,18,30),('Q',2,33,-5,19),('Q',-17,9,-16,-9),('Z',)]
+    grad(c,facecmd,L,C,-14,-25,25,28,E,1.5)
+    ear=4*math.sin(t*2.5)
+    grad(c,[('M',-10,-9),('C',-29,-22+ear,-39,-17+ear,-35,-6+ear),('Q',-24,7+ear,-10,-3),('Z',)],C,D,-34,-16,-8,0,E,.9)
+    sh(c,[('M',-15,-8),('Q',-30,-16+ear,-30,-7+ear),('Q',-23,-2+ear,-15,-8),('Z',)],'#a56c59',None)
+    if t%4.2<.10:curve(c,[('M',4,-7),('Q',10,-3,15,-7)],E,1.5)
+    else:el(c,10,-7,4,3,'#f0d4a1',E,.8);el(c,11,-7,2.3,2.6,'#392d24')
+    grad(c,[('M',9,16),('Q',17,5,28,13),('Q',36,23,27,29),('Q',15,32,9,23),('Z',)],'#d7b5a1','#a88472',10,12,30,31,E,.9)
+    el(c,26,18,3,2.4,'#705044')
+    curve(c,[('M',14,25),('Q',21,29+1.5*math.sin(t*3.4),28,26)],E,1.2)
+    c.restore();c.restore()

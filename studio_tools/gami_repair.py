@@ -19,6 +19,9 @@ def main():
         issues=data.get('issues',{})
         passed=result.returncode==0 and data.get('frames_checked',0)>0 and not issues
         history.write_text(json.dumps({'attempts':[dict(strategy='original_rigs_and_layout',exit_code=result.returncode,issues=issues,passed=passed)],'numeric_pass':passed,'visual_approved':False},indent=2))
+        if passed and os.environ.get('SERIES_SHORT_SAMPLE')=='1':
+            from gami_cast import turnaround
+            turnaround(Path('feature_output/gami-turnaround.mp4'))
         return 0 if passed else 1
     finally:renderer.write_text(source)
 if __name__=='__main__':sys.exit(main())

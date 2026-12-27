@@ -40,6 +40,7 @@ def gaze(ps,t,cues):
     views={'front':0,'right':90,'back':180,'left':270}
     for role,p in ps.items():
         p['head_view']=p['view']
+        p['head_yaw']=p.get('yaw',views[p['view']])
         if p.get('motion') in ('walk','run','depth_walk','turn','pivot'):continue
         target=speaker if speaker in ps and speaker!=role else None
         if speaker==role and len(ps)>1:
@@ -50,7 +51,13 @@ def gaze(ps,t,cues):
         wanted=min(views,key=lambda v:abs((views[v]-desire+180)%360-180))
         delta=abs((views[wanted]-views[p['view']]+180)%360-180)
         # Do not flip a skull 180 degrees on a stationary shoulder.
-        if delta<=90:p['head_view']=wanted
+        if delta<=90:
+            p['head_view']=wanted
+            base=p.get('yaw',views[p['view']]);turn=max(-65,min(65,(desire-base+180)%360-180))
+            if active:
+                u=min(1,max(0,(t-active['start'])/.28),max(0,(active['end']-t)/.28))
+                turn*=u*u*(3-2*u)
+            p['head_yaw']=(base+turn)%360
 
 def install(series):
     daily=series.daily
@@ -74,11 +81,23 @@ def install(series):
             supervisor.scene(sc)
     def frame(sc,t,cues,genre):
         if not sc.get('_gami_art'):return old_frame(sc,t,cues,genre)
-        import cairo,gami_world,gami_animals,gami_life
+        import cairo,gami_world,gami_animals,gami_life,gami_cast
         import village_animals,story_acting
         period,weather=daily.nature.settings(sc)
         surface=cairo.ImageSurface(cairo.FORMAT_ARGB32,1280,720)
         c=cairo.Context(surface)
+        # A restrained 2D dolly/pan, not a fabricated 3D camera orbit.
+        # No crop on walk beats; slowly tighten after the narration.
+        first=next((q for q in cues if q['speaker']=='narrator'),None)
+        z=1.0;pan=0.0
+        if first and t>first['end']:
+            u=min(1,max(0,(t-first['end'])/1.5));z=1+.037*u*u*(3-2*u)
+            shot=next((q for q in cues if q['start']<=t<q['end']),None)
+            if shot and shot['speaker'] in sc['cast']:
+                sx=sc['positions'][sc['cast'].index(shot['speaker'])]
+                fade=min(1,max(0,(t-shot['start'])/.6),max(0,(shot['end']-t)/.6))
+                pan=max(-12,min(12,(640-sx)*.08))*u*fade*fade*(3-2*fade)
+        c.translate(640+pan,580);c.scale(z,z);c.translate(-640,-580)
         gami_world.paint(daily,c,sc,t,period,weather)
         village_animals.ACTIVE_EVENTS=sc.get('_animal_events',())
         daily.fact_visual(c,sc,t,cues)
@@ -116,11 +135,12 @@ def install(series):
             role,p=item;x,y=p['x'],p['y'];z=p['scale']
             c.save();c.translate(x,y);c.scale(z*p['body_width'],z);c.translate(-x,-y)
             render_p=dict(p,legs=[dict(leg,joint=p.get('depth_knees',{}).get(i,leg['joint'])) for i,leg in enumerate(p['legs'])])
-            daily.heritage.draw(c,render_p,role)
+            gami_cast.draw(c,render_p,role)
             story_acting.face_overlay(c,render_p)
             c.restore()
         if sc['env']!='hut_inside':daily.nature.lighting(c,period,weather,t)
         supervisor.save()
+        c.identity_matrix()
         surface.flush()
         return daily.subtitles.compose(surface,t,cues)
     series.configure=configure;series.human_frame=frame

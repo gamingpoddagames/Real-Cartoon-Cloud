@@ -13,15 +13,17 @@ def layout(sc,occupied):
         if role in sc['cast']:continue
         b=box(x,y,z,55,250)
         if role=='son':b=(b[0]-30,b[1],b[2],b[3])
+        if role=='elderwoman':b=(b[0],b[1],b[2]+20,b[3])
         if any(overlaps(b,o) for o in occupied):continue
         occupied.append(b);out.append((role,x,y,z,face))
     return out
 def pose(daily,slot,t):
     role,x,y,z,face=slot
     p=daily.v.make(t,daily.ROLES[role][0],(x,y),[],face)
-    if role=='son':
+    if role in ('son','elderwoman'):
         # A single small approach to his companion, not perpetual screen drift.
-        q=daily.improved_motion.at(t,(x-30,y),[(.1,1.65,'walk',(x,y))],face,scale_fn=lambda y:z,width=.92)
+        start=x-30 if role=='son' else x+20
+        q=daily.improved_motion.at(t,(start,y),[(.1,1.65 if role=='son' else 2.5,'walk',(x,y))],face,scale_fn=lambda y:z,width=.92)
         for key in ('female','palette'):
             if key in p:q[key]=p[key]
         p=q
