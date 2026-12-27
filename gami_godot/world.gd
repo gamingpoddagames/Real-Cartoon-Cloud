@@ -4,6 +4,7 @@ var actors: Array[Dictionary] = []
 var clock := 0.0
 var capture_dir := ""
 var capture_frame := 0
+var capture_pending := false
 var camera: Camera3D
 var rng := RandomNumberGenerator.new()
 func material(color: Color) -> StandardMaterial3D:
@@ -181,11 +182,18 @@ func _physics_process(delta):
 		camera.look_at(Vector3(0,0,-2))
 
 func _process(_delta):
-	if capture_dir.is_empty():
+	if capture_dir.is_empty() or capture_frame >= 240 or capture_pending:
 		return
+	capture_pending = true
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
-	img.save_png(capture_dir.path_join("%06d.png" % capture_frame))
+	var err := img.save_png(capture_dir.path_join("%06d.png" % capture_frame))
+	if err != OK:
+		push_error("Frame save failed: %s" % err)
+		get_tree().quit(1)
+		return
 	capture_frame += 1
-	if capture_frame >= 240:
+	capture_pending = false
+	if capture_frame == 240:
+		set_process(false)
 		get_tree().quit()
