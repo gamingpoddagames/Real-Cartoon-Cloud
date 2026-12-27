@@ -52,6 +52,13 @@ class FieldContactTests(unittest.TestCase):
         for sign,role in [(1,'farmer'),(-1,'villager')]:
             tea_pose(p,2,cues,role,sign)
             self.assertEqual(p['cup'][3],int(role=='farmer'))
+        for sign in (-1,1):
+            import math
+            tea_pose(p,2,cues,'farmer',sign)
+            rx,ry,_,sip,*_=p['cup']
+            self.assertAlmostEqual(rx,p['head'][0]+sign*15)
+            self.assertAlmostEqual(ry,p['head'][1]+18)
+            self.assertAlmostEqual(math.dist((rx,ry),p['hands'][int(sign>0)]),13)
         for y,dest,view in [(425,660,'front'),(660,448,'back')]:
             supervisor=Supervisor()
             for frame in range(96):
@@ -59,6 +66,10 @@ class FieldContactTests(unittest.TestCase):
                 q=depth_step(frame/24,(640,y),(0,4,'walk',(640,dest)),scale)
                 q.update(body_width=1,scale=scale(q['y']))
                 self.assertEqual(q['view'],view)
+                for i in (0,1):
+                    arm=q['depth_arms'][i]
+                    self.assertGreater(abs(arm['end'][0]-q['x']),35)
+                    self.assertLess(abs(arm['joint'][0]-arm['root'][0]),15)
                 supervisor.pose('villager',q,frame/24,view)
             self.assertFalse(supervisor.errors)
         from gami_world import bund_y

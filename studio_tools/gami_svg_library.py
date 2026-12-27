@@ -307,7 +307,16 @@ def build(scene):
         for x in (120,205,1080):ellipse(x,485,38,47,'#9d5635');ellipse(x,445,20,7,'#50392d')
         path('M340 540 L850 540 L1000 675 L230 675Z','#c9a36a','#84683d',3)
     else:
-        path('M540 350 C470 430 750 450 630 520 S260 630 100 720 L1160 720 C1000 620 850 570 790 510 S680 420 600 350Z','url(#earth)')
+        if scene=='road_front':
+            # Project the road and shoulders around the walkable centre lane.
+            for pad,col in ((22,'#9d9e44'),(8,'#c59854'),(0,'url(#earth)')):
+                path(f'M{601-pad} 350 Q{555-pad} 399 {548-pad} 448 C{529-pad} 556 {260-pad} 596 {108-pad} 720 H{1162+pad} C{995+pad} 590 {786+pad} 547 {738+pad} 448 Q{721+pad} 387 {660+pad} 350Z',col)
+            for sign in (-1,1):
+                for j in range(170):
+                    u=r.random();y=421+290*u
+                    x=633+sign*(107+433*u*u+r.uniform(0,25))
+                    path(f'M{x} {y} l-5 {-4-u*12} l6 7 l5 -9 l-4 14Z',r.choice(['#709037','#607832','#9ca337']))
+        else:path('M540 350 C470 430 750 450 630 520 S260 630 100 720 L1160 720 C1000 620 850 570 790 510 S680 420 600 350Z','url(#earth)')
         if scene=='road_side':
             path('M0 514 Q540 578 1280 510 V690 Q600 640 0 697Z','url(#earth)')
         if scene in ('poor','mud_house','market','well'):

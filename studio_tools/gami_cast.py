@@ -87,28 +87,46 @@ def draw(c,p,role):
     near=1-far;moving=p.get('motion') in ('walk','run','depth_walk')
     c.save();c.set_line_cap(cairo.LINE_CAP_ROUND);c.set_line_join(cairo.LINE_JOIN_ROUND)
     c.save();c.translate(p['x'],p['y']+2);c.scale(29*build,5);c.set_source_rgba(.16,.11,.07,.27);c.arc(0,0,1,0,math.tau);c.fill();c.restore()
-    for i in (far,near):
+    depth=side<.12
+    for i in sorted((far,near),key=lambda j:p['legs'][j]['foot'][1]):
         l=p['legs'][i];r,k,e=l['root'],l['joint'],l['end'];col=dark if side>.55 and i==far else skin
+        if p.get('depth_knees'):
+            k=p['depth_knees'][i];e=(l['foot'][0],l['foot'][1]-10)
         limb(c,r,k,e,(11*build,8*build,5.8*build),col)
         if role=='son':
             end=mix(r,k,.87);n=perp(r,k);w=12*build
             grad(c,[('M',*offset(r,n,w)),('Q',*offset(mix(r,end,.45),n,w+3),*offset(end,n,w)),('L',*offset(end,n,-w)),('Q',*offset(mix(r,end,.45),n,-w-3),*offset(r,n,-w)),('Z',)],lower,ls,*r,*end)
         c.save();c.translate(*l['foot']);c.scale(sign if side>.4 else 1,1)
+        if depth:
+            c.scale((2*i-1)*(1 if v>0 else -1),1)
+            sandal=role not in ('son','girl','farmer')
+            if sandal:el(c,1,0,9,3,'#54311f')
+            grad(c,[('M',-6,-11),('Q',-7,-5,-7,0),('Q',1,5,9,0),('Q',10,-5,6,-11),('Z',)],col,dark,0,-9,1,3)
+            if v>0:
+                if sandal:curve(c,[('M',-6,-5),('L',0,-2),('L',8,-6)],'#624029',2)
+                for j in range(3):el(c,-4+4*j,0,1.6,1.2,col,dark,.5)
+            elif moving and not l.get('planted',True):
+                el(c,0,-1,7,3,'#704629' if sandal else dark)
+            c.restore()
+            continue
         if moving and not l.get('planted',True):c.rotate(.12)
         grad(c,[('M',-7,-10),('Q',-3,-14,3,-9),('Q',7,-7,13+3*side,-3),('Q',15,2,1,3),('Q',-9,4,-7,-10),('Z',)],col,dark,-8,-10,14,2)
         if role not in ('son','girl','farmer'):curve(c,[('M',-6,-1),('Q',3,-9,9,-2)],'#694c35',2.6)
         c.restore()
     def arm(i):
-        a=p['arms'][i];r,k,e=a['root'],a['joint'],a['end'];color=dark if side>.55 and i==far else skin
+        a=p.get('depth_arms',{}).get(i,p['arms'][i]);r,k,e=a['root'],a['joint'],a['end'];color=dark if side>.55 and i==far else skin
         limb(c,r,k,e,(10*build,8*build,5.4*build),color)
         # Curved sleeve cut follows the actual upper arm; farmer has rolled cuff,
         # women use shorter blouse sleeves, and villager has longer work shirt.
         end=mix(r,k,.70 if role=='villager' else .50 if role=='farmer' else .35)
         n=perp(r,k);w=10.5*build
         if role!='farmer':
-            grad(c,[('M',*offset(r,n,w)),('Q',*offset(mix(r,end,.48),n,w+3),*offset(end,n,w)),('Q',*end,*offset(end,n,-w)),('Q',*offset(mix(r,end,.4),n,-w-2),*offset(r,n,-w)),('Z',)],top,ts,*r,*end)
+            if depth:
+                a1=offset(r,n,w);a2=offset(r,n,-w)
+                grad(c,[('M',*a1),('Q',*offset(mix(r,end,.45),n,w+2),*offset(end,n,w)),('Q',end[0],end[1]+3,*offset(end,n,-w)),('L',*a2),('Q',r[0],r[1]-14,*a1),('Z',)],top,ts,*r,*end)
+            else:grad(c,[('M',*offset(r,n,w)),('Q',*offset(mix(r,end,.48),n,w+3),*offset(end,n,w)),('Q',*end,*offset(end,n,-w)),('Q',*offset(mix(r,end,.4),n,-w-2),*offset(r,n,-w)),('Z',)],top,ts,*r,*end)
         hand(c,e,k,1 if i==0 else -1,p.get('hand_poses',{}).get(i,'relaxed'),color,profile=side>.65,scale=.85 if role in ('son','girl') else .94)
-    arm(far)
+    if not depth:arm(far)
     # Neck is an actual bridge between the torso and skull, not a detached oval.
     s=p['shoulder'];h=p['head'];n=p['neck']
     grad(c,[('M',s[0]-9,s[1]+5),('Q',n[0]-8,n[1]+1,h[0]-7,h[1]+23),('L',h[0]+8,h[1]+23),('Q',n[0]+8,n[1],s[0]+9,s[1]+5),('Z',)],skin,dark,s[0]-9,s[1],s[0]+9,s[1])
@@ -121,6 +139,7 @@ def draw(c,p,role):
     sw=0
     if moving:
         sw=max(-8,min(8,(p['legs'][near]['joint'][0]-p['legs'][far]['joint'][0])*sign*.20))
+    if 'stride' in p:sw=2.5*p['stride']
     if role!='son':
         c.save()
         if p.get('gami_work'):
@@ -178,7 +197,9 @@ def draw(c,p,role):
             grad(c,[('M',-w+5,-7),('Q',-w*.3,20,w*.82,48),('L',w*.8,62),('Q',-w*.47,34,-w+2,8),('Z',)],'#6faba0','#3d746c',-w,0,w,56)
             curve(c,[('M',-w+5,-4),('Q',-w*.25,23,w*.84,48)],'#d9bd79',2.8)
         curve(c,[('M',0,10),('Q',-2,35,1,62)],shade(ts,.9),.9)
-    c.restore();arm(near)
+    c.restore()
+    if depth:arm(far)
+    arm(near)
     headyaw=p.get('head_yaw',VIEWS.get(p.get('head_view'),yaw))
     # On an authored turnaround use continuous body orientation, not a 4-view sprite swap.
     face(c,p,role,sty,headyaw);c.restore()

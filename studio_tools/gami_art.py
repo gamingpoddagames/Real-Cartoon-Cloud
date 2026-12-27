@@ -28,18 +28,32 @@ def depth_step(t,origin,action,scale_at):
         feet.append((x+(2*i-1)*16*direction*scale_at(ground)/z,cy+(ground-cy)/z-lift))
     p=pose(x,cy,yaw,yaw,t)
     p.update(view=view,head_view=view,depth_knees={},motion='depth_walk')
-    hip=max(f[1] for f in feet)-87
+    # Feet retain world contacts. Only the projected calf and forearm shorten
+    # when a limb swings along the viewing axis.
+    envelope=math.sin(math.pi*min(1,phase,steps-phase)/2)**2
+    stride=math.cos(math.pi*phase)*envelope
+    sway=2.1*stride*direction
+    bob=2.3*math.sin(math.pi*phase)**2
+    p.update(depth_arms={},stride=stride)
     for name in ('head','neck','shoulder','hip'):
-        a,b=p[name];p[name]=(a,b+hip-p['hip'][1])
+        a,b=p[name];p[name]=(a+sway,b+bob)
     for i,(fx,fy) in enumerate(feet):
-        leg=p['legs'][i];root=(leg['root'][0],hip)
-        knee,ankle,_=ik(root,(fx,fy-10),40,38,(2*i-1,0))
+        side=(2*i-1)*direction
+        leg=p['legs'][i]
+        # Rig in the actor's plane, then project the planted footprint.
+        root=(leg['root'][0]+sway,p['hip'][1])
+        lift=9*math.sin(math.pi*min(1,(phase-i)%2))**2
+        knee,ankle,_=ik(root,(fx,cy-10-lift),40,38,(side,0))
         leg.update(root=root,joint=knee,end=ankle,foot=(fx,fy),planted=(phase-i)%2>=1)
-        p['depth_knees'][i]=((fx+root[0])/2,knee[1])
-        arm=p['arms'][i];ax,ay=arm['root'];ay+=hip-cy+87.8
+        p['depth_knees'][i]=((root[0]+fx)/2,root[1]+.52*(fy-10-root[1]))
+        arm=p['arms'][i]
+        ax=x+sway+side*29;ay=p['shoulder'][1]+1
+        swing=stride*(1-2*i)
         arm['root']=(ax,ay)
-        swing=math.sin(math.pi*phase)*(2*i-1)
-        arm['joint'],arm['end'],_=ik((ax,ay),(ax+direction*(2*i-1)*6,ay+62+11*swing),38,38,(2*i-1,0))
+        arm['joint'],arm['end'],_=ik((ax,ay),(ax+side*11,ay+71),38,38,(side,0))
+        p['depth_arms'][i]=dict(root=(ax,ay),
+            joint=(ax+side*(10+2*swing),ay+35-3*swing*swing),
+            end=(ax+side*(14-4*swing),ay+70-12*swing*swing-5*swing))
     p['feet']=feet;p['hands']=[a['end'] for a in p['arms']]
     return p
 
@@ -57,16 +71,23 @@ def tea_pose(p,t,cues,role,sign):
         u=(t-q['start'])/max(.01,q['end']-q['start'])
         sip=ease(u,.08,.42)-ease(u,.62,.94)
     near=1 if sign>0 else 0
+    # The inside rim pivots at the drawn lip. Transform the grip from this
+    # same origin, so the wrist stays attached throughout the lift.
+    angle=-.59*sip
+    rx=x+sign*(42-27*sip+8*math.sin(math.pi*sip))
+    ry=p['head'][1]+55-37*sip
+    grip=(rx+sign*(5*math.cos(angle)-12*math.sin(angle)),
+          ry+5*math.sin(angle)+12*math.cos(angle))
     for i,leg in enumerate(p['legs']):
         a,b=leg['root'];foot=(a+sign*(36 if i==near else 46),y)
         knee,end,_=ik((a,b),(foot[0],y-10),40,38,(sign,-1))
         leg.update(joint=knee,end=end,foot=foot,planted=True)
         arm=p['arms'][i];ax,ay=arm['root']
-        goal=(x+sign*(45-32*sip),p['head'][1]+63-39*sip) if i==near else (x+sign*31,y-60)
+        goal=grip if i==near else (x+sign*31,y-60)
         arm['joint'],arm['end'],_=ik((ax,ay),goal,38,38,(-sign,1))
     p['hand_poses'][near]='grip'
-    p['cup']=(*p['arms'][near]['end'],sign,sip,t)
-    p['head_angle']=-sign*.10*sip
+    p['cup']=(rx,ry,sign,sip,t,role)
+    p['head_angle']=0
     p['feet']=[leg['foot'] for leg in p['legs']]
     p['hands']=[a['end'] for a in p['arms']]
 
@@ -79,18 +100,24 @@ def stool(c,p):
     c.restore()
 
 def teacup(c,cup):
-    x,y,sign,sip,t=cup
-    c.save();c.translate(x,y);c.scale(sign,1);c.rotate(.41*sip)
-    c.set_line_width(2.8);c.set_source_rgb(.98,.91,.70)
-    c.arc(1,0,5,0,math.tau);c.stroke()
-    c.move_to(3,-9);c.line_to(23,-9);c.line_to(20,8);c.line_to(6,8);c.close_path()
-    c.fill_preserve();c.set_source_rgb(.25,.20,.14);c.set_line_width(1);c.stroke()
-    c.set_source_rgb(.07,.46,.48);c.rectangle(5,-4,16,3);c.fill()
-    c.set_source_rgb(.49,.24,.07);c.rectangle(5,-9,16,2);c.fill()
+    from gami_cast import DESIGN,sh,el,curve,INK
+    x,y,sign,sip,t,role=cup
+    skin,dark=DESIGN[role][:2]
+    c.save();c.translate(x,y);c.scale(sign,1);c.rotate(-.59*sip)
+    c.set_line_width(3);c.set_source_rgb(.95,.88,.65)
+    c.arc(21,9,6,-math.pi*.6,math.pi*.6);c.stroke()
+    sh(c,[('M',0,0),('L',22,0),('L',19,17),('Q',12,21,4,17),('Z',)],'#fff2c7',INK,1)
+    curve(c,[('M',2,5),('Q',11,7,21,5)],'#267970',2.8)
+    el(c,11,0,11,1.8,'#fffce5',INK,.8)
+    el(c,11,.2,9,1.1,'#945024')
+    # Thumb and fingers wrap in front of the mug, with the palm behind it.
+    el(c,4,13,6,6,skin,dark,.8)
+    for j in range(3):
+        yy=9+j*3
+        sh(c,[('M',3,yy),('Q',14,yy-2,13-j,yy+1),('Q',12,yy+3,3,yy+3)],skin,dark,.65)
     for j in range(2):
-        xx=10+j*6
-        c.move_to(xx,-11);c.rel_curve_to(6*math.sin(t*4+j),-6,-6,-10,0,-17)
-        c.set_source_rgba(1,1,.95,.62*(1-sip));c.stroke()
+        c.move_to(8+j*6,-3);c.rel_curve_to(6*math.sin(t*4+j),-6,-6,-10,0,-17)
+        c.set_line_width(1);c.set_source_rgba(1,1,.95,.65*(1-sip));c.stroke()
     c.restore()
 
 def route_pose(daily,sc,t,cues,p,role):
@@ -114,8 +141,10 @@ def route_pose(daily,sc,t,cues,p,role):
     previous=origin
     for action in actions:
         start,end,mode,target=action
-        if start<=t<end and previous[0]==target[0] and previous[1]!=target[1]:
-            q=depth_step(t,previous,action,scale_at)
+        if (start<=t<end or (action==actions[-1] and t>=end)) and previous[0]==target[0] and previous[1]!=target[1]:
+            q=depth_step(min(t,end),previous,action,scale_at)
+            if t>=end:
+                q.update(motion='idle',blink=p.get('blink',0))
             break
         previous=target
     if q is None:q=daily.improved_motion.at(t,origin,actions,p['view'],scale_fn=scale_at,width=width)
@@ -126,7 +155,7 @@ def route_pose(daily,sc,t,cues,p,role):
         # Retain the original acting gestures when the route is finished.
         for key in ('head_angle','tilt','blink','surprise'):
             if key in p:q[key]=p[key]
-        if p['view']==q['view']:
+        if p['view']==q['view'] and 'depth_arms' not in q:
             for i,a in enumerate(p['arms']):
                 root=q['arms'][i]['root'];end=a['end'];old=a['root']
                 daily.reach(q,i,(root[0]+end[0]-old[0],root[1]+end[1]-old[1]),1)
