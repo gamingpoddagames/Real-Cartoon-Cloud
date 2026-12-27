@@ -1,0 +1,23 @@
+name: Engine V2 Andare render
+on:
+  push:
+    branches: [engine-v2]
+  workflow_dispatch:
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg python3-cairo python3-numpy fonts-noto-core
+      - name: Compile and render
+        working-directory: feature_films
+        run: |
+          /usr/bin/python3 -m compileall -q .
+          /usr/bin/python3 andare_palace.py
+          ffprobe -v error -show_streams Andare-Side-Walk.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Andare-Engine-V2
+          path: feature_films/Andare-Side-Walk.mp4
+          if-no-files-found: error
