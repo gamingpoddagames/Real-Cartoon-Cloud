@@ -27,6 +27,9 @@ on:
         required: false
   workflow_call:
     inputs:
+      gami_artwork:
+        type: boolean
+        default: false
       mode:
         type: string
         default: preview
@@ -147,6 +150,11 @@ jobs:
           ref: ${{ github.sha }}
           path: studio-tools
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        if: inputs.kind == 'gami' && inputs.gami_artwork
+        with:
+          name: gami-blender-artwork
+          path: ${{ github.workspace }}/gami_artwork
       - name: Test rural script compiler
         working-directory: studio-tools/studio_tools
         run: python -m unittest -v test_gami test_gami_quality
@@ -158,6 +166,7 @@ jobs:
           SCRIPT_JSON: ${{ inputs.script_json }}
           CUSTOM_STORY: ${{ inputs.story_json }}
           REQUEST_KIND: ${{ inputs.kind || matrix.kind }}
+          GAMI_ARTWORK_DIR: ${{ inputs.kind == 'gami' && inputs.gami_artwork && format('{0}/gami_artwork', github.workspace) || '' }}
         run: |
           cp ../../studio/jungle_engine/animals.py jungle_animals.py
           cp ../../studio/jungle_engine/{animal_rigs,reference_drawn_rigs,rabbit_rig,wildlife_rigs}.py .
