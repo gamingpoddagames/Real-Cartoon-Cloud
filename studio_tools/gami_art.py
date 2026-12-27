@@ -135,6 +135,22 @@ def install(series):
             role,p=item;x,y=p['x'],p['y'];z=p['scale']
             c.save();c.translate(x,y);c.scale(z*p['body_width'],z);c.translate(-x,-y)
             render_p=dict(p,legs=[dict(leg,joint=p.get('depth_knees',{}).get(i,leg['joint'])) for i,leg in enumerate(p['legs'])])
+            if role=='farmer':
+                moving=p.get('motion') in ('walk','run','depth_walk')
+                i=1
+                root=render_p['arms'][i]['root']
+                target=(root[0]+(18 if moving else 24),root[1]+(-18 if moving else 45))
+                daily.reach(render_p,i,target,1)
+                render_p['hand_poses']=dict(render_p.get('hand_poses',{}), **{})
+                render_p['hand_poses'][i]='closed'
+                hx,hy=render_p['arms'][i]['end']
+                if moving:
+                    ax,ay=hx-75,hy-12; bx,by=hx+48,hy+8
+                else:
+                    ax,ay=hx,hy-15; bx,by=hx+7,y-5
+                c.set_source_rgb(.37,.22,.10);c.set_line_width(5);c.move_to(ax,ay);c.line_to(bx,by);c.stroke()
+                c.set_source_rgb(.29,.32,.33)
+                c.move_to(bx-4,by-5);c.line_to(bx+19,by-5);c.line_to(bx+23,by+4);c.line_to(bx-5,by+4);c.close_path();c.fill()
             gami_cast.draw(c,render_p,role)
             story_acting.face_overlay(c,render_p)
             c.restore()
