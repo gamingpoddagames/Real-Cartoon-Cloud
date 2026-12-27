@@ -105,14 +105,15 @@ def install(series):
         ps={n:route_pose(daily,sc,t,cues,p,n) for n,p in ps.items()}
         if sc['env']=='field':
             for p in ps.values():
-                dy=550-p['y']
+                ground=gami_world.bund_y(p['x'])
+                dy=ground-p['y']
                 cdy=lambda q:(q[0],q[1]+dy)
                 for key in ('head','neck','shoulder'):
                     p[key]=cdy(p[key])
                 for limb in p['arms']+p['legs']:
                     for key in ('root','joint','end','foot'):
                         if key in limb:limb[key]=cdy(limb[key])
-                p['y']=550
+                p['y']=ground
                 p['depth_knees']={i:cdy(q) for i,q in p.get('depth_knees',{}).items()}
         gaze(ps,t,cues)
         for event in sc.get('comedy',[]):
@@ -159,7 +160,7 @@ def install(series):
                 render_p['hand_poses'][i]='closed'
                 hx,hy=render_p['arms'][i]['end']
                 if moving:
-                    ax,ay=sx+direction*62,sy+8; bx,by=sx-direction*78,sy-10
+                    ax,ay=hx+direction*32,hy+4; bx,by=sx-direction*78,sy-10
                 else:
                     ax,ay=hx,hy-20; bx,by=hx,y-4
                 c.set_source_rgb(.37,.22,.10);c.set_line_width(5);c.move_to(ax,ay);c.line_to(bx,by);c.stroke()
