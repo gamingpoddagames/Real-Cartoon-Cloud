@@ -251,7 +251,7 @@ class Court(Stage):
             l,r=span(v)
             x=l+(r-l)*u
             lift=max(leg.lift*max(0,1-((x+offset-leg.ankle[0])/76)**2)**2 for leg in feet)
-            hem=(-32 if royal else -43)-bob+5*sin(pi*u)-.88*lift
+            hem=(-42 if royal else -51)-bob+4*sin(pi*u)-lift
             flutter=motion*v*v*sin(2*pi*u-7*self.t)
             return x+3*flutter,-163+(hem+163)*v+2*flutter
         def row(v):
@@ -284,7 +284,7 @@ class Court(Stage):
         scoop=pulse(t,5.38,6.35,7.24,8.25) if not royal else 0
         taste=pulse(t,6.68,7.06,7.62,8.12) if not royal else 0
         ask=pulse(t,1.08,1.64,2.54,3.1)+pulse(t,10.62,11.34,13.99,14.75)
-        gesture=(pulse(t,3.18,3.64,4.79,5.34)+shock) if royal else ask
+        gesture=min(1,pulse(t,3.18,3.64,4.79,5.34)+shock) if royal else ask
         self.haze(x,601,141,24,'4a2120',.78)
         c.save()
         c.translate(x,598)
@@ -294,8 +294,8 @@ class Court(Stage):
         deep='5d142d' if royal else '084b54'
         rise=weight*(2-4*cos(4*pi*phase))
         recoil=pulse(t,7.24,7.55,7.6,8.06) if royal else 0
-        offset=-16*shock-10*recoil+11*scoop+weight*4*sin(4*pi*phase)
-        bob=-5*shock-6*recoil+4*scoop+1.6*sin(t*3.8)-rise
+        offset=-23*shock-13*recoil+11*scoop+weight*7*sin(2*pi*phase)
+        bob=-8*shock-9*recoil+4*scoop+1.2*sin(t*3.8)-rise
         feet=[]
         if royal:
             cape=[(-47,-268),(-117,-252,-79,-105,-136,-44),(-77,-21,-17,-42,28,-45),(47,-258)]
@@ -326,6 +326,7 @@ class Court(Stage):
         self.court_wrap(royal,side,feet,offset,bob)
         c.save()
         c.translate(6*side,0)
+        c.rotate(-.075*shock-.04*recoil+.035*scoop)
         c.scale(1-.26*side,1)
         p(g(-284,132,'f44146' if royal else '32c8b3',suit,deep),[(-65,-258),(-38,-290,34,-283,64,-257),(72,-231,93,-192,67,-153),(-59,-147),(-80,-176,-66,-220,-65,-258)])
         p(g(-293,41,'8a3620','dd793e'),[(-27,-295),(29,-295),(30,-268),(10,-247,-6,-247,-27,-268)])
@@ -362,7 +363,7 @@ class Court(Stage):
         mouth=(h+25.73*cos(tilt)-45.9*sin(tilt),hy+25.73*sin(tilt)+45.9*cos(tilt))
         for j in (-1,1):
             arm=arm_pose(j,royal,t,0,gesture,shock,pick,eat,release,mouth)
-            food=pulse(t,6.25,6.38,7.13,7.27) if not royal and j>0 else 0
+            food=pulse(t,6.25,6.38,7.06,7.14) if not royal and j>0 else 0
             draw_arm(self,arm,royal,gesture if j==1 else 0,food,pick*(1-release) if not royal and j==1 else 0)
             if food and t<6.68:
                 for n in range(8):
