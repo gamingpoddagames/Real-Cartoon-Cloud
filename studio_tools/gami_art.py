@@ -103,6 +103,17 @@ def install(series):
         daily.fact_visual(c,sc,t,cues)
         ps=daily.people(sc,t,cues)
         ps={n:route_pose(daily,sc,t,cues,p,n) for n,p in ps.items()}
+        if sc['env']=='field':
+            for p in ps.values():
+                dy=550-p['y']
+                cdy=lambda q:(q[0],q[1]+dy)
+                for key in ('head','neck','shoulder'):
+                    p[key]=cdy(p[key])
+                for limb in p['arms']+p['legs']:
+                    for key in ('root','joint','end','foot'):
+                        if key in limb:limb[key]=cdy(limb[key])
+                p['y']=550
+                p['depth_knees']={i:cdy(q) for i,q in p.get('depth_knees',{}).items()}
         gaze(ps,t,cues)
         for event in sc.get('comedy',[]):
             if event['action'] not in ('startle','laugh') or event['role'] not in ps:continue
@@ -136,21 +147,24 @@ def install(series):
             c.save();c.translate(x,y);c.scale(z*p['body_width'],z);c.translate(-x,-y)
             render_p=dict(p,legs=[dict(leg,joint=p.get('depth_knees',{}).get(i,leg['joint'])) for i,leg in enumerate(p['legs'])])
             if role=='farmer':
+                render_p['arms']=[dict(a) for a in p['arms']]
                 moving=p.get('motion') in ('walk','run','depth_walk')
-                i=1
+                direction=-1 if p['view']=='left' else 1
+                i=1 if direction>0 else 0
                 root=render_p['arms'][i]['root']
-                target=(root[0]+(18 if moving else 24),root[1]+(-18 if moving else 45))
+                sx,sy=root[0],root[1]-5
+                target=(sx+direction*(32 if moving else 26),sy+(4 if moving else 48))
                 daily.reach(render_p,i,target,1)
                 render_p['hand_poses']=dict(render_p.get('hand_poses',{}), **{})
                 render_p['hand_poses'][i]='closed'
                 hx,hy=render_p['arms'][i]['end']
                 if moving:
-                    ax,ay=hx-75,hy-12; bx,by=hx+48,hy+8
+                    ax,ay=sx+direction*62,sy+8; bx,by=sx-direction*78,sy-10
                 else:
-                    ax,ay=hx,hy-15; bx,by=hx+7,y-5
+                    ax,ay=hx,hy-20; bx,by=hx,y-4
                 c.set_source_rgb(.37,.22,.10);c.set_line_width(5);c.move_to(ax,ay);c.line_to(bx,by);c.stroke()
                 c.set_source_rgb(.29,.32,.33)
-                c.move_to(bx-4,by-5);c.line_to(bx+19,by-5);c.line_to(bx+23,by+4);c.line_to(bx-5,by+4);c.close_path();c.fill()
+                c.move_to(bx-4,by-5);c.line_to(bx+direction*19,by-5);c.line_to(bx+direction*23,by+4);c.line_to(bx-5,by+4);c.close_path();c.fill()
             gami_cast.draw(c,render_p,role)
             story_acting.face_overlay(c,render_p)
             c.restore()
