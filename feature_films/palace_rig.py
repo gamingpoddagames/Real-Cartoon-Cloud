@@ -93,3 +93,39 @@ def draw_arm(s,arm,royal,point=0,food=0):
         for j in range(12):
             o(22+(j*5)%17,-3-food*(j%6),1.65,1.6,'ffffff')
     c.restore()
+
+
+def profile_arm(near,phase,weight,side,time):
+    """Counter-swing while walking, then open shoulders into the dialogue pose."""
+    sign=-1 if near else 1
+    rest=arm_pose(sign,False,time,0,0,0,0,0,0,(0,0))
+    shoulder=(sign*(54-45*side),-246)
+    wave=sign*cos(2*pi*phase-.12)*weight
+    upper=-.14+.58*wave
+    lower=.34+.63*wave
+    def mix(angle,p,q):
+        return angle*side+(1-side)*atan2(q[0]-p[0],q[1]-p[1])
+    upper=mix(upper,rest.shoulder,rest.elbow)
+    lower=mix(lower,rest.elbow,rest.wrist)
+    def end(p,a):
+        return p[0]+64*sin(a),p[1]+64*cos(a)
+    elbow=end(shoulder,upper)
+    return Arm(shoulder,elbow,end(elbow,lower),pi/2-lower)
+
+def approach(t):
+    """Four alternating steps with a smooth start and braking before the turn."""
+    t=max(0,min(2.4,t))
+    ramp=.32
+    def ramp_distance(v):
+        return v*v/(2*ramp)
+    distance=(ramp_distance(t) if t<ramp else
+              2.4-ramp-ramp_distance(2.4-t) if t>2.4-ramp else t-ramp*.5)
+    return 320*distance/(2.4-ramp),min(1,t/ramp,(2.4-t)/ramp)
+
+def profile_foot(distance,near):
+    from locomotion import footfall
+    q=.05 if near else .55
+    dx,lift,support=footfall(distance,160,.60,32,q)
+    u=max(0,((distance/160+q)%1-.60)/.40)
+    pitch=.38*sin(2*pi*u)*sin(pi*u)
+    return dx,lift,pitch,support
