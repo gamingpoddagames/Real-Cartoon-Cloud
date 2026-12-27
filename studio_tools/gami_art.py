@@ -85,6 +85,16 @@ def install(series):
         ps=daily.people(sc,t,cues)
         ps={n:route_pose(daily,sc,t,cues,p,n) for n,p in ps.items()}
         gaze(ps,t,cues)
+        for event in sc.get('comedy',[]):
+            if event['action'] not in ('startle','laugh') or event['role'] not in ps:continue
+            row=sc['rows'][event['line']]
+            cue=next((q for q in cues if q['speaker']==row['n'] and q.get('text')==row['en'] and q['start']<=t<q['end']),None)
+            if cue:
+                p=ps[event['role']]
+                u=(t-cue['start'])/max(.1,cue['end']-cue['start'])
+                strength=math.sin(math.pi*u)**2
+                if event['action']=='laugh':p['happy']=strength;p['head_angle']=.06*strength*math.sin(18*t)
+                else:p['surprise']=strength
         for role,p in ps.items():
             supervisor.pose(role,p,t,id(sc))
         # Plan once per shot, including all movement envelopes. No animal can
@@ -99,6 +109,7 @@ def install(series):
         entries.extend((p['y'],1,(n,p)) for n,p in ps.items())
         for slot in extras:
             n,p=gami_life.pose(daily,slot,t)
+            supervisor.pose('ambient_'+n,p,t,id(sc))
             entries.append((p['y'],1,(n,p)))
         for _,kind,item in sorted(entries,key=lambda e:e[0]):
             if kind==0:gami_animals.paint(c,item,t);continue

@@ -12,11 +12,29 @@ def layout(sc,occupied):
     for role,x,y,z,face in SLOTS.get(sc['env'],[]):
         if role in sc['cast']:continue
         b=box(x,y,z,55,250)
+        if role=='son':b=(b[0]-30,b[1],b[2],b[3])
         if any(overlaps(b,o) for o in occupied):continue
         occupied.append(b);out.append((role,x,y,z,face))
     return out
 def pose(daily,slot,t):
     role,x,y,z,face=slot
     p=daily.v.make(t,daily.ROLES[role][0],(x,y),[],face)
-    p.update(scale=z,body_width=.92,design_role=role,head_view=face,face_time=t,mouth=0,happy=.35)
+    if role=='son':
+        # A single small approach to his companion, not perpetual screen drift.
+        q=daily.improved_motion.at(t,(x-30,y),[(.1,1.65,'walk',(x,y))],face,scale_fn=lambda y:z,width=.92)
+        for key in ('female','palette'):
+            if key in p:q[key]=p[key]
+        p=q
+    p.update(scale=z,body_width=.92,design_role=role,head_view=p['view'],face_time=t,mouth=0,happy=.35)
+    if role=='girl':
+        # A brief greeting with a shoulder-connected arm, then relax.
+        import math
+        u=max(0,min(1,(t-.35)/1.9))
+        strength=math.sin(math.pi*u)**2
+        a=p['arms'][0]['root']
+        daily.reach(p,0,(a[0]-23,a[1]+20+8*math.sin(12*t)),strength*.85)
+        p['hand_poses']={0:'open'}
+    elif role=='elderwoman':
+        import math
+        p['head_angle']=.035*math.sin(t*1.6)
     return role,p
