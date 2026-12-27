@@ -160,9 +160,9 @@ def court_leg(distance, near, side, offset, bob, royal=False):
     vx,vy=ankle[0]-hip[0],ankle[1]-hip[1]
     d=hypot(vx,vy)
     bend=max(0,72**2-(d/2)**2)**.5
-    projection=.70*side+(1-side)*sign*.17
-    knee=(hip[0]+vx/2+projection*bend*vy/d,
-          hip[1]+vy/2-projection*bend*vx/d)
+    projection=sign*(.70*side+.17*(1-side))
+    knee=(hip[0]+vx/2+projection*bend*vy/max(d,1e-6),
+          hip[1]+vy/2-projection*bend*vx/max(d,1e-6))
     return Leg(hip,knee,ankle,pitch,lift,on)
 
 def breeches(stage,leg,royal,near):
