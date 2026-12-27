@@ -102,8 +102,8 @@ func _ready():
 			capture_dir = arg.trim_prefix("--capture=")
 			DirAccess.make_dir_recursive_absolute(capture_dir)
 	rng.seed = 1927
-	box(self,Vector3(0,-.2,0),Vector3(65,.4,65),Color("#75994d"))
-	var main: Array[Vector3] = [Vector3(0,0,15),Vector3(-2,0,8),Vector3(1,0,1),Vector3(3,0,-6),Vector3(0,0,-15)]
+	box(self,Vector3(0,-.2,0),Vector3(240,.4,240),Color("#668448"))
+	var main: Array[Vector3] = [Vector3(0,0,32),Vector3(-2,0,8),Vector3(1,0,1),Vector3(3,0,-6),Vector3(0,0,-32)]
 	road(main,3.5)
 	var cross: Array[Vector3] = [Vector3(-15,0,1),Vector3(1,0,1),Vector3(15,0,-2)]
 	road(cross,2.8)
@@ -115,13 +115,18 @@ func _ready():
 	for i in range(22):
 		var x := rng.randf_range(-30,30)
 		var z := rng.randf_range(-30,-21)
-		sphere(self,Vector3(x,2,z),Vector3(7,6,7),Color("#52794b"))
+		var h := rng.randf_range(3.5,7.0)
+		limb(self,Vector3(x,0,z),Vector3(x,h,z),.24,Color("#71583b"))
+		for j in range(12):
+			var angle := j*TAU/12
+			var q := Vector3(x+cos(angle)*rng.randf_range(.5,2.4),h+rng.randf_range(-.8,1.5),z+sin(angle)*rng.randf_range(.5,2.4))
+			sphere(self,q,Vector3(2.3,1.7,2.1),Color("#42683c").lerp(Color("#76944c"),rng.randf()))
 	for i in range(3):
 		for j in range(3):
 			var p := Vector3(10+i*5,0,8+j*4)
-			box(self,p+Vector3.UP*.025,Vector3(4.7,.05,3.7),Color("#739b83"))
+			box(self,p+Vector3.UP*.025,Vector3(4.7,.05,3.7),Color("#81977a"))
 			box(self,p+Vector3(0,.13,2),Vector3(5,.26,.35),Color("#9a8353"))
-			for k in range(25):
+			for k in range(180):
 				var q := p+Vector3(rng.randf_range(-2,2),.05,rng.randf_range(-1.5,1.5))
 				limb(self,q,q+Vector3(.07,.3,.04),.018,Color("#527c32"))
 	var well := Node3D.new()
@@ -144,15 +149,20 @@ func _ready():
 	var env := WorldEnvironment.new()
 	env.environment = Environment.new()
 	env.environment.background_mode = Environment.BG_COLOR
-	env.environment.background_color = Color("#a9cbd5")
+	env.environment.background_color = Color("#b8d2da")
 	env.environment.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.environment.ambient_light_color = Color("#e8e4d0")
-	env.environment.ambient_light_energy = .65
+	env.environment.ambient_light_energy = .38
+	sun.light_energy = .8
+	env.environment.fog_enabled = true
+	env.environment.fog_light_color = Color("#b8d2da")
+	env.environment.fog_density = .009
 	add_child(env)
 	camera = Camera3D.new()
 	add_child(camera)
-	camera.position = Vector3(18,12,23)
-	camera.look_at(Vector3(0,0,-2))
+	camera.position = Vector3(7,2.8,12)
+	camera.fov = 48
+	camera.look_at(Vector3(0,1.2,2))
 	camera.current = true
 func _physics_process(delta):
 	clock += delta
