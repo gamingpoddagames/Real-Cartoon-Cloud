@@ -185,8 +185,8 @@ class Court(Stage):
                 self.c.restore()
                 continue
             o(x,0,18-royal,h,'fff9dd')
-            look=5+sin(self.t*2)+gaze*2
-            dy=(1+5*gaze)*blink
+            look=5+gaze*2
+            dy=(1+7*gaze)*blink
             self.c.save()
             self.c.scale(18-royal,h)
             self.c.arc(0,0,1,0,2*pi)
@@ -326,7 +326,8 @@ class Court(Stage):
         self.court_wrap(royal,side,feet,offset,bob)
         c.save()
         c.translate(6*side,0)
-        c.rotate(-.075*shock-.04*recoil+.035*scoop)
+        lean=-.075*shock-.04*recoil+.035*scoop
+        c.rotate(lean)
         c.scale(1-.26*side,1)
         p(g(-284,132,'f44146' if royal else '32c8b3',suit,deep),[(-65,-258),(-38,-290,34,-283,64,-257),(72,-231,93,-192,67,-153),(-59,-147),(-80,-176,-66,-220,-65,-258)])
         p(g(-293,41,'8a3620','dd793e'),[(-27,-295),(29,-295),(30,-268),(10,-247,-6,-247,-27,-268)])
@@ -342,7 +343,7 @@ class Court(Stage):
         c.translate(35*side,0)
         p(gold if royal else 'd63031',[(-49,-158),(-63,-118,-58,-93,-34,-72),(-6,-89),(-33,-113,-25,-127,-26,-159)])
         c.restore()
-        h=12*side+12*scoop+9*taste
+        h=12*side+12*scoop+9*taste+345*sin(lean)
         hy=-345+11*scoop+5*taste+2*sin(3*t)+3*gesture
         c.save()
         c.translate(h,hy)
@@ -363,6 +364,14 @@ class Court(Stage):
         mouth=(h+25.73*cos(tilt)-45.9*sin(tilt),hy+25.73*sin(tilt)+45.9*cos(tilt))
         for j in (-1,1):
             arm=arm_pose(j,royal,t,0,gesture,shock,pick,eat,release,mouth)
+            from palace_rig import Arm
+            sx,sy=arm.shoulder
+            ax=sx*cos(lean)-sy*sin(lean)
+            ay=sx*sin(lean)+sy*cos(lean)
+            # Keep the hand target stable during the reach; blend shoulder motion into elbow.
+            dx,dy=ax-sx,ay-sy
+            blend=1-pick*(1-release) if not royal and j>0 else 1
+            arm=Arm((ax,ay),(arm.elbow[0]+dx*.5,arm.elbow[1]+dy*.5),(arm.wrist[0]+dx*blend,arm.wrist[1]+dy*blend),arm.hand_angle)
             food=pulse(t,6.25,6.38,7.06,7.14) if not royal and j>0 else 0
             draw_arm(self,arm,royal,gesture if j==1 else 0,food,pick*(1-release) if not royal and j==1 else 0)
             if food and t<6.68:
@@ -414,7 +423,7 @@ if __name__=='__main__':
     lips=score()
     bg=Court(0,seed=67)
     bg.palace()
-    style='FontName=Noto Sans Sinhala,FontSize=15,Bold=1,Outline=2,Shadow=1,MarginV=8'
+    style='FontName=Noto Sans Sinhala,FontSize=12,Bold=1,Outline=2,Shadow=1,MarginV=12,MarginL=35,MarginR=35'
     cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1080 -r 24 -i - -i andare.wav -vf'.split()+["subtitles=andare.srt:force_style='"+style+"'"]+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Andare-Side-Walk.mp4'.split()
     with mp.get_context('fork').Pool(4) as pool,sp.Popen(cmd,stdin=sp.PIPE) as enc:
         for data in pool.imap(frame,range(SECONDS*FPS)):enc.stdin.write(data)
