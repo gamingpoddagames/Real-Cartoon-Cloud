@@ -1,6 +1,8 @@
 extends Node3D
 # Spatial prototype: world coordinates in metres, Y up.
 var actors: Array[Dictionary] = []
+var asset_stage = preload("res://asset_stage.gd").new()
+var asset_root := "res://assets/"
 var clock := 0.0
 var capture_dir := ""
 var capture_frame := 0
@@ -39,6 +41,9 @@ func limb(parent: Node3D,a: Vector3,b: Vector3,r: float,color: Color) -> MeshIns
 	n.quaternion = Quaternion(Vector3.UP,(b-a).normalized())
 	return n
 func house(p: Vector3, z: float):
+	if ResourceLoader.exists(asset_root + "house.glb"):
+		asset_stage.mount_asset(asset_root + "house.glb", self, p, z)
+		return
 	var n := Node3D.new()
 	add_child(n)
 	n.position = p
@@ -54,6 +59,9 @@ func house(p: Vector3, z: float):
 	for x in [-1.3,1.3]:
 		box(n,Vector3(x,1.4,1.52),Vector3(.65,.65,.09),Color("#594633"))
 func palm(p: Vector3,h: float):
+	if ResourceLoader.exists(asset_root + "palm.glb"):
+		asset_stage.mount_asset(asset_root + "palm.glb", self, p, h / 6.0)
+		return
 	var top := p+Vector3(.45,h,0)
 	limb(self,p,top,.16,Color("#90734e"))
 	for j in range(10):
@@ -76,6 +84,13 @@ func person(p: Vector3, route: Array[Vector3], farmer: bool):
 	var n := Node3D.new()
 	add_child(n)
 	n.position = p
+	var asset := asset_root + ("farmer.glb" if farmer else "villager.glb")
+	if ResourceLoader.exists(asset):
+		var model: Node3D = asset_stage.mount_asset(asset,n,Vector3.ZERO)
+		if model != null:
+			asset_stage.play_clip(model,"walk")
+			actors.append({"node":n,"route":route,"index":0,"joints":[],"phase":0.0})
+			return
 	var skin := Color("#a86c44")
 	var cloth := Color("#e4d6b5") if farmer else Color("#477a9c")
 	sphere(n,Vector3(0,1.72,0),Vector3(.30,.37,.29),skin)
@@ -97,6 +112,7 @@ func person(p: Vector3, route: Array[Vector3], farmer: bool):
 			joints.append(pivot)
 	actors.append({"node":n,"route":route,"index":0,"joints":joints,"phase":0.0})
 func _ready():
+	add_child(asset_stage)
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("--capture="):
 			capture_dir = arg.trim_prefix("--capture=")
@@ -185,7 +201,7 @@ func _physics_process(delta):
 		n.position += velocity
 		n.rotation.y = lerp_angle(n.rotation.y,atan2(d.x,d.z),minf(1,delta*8))
 		a.phase += step*5.5
-		for i in range(4):
+		for i in range(a.joints.size()):
 			a.joints[i].rotation.x = sin(a.phase+PI*(i%2+i/2))* .48
 	if Input.is_action_just_pressed("ui_right"):
 		camera.position = camera.position.rotated(Vector3.UP,PI/4)
