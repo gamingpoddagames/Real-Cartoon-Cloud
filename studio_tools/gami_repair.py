@@ -1,26 +1,24 @@
-"""Retry known deterministic repairs without modifying approved source."""
+"""Run the Gami preview with all scene openings, dialogue and route beats.
+Never delete requested movements to obtain a false numerical pass."""
 import json,os,subprocess,sys
 from pathlib import Path
 def main():
     report=Path('feature_output/gami_quality.json')
     history=Path('gami_repair_history.json')
-    source=Path('gami_art.py')
-    original=source.read_text()
-    attempts=[]
-    variants=[('baseline',original),
-              ('original_orientation',original.replace("q['gami_yaw']=q['yaw']%360","q.pop('gami_yaw',None)")),
-              ('original_pose',original.replace("for route in sc.get('gami_routes',[]):","for route in []:").replace("render_p=dict(p,legs=[dict(leg,joint=p.get('depth_knees',{}).get(i,leg['joint'])) for i,leg in enumerate(p['legs'])])","render_p=p"))]
+    renderer=Path('render_series.py')
+    source=renderer.read_text()
     try:
-        for name,code in variants:
-            source.write_text(code)
-            report.unlink(missing_ok=True)
-            result=subprocess.run([sys.executable,'render_series.py'])
-            data=json.loads(report.read_text()) if report.exists() else {}
-            issues=data.get('issues',{})
-            passed=result.returncode==0 and data.get('frames_checked',0)>0 and not issues
-            attempts.append(dict(strategy=name,exit_code=result.returncode,issues=issues,passed=passed))
-            history.write_text(json.dumps({'attempts':attempts,'numeric_pass':passed,'visual_approved':False},indent=2))
-            if passed:return 0
-        return 1
-    finally:source.write_text(original)
+        if os.environ.get('SERIES_SHORT_SAMPLE')=='1':
+            before='picks=[(0,0),(0,1),(1,0)]'
+            after="picks=sorted({(i,j) for i,sc in enumerate(scenes) for j in ({0,min(1,len(sc['rows'])-1)} | {r['line'] for r in sc.get('gami_routes',[])})})"
+            if before not in source:raise RuntimeError('Pinned preview selector changed')
+            renderer.write_text(source.replace(before,after))
+        report.unlink(missing_ok=True)
+        result=subprocess.run([sys.executable,'render_series.py'])
+        data=json.loads(report.read_text()) if report.exists() else {}
+        issues=data.get('issues',{})
+        passed=result.returncode==0 and data.get('frames_checked',0)>0 and not issues
+        history.write_text(json.dumps({'attempts':[dict(strategy='original_rigs_and_layout',exit_code=result.returncode,issues=issues,passed=passed)],'numeric_pass':passed,'visual_approved':False},indent=2))
+        return 0 if passed else 1
+    finally:renderer.write_text(source)
 if __name__=='__main__':sys.exit(main())

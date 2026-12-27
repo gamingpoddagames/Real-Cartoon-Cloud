@@ -26,7 +26,7 @@ def compile_gami(src):
         sc['comedy']=[dict(role=src['characters'][e['character']],line=int(e['line']),action=e['action']) for e in source.get('comedy',[]) if e['action'] in ('startle','laugh')]
     return story
 SAMPLE={'kind':'gami','id':'gami-shared-harvest','title':'බෙදාගත් අස්වැන්න','english_title':'THE SHARED HARVEST','characters':{'ගොවියා':'farmer','ගෙවිලිය':'mother','ගැමියා':'villager'},'scenes':[
-{'env':'field','cast':['ගොවියා','ගැමියා'],'lines':[{'speaker':'narrator','text':'ගොවියා කුඹුරට ඇවිදගෙන ආවා.'},{'speaker':'ගොවියා','text':'අද අපේ අස්වැන්න හරිම සරුයි.'},{'speaker':'ගැමියා','text':'මගේ කුඹුරේ නම් අස්වැන්න අඩුයි.'}],'moves':[{'character':'ගොවියා','line':0,'from':300,'to':550,'action':'walk'}],'routes':[{'character':'ගොවියා','line':0,'from':[300,625],'to':[550,625],'action':'walk'}]},
+{'env':'field','cast':['ගොවියා','ගැමියා'],'lines':[{'speaker':'narrator','text':'ගොවියා කුඹුරට ඇවිදගෙන ආවා.'},{'speaker':'ගොවියා','text':'අද අපේ අස්වැන්න හරිම සරුයි.'},{'speaker':'ගැමියා','text':'මගේ කුඹුරේ නම් අස්වැන්න අඩුයි.'}],'moves':[{'character':'ගොවියා','line':0,'from':410,'to':550,'action':'walk'}],'routes':[{'character':'ගොවියා','line':0,'from':[410,625],'to':[550,625],'action':'walk'}]},
 {'env':'mud_house','cast':['ගොවියා','ගෙවිලිය'],'lines':[{'speaker':'narrator','text':'ගොවියා ගෙදර ගියා.'},{'speaker':'ගොවියා','text':'අපේ අස්වැන්නෙන් කොටසක් අසල්වැසියාට දෙමු.'},{'speaker':'ගෙවිලිය','text':'ඒක හොඳ අදහසක්.'}]},
 {'env':'road_side','cast':['ගොවියා','ගැමියා'],'lines':[{'speaker':'narrator','text':'ළමයි මිදුලේ සෙල්ලම් කරද්දී ගොවියා පාර දිගේ ආවා.'},{'speaker':'ගැමියා','text':'ආ ගොවි මහත්තයෝ, කොහෙද යන්නේ?'},{'speaker':'ගොවියා','text':'ගෙදර යන ගමන් මාමේ. මේ අස්වැන්නෙන් කොටසක් ඔයාට ගෙනාවා.'},{'speaker':'ගැමියා','text':'බොහොම ස්තුතියි යාළුවා.'}]}]}
 
@@ -48,3 +48,4 @@ def analyze_gami(text,ident='gami-custom',title='ගැමි කතාව'):
     if any(not set(sc['cast'])<=RURAL_ROLES for sc in story['scenes']):raise ValueError('Unsupported rural cast')
     story.update(category='rasakatha',genre='village folklore',series_profile='gami',story_type='original_folktale')
     return story
+

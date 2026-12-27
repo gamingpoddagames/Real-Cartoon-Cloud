@@ -15,4 +15,22 @@ class QualityTests(unittest.TestCase):
         p['x']=10;p['legs']=[dict(leg,foot=(10,88))]*2
         s.pose('farmer',p,.04,1)
         self.assertIn('foot_slide',s.errors)
+    def test_placement(self):
+        from gami_animals import reserve,layout,box,BOUNDS,overlaps
+        from gami_life import layout as life
+        sc={'env':'mud_house','cast':['farmer','mother'],'positions':[550,730]}
+        occupied=reserve(sc)
+        animals=layout(sc,occupied)
+        extras=life(sc,occupied)
+        self.assertIn('cow',[a[0] for a in animals])
+        self.assertIn('goat',[a[0] for a in animals])
+        self.assertIn('dog',[a[0] for a in animals])
+        self.assertGreaterEqual(len(extras),2)
+        self.assertTrue(all(not overlaps(a,b) for i,a in enumerate(occupied) for b in occupied[i+1:]))
+    def test_reserve_route(self):
+        from gami_animals import reserve,layout
+        sc={'env':'field','cast':['farmer'],'positions':[550],
+            'gami_routes':[{'from':[850,625],'to':[1130,625]}]}
+        self.assertNotIn('cow',[a[0] for a in layout(sc,reserve(sc))])
 if __name__=='__main__':unittest.main()
+
