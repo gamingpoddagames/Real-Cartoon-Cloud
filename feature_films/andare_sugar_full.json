@@ -118,7 +118,7 @@
         ]
       },
       {
-        "env": "road_side",
+        "env": "field",
         "cast": [
           "andare",
           "villager"
@@ -170,10 +170,10 @@
         ]
       },
       {
-        "env": "road_side",
+        "env": "road_palace",
         "cast": [
           "andare",
-          "guard"
+          "villager"
         ],
         "positions": [
           750,
@@ -200,13 +200,13 @@
         "rows": [
           {
             "n": "narrator",
-            "si": "මාලිගාවට යන මාර්ගයේ මුර සෙබළෙක් සිටියා.",
+            "si": "මාලිගාවට යන මාර්ගයේ මාලිගාවේ සේවකයෙක් සිටියා.",
             "act": "talk",
             "en": "sugar-3-0",
             "laugh": []
           },
           {
-            "n": "guard",
+            "n": "villager",
             "si": "අන්දරේ, රජතුමා ඔබ එනතුරු බලා සිටිනවා.",
             "act": "talk",
             "en": "sugar-3-1",
