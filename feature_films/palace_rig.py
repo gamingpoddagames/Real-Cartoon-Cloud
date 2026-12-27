@@ -33,8 +33,15 @@ def arm_pose(side,royal,time,swing,gesture,shock,pick,eat,release,mouth):
     else:
         target(150,-213-57*shock,-.24-.22*shock,gesture)
         if not royal and time<8.33:
-            target(143,-198,.25,pick)
-            target(mouth[0]+32,mouth[1]+4,-2.92,eat)
+            target(130,-204,.25,pick)
+            if eat:
+                # Guide the fingertips, solving the wrist backwards so a rotating
+                # palm cannot swing the sugar up through the moustache.
+                theta=.25-3.17*eat
+                x=159+(mouth[0]-159)*eat+18*sin(pi*eat)
+                y=-200+(mouth[1]+200)*eat-8*sin(pi*eat)
+                target(x-29*cos(theta)-3*sin(theta),
+                       y-29*sin(theta)+3*cos(theta),theta,1)
             # Return via a bent elbow without snapping through the chest.
             upper+=release*(.24+.036*sin(3*time+1)-upper)
             lower+=release*(-.13+.046*cos(3*time)-lower)
@@ -44,7 +51,7 @@ def arm_pose(side,royal,time,swing,gesture,shock,pick,eat,release,mouth):
     elbow=end(shoulder,upper)
     return Arm(shoulder,elbow,end(elbow,lower),angle)
 
-def draw_arm(s,arm,royal,point=0,food=0):
+def draw_arm(s,arm,royal,point=0,food=0,pinch=0):
     c,p,o,g=s.c,s.path,s.oval,s.grad
     light,mid,dark=('e84e54','a3193c','60152b') if royal else ('24c1ad','00837f','0c4d56')
     edge='8c422c'
@@ -84,14 +91,17 @@ def draw_arm(s,arm,royal,point=0,food=0):
     for i in (3,2,1,0):
         y=-7+i*5
         x=31-i*1.6+point*(13 if i==0 else -5)
-        p(edge,[(16,y),(x,y+1)],.66,6.8)
-        p('e99457' if i<2 else 'db8048',[(16,y),(x,y+1)],1,5.2)
-    p(edge,[(5,-8),(12,-18,20,-17,23,-13)],.84,9)
-    p('f1a667',[(5,-8),(12,-18,20,-17,23,-13)],1,7)
+        x-=pinch*(5 if i else 0)
+        curl=pinch*(3 if i else 5)+point*(3 if i else 0)
+        finger=[(16,y),(19,y-2,x-2,y-1,x,y+1+curl)]
+        p(edge,finger,.76,6.8)
+        p('e99457' if i<2 else 'db8048',finger,1,5.2)
+    p(edge,[(5,-8),(12,-18,20+6*pinch,-17,23+6*pinch,-13+5*pinch)],.84,9)
+    p('f1a667',[(5,-8),(12,-18,20+6*pinch,-17,23+6*pinch,-13+5*pinch)],1,7)
     if food>0:
-        o(29,-3,10,7*food,'fff9de')
+        o(29,-3,8*food,5*food,'fff9de')
         for j in range(12):
-            o(22+(j*5)%17,-3-food*(j%6),1.65,1.6,'ffffff')
+            o(29+food*((j*5)%15-7),-3-food*(j%6),1.65*food,1.6*food,'ffffff')
     c.restore()
 
 
@@ -125,7 +135,49 @@ def approach(t):
 def profile_foot(distance,near):
     from locomotion import footfall
     q=.05 if near else .55
-    dx,lift,support=footfall(distance,160,.60,32,q)
+    dx,lift,support=footfall(distance,160,.60,23,q)
     u=max(0,((distance/160+q)%1-.60)/.40)
-    pitch=.38*sin(2*pi*u)*sin(pi*u)
+    pitch=.23*sin(2*pi*u)*sin(pi*u)
     return dx,lift,pitch,support
+
+@dataclass(frozen=True)
+class Leg:
+    hip: tuple
+    knee: tuple
+    ankle: tuple
+    pitch: float
+    lift: float
+    support: bool
+
+def court_leg(distance, near, side, offset, bob, royal=False):
+    """Solve in floor space, projecting the knee towards camera during turns."""
+    sign=1 if near else -1
+    dx,lift,pitch,on=profile_foot(distance,near)
+    if royal:
+        dx,lift,pitch,on=sign*38,0,0,True
+    hip=(offset+sign*(31-26*side),bob-139)
+    ankle=(dx,-17-lift-(0 if near else 6*side))
+    vx,vy=ankle[0]-hip[0],ankle[1]-hip[1]
+    d=hypot(vx,vy)
+    bend=max(0,72**2-(d/2)**2)**.5
+    projection=.70*side+(1-side)*sign*.17
+    knee=(hip[0]+vx/2+projection*bend*vy/d,
+          hip[1]+vy/2-projection*bend*vx/d)
+    return Leg(hip,knee,ankle,pitch,lift,on)
+
+def breeches(stage,leg,royal,near):
+    """Gather fabric into a fitted cuff just above the sandal."""
+    p,g=stage.path,stage.grad
+    x,y=leg.hip
+    k,m=leg.knee
+    a,b=leg.ankle
+    light,mid,dark=('bc5571','792445','3d1231') if royal else ('ffdf9a','dfa15b','884023')
+    shape=[(x-19,y),(x+20,y),(x+21,y+18,k+22,m-18,k+21,m),
+           (k+20,m+18,a+24,b-23,a+13,b+2),(a-13,b+2),
+           (a-19,b-25,k-17,m+23,k-18,m),(k-19,m-23,x-20,y+14,x-19,y)]
+    p(g(m-30,b-m+32,light if near else mid,mid,dark),shape)
+    p(dark,shape,.65,1.3)
+    for i in (-1,0,1):
+        p(light,[(k+12*i,m),(k+12*i,m+16,a+i*10,b-22,a+8*i,b-8)],.4,2)
+    for dy,col,w in [(-6,dark,10),(-7,'f6bc52',3)]:
+        p(col,[(a-13,b+dy),(a,b+dy+2,a+6,b+dy+1,a+13,b+dy)],1,w)
