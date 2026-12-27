@@ -2,6 +2,8 @@ extends Node3D
 # Spatial prototype: world coordinates in metres, Y up.
 var actors: Array[Dictionary] = []
 var clock := 0.0
+var capture_dir := ""
+var capture_frame := 0
 var camera: Camera3D
 var rng := RandomNumberGenerator.new()
 func material(color: Color) -> StandardMaterial3D:
@@ -94,6 +96,10 @@ func person(p: Vector3, route: Array[Vector3], farmer: bool):
 			joints.append(pivot)
 	actors.append({"node":n,"route":route,"index":0,"joints":joints,"phase":0.0})
 func _ready():
+	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("--capture="):
+			capture_dir = arg.trim_prefix("--capture=")
+			DirAccess.make_dir_recursive_absolute(capture_dir)
 	rng.seed = 1927
 	box(self,Vector3(0,-.2,0),Vector3(65,.4,65),Color("#75994d"))
 	var main: Array[Vector3] = [Vector3(0,0,15),Vector3(-2,0,8),Vector3(1,0,1),Vector3(3,0,-6),Vector3(0,0,-15)]
@@ -158,7 +164,14 @@ func _physics_process(delta):
 			a.index = (a.index+1)%route.size()
 			continue
 		var step := minf(delta*1.35,d.length())
-		n.position += d.normalized()*step
+		var velocity := d.normalized()*step
+		for other in actors:
+			if other.node == n:
+				continue
+			var away: Vector3 = n.position-other.node.position
+			if away.length() < .85 and away.length() > .001:
+				velocity += away.normalized()*delta*(.85-away.length())
+		n.position += velocity
 		n.rotation.y = lerp_angle(n.rotation.y,atan2(d.x,d.z),minf(1,delta*8))
 		a.phase += step*5.5
 		for i in range(4):
@@ -166,3 +179,13 @@ func _physics_process(delta):
 	if Input.is_action_just_pressed("ui_right"):
 		camera.position = camera.position.rotated(Vector3.UP,PI/4)
 		camera.look_at(Vector3(0,0,-2))
+
+func _process(_delta):
+	if capture_dir.is_empty():
+		return
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	img.save_png(capture_dir.path_join("%06d.png" % capture_frame))
+	capture_frame += 1
+	if capture_frame >= 240:
+		get_tree().quit()
