@@ -59,6 +59,114 @@ def gaze(ps,t,cues):
                 turn*=u*u*(3-2*u)
             p['head_yaw']=(base+turn)%360
 
+def field_pose(p,farmer,t,cues):
+    from gami_world import bund_y
+    from motion import ease,pose
+    import copy
+    p=copy.deepcopy(p)
+    moving=p.get('motion') in ('walk','run','depth_walk','turn','pivot')
+    arrival=max((q['end'] for q in cues if q['speaker']=='narrator' and q['start']<.5),default=2.5)
+    entry=ease(t,arrival+.32,arrival+1.38) if farmer and not moving else 0.
+    x=p['x'];ground=bund_y(x)+entry*48
+    dy=ground-p['y']
+    def shift(pt):return (pt[0],pt[1]+dy)
+    for key in ('head','neck','shoulder','hip'):
+        p[key]=shift(p[key])
+    for limb in p['arms']+p['legs']:
+        for key in ('root','joint','end','foot'):
+            if key in limb:limb[key]=shift(limb[key])
+    for key in ('hands','feet'):
+        if key in p:p[key]=[shift(pt) for pt in p[key]]
+    p['y']=ground
+    p['depth_knees']={i:shift(q) for i,q in p.get('depth_knees',{}).items()}
+    if entry:
+        elapsed=max(0,t-arrival-1.38)
+        phase=(elapsed/2.25)%1
+        lift=ease(phase,0,.32)-ease(phase,.32,.59)
+        dig=ease(phase,.34,.60)-ease(phase,.71,1)
+        bend=.13*lift+.53*dig
+        body=pose(x,ground,p['yaw'],p['yaw'],t,bend=bend)
+        for key in ('head','neck','shoulder','hip','lean','arms','legs','feet','hands','bend'):
+            p[key]=body[key]
+        p.update(depth_knees={},gami_work=True,entry=entry,lift=lift,dig=dig,phase=phase)
+        if entry<1:
+            for i,leg in enumerate(p['legs']):
+                # Lift alternating feet when stepping off the bank.
+                from motion import ik
+                rise=13*math.sin(math.pi*min(1,max(0,entry*2-i)))
+                foot=leg['foot'];leg['foot']=(foot[0],foot[1]-rise)
+                leg['joint'],leg['end'],_=ik(leg['root'],(foot[0],foot[1]-10-rise),40,38,(1,0))
+                leg['planted']=False
+    return p
+
+def hoe(p):
+    """Solve both hands on one rigid shaft in the actor's local space."""
+    from motion import ik
+    sign=-1 if math.sin(math.radians(p['yaw']))<0 else 1
+    near=1 if sign>0 else 0
+    sx,sy=p['shoulder'];y=p['y']
+    moving=p.get('motion') in ('walk','run','depth_walk','turn','pivot')
+    lift=p.get('lift',0);dig=p.get('dig',0)
+    if moving:
+        angle=math.radians(9)
+        dx,dy=-sign*math.cos(angle),-math.sin(angle)
+        bx,by=sx+dx*91,sy-9+dy*91
+        grip=133
+    else:
+        angle=math.pi/2-1.31*lift-.67*dig
+        dx,dy=sign*math.cos(angle),math.sin(angle)
+        grip=113
+        bx=sx+sign*(33-5*lift-12*dig)+dx*grip
+        by=y-3-99*lift-10*math.sin(math.pi*lift)-15*dig
+    p['hand_poses']=dict(p.get('hand_poses',{}))
+    for i in (near,1-near):
+        if i!=near and not p.get('gami_work'):continue
+        distance=grip if i==near else grip-29
+        a=p['arms'][i]
+        # Intersect the handle with the reach circle so wrists never float.
+        rx,ry=a['root']
+        along=(bx-rx)*dx+(by-ry)*dy
+        normal=(bx-rx)*dy-(by-ry)*dx
+        span=math.sqrt(max(0,75.95**2-normal**2))
+        distance=min(146,max(along-span,min(along+span,distance)))
+        target=(bx-dx*distance,by-dy*distance)
+        a['joint'],a['end'],_=ik(a['root'],target,38,38,(-sign,.7))
+        p['hand_poses'][i]='grip'
+    p['hoe']=(bx,by,dx,dy,sign)
+
+def paint_hoe(c,p):
+    bx,by,dx,dy,sign=p['hoe']
+    c.save();c.translate(bx,by);c.rotate(math.atan2(dy,dx))
+    c.scale(1,sign if dy>=0 else -sign)
+    c.set_line_cap(1)
+    for width,color,offset in [(6,(.26,.15,.08),0),(4,(.64,.39,.17),0),(1,(.94,.7,.36),-1)]:
+        c.set_line_width(width);c.set_source_rgb(*color)
+        c.move_to(-148,offset);c.line_to(0,offset);c.stroke()
+    c.set_source_rgb(.17,.22,.23);c.move_to(-7,-4);c.line_to(3,-4)
+    c.line_to(3,7);c.line_to(-1,25);c.line_to(-17,25);c.line_to(-7,6);c.close_path();c.fill()
+    c.set_source_rgb(.63,.72,.71);c.set_line_width(2);c.move_to(-16,24);c.line_to(-2,24);c.stroke()
+    c.restore()
+
+def water_contact(c,p):
+    if p['entry']<.55:return
+    x,y=p['x'],p['y'];bx,by,*_=p['hoe']
+    age=(p['phase']-.57)%1
+    c.save()
+    c.set_source_rgba(.38,.69,.64,.84);c.rectangle(x-24,y-6,48,12);c.fill()
+    for a,b,u in [(x,y,p['phase']),(bx,y,age)]:
+        if a==bx and age>.44:continue
+        for lag in (0,.12):
+            radius=(u+lag)%1
+            c.save();c.translate(a,b);c.scale(1,.21)
+            c.set_source_rgba(.96,1,.83,.8*(1-radius))
+            c.set_line_width(2);c.arc(0,0,11+55*radius,0,math.tau);c.stroke();c.restore()
+    if age<.21:
+        q=age/.21
+        for i in range(8):
+            c.arc(bx+(i-3.5)*10*q,y-(14+7*(i%3))*4*q*(1-q),1.9*(1-q),0,math.tau)
+            c.set_source_rgba(.85,1,.93,.9);c.fill()
+    c.restore()
+
 def install(series):
     daily=series.daily
     import gami_quality
@@ -104,21 +212,9 @@ def install(series):
         ps=daily.people(sc,t,cues)
         ps={n:route_pose(daily,sc,t,cues,p,n) for n,p in ps.items()}
         if sc['env']=='field':
-            for p in ps.values():
-                ground=gami_world.bund_y(p['x'])
-                working=(p is ps.get('farmer') and t>2.5 and p.get('motion') not in ('walk','run','depth_walk'))
-                if working:
-                    ground+=min(1,max(0,(t-2.5)/1.2))*43
-                    p['gami_work']=True
-                dy=ground-p['y']
-                cdy=lambda q:(q[0],q[1]+dy)
-                for key in ('head','neck','shoulder'):
-                    p[key]=cdy(p[key])
-                for limb in p['arms']+p['legs']:
-                    for key in ('root','joint','end','foot'):
-                        if key in limb:limb[key]=cdy(limb[key])
-                p['y']=ground
-                p['depth_knees']={i:cdy(q) for i,q in p.get('depth_knees',{}).items()}
+            ps={n:field_pose(p,n=='farmer',t,cues) for n,p in ps.items()}
+        for role,p in ps.items():
+            if role=='farmer':hoe(p)
         gaze(ps,t,cues)
         for event in sc.get('comedy',[]):
             if event['action'] not in ('startle','laugh') or event['role'] not in ps:continue
@@ -149,40 +245,12 @@ def install(series):
         for _,kind,item in sorted(entries,key=lambda e:e[0]):
             if kind==0:gami_animals.paint(c,item,t);continue
             role,p=item;x,y=p['x'],p['y'];z=p['scale']
-            if p.get('gami_work'):
-                for j in range(3):
-                    u=(t*.85+j/3)%1
-                    c.save();c.translate(x,y-2);c.scale(1,.24);c.set_source_rgba(.83,.91,.78,(1-u)*.55);c.set_line_width(1.5);c.arc(0,0,7+35*u,0,math.tau);c.stroke();c.restore()
             c.save();c.translate(x,y);c.scale(z*p['body_width'],z);c.translate(-x,-y)
             render_p=dict(p,legs=[dict(leg,joint=p.get('depth_knees',{}).get(i,leg['joint'])) for i,leg in enumerate(p['legs'])])
-            if role=='farmer':
-                render_p['arms']=[dict(a) for a in p['arms']]
-                moving=p.get('motion') in ('walk','run','depth_walk')
-                direction=-1 if p['view']=='left' else 1
-                i=1 if direction>0 else 0
-                root=render_p['arms'][i]['root']
-                sx,sy=root[0],root[1]-5
-                target=(sx+direction*(32 if moving else 26),sy+(4 if moving else 48))
-                if p.get('gami_work'):
-                    cycle=(1-math.cos(t*math.tau/2.1))/2
-                    target=(sx+direction*(24+28*cycle),sy+12+58*cycle)
-                daily.reach(render_p,i,target,1)
-                render_p['hand_poses']=dict(render_p.get('hand_poses',{}), **{})
-                render_p['hand_poses'][i]='closed'
-                hx,hy=render_p['arms'][i]['end']
-                if p.get('gami_work'):
-                    angle=.30+1.10*cycle
-                    dx=direction*math.cos(angle);dy=math.sin(angle)
-                    ax,ay=hx-32*dx,hy-32*dy;bx,by=hx+105*dx,min(y-3,hy+105*dy)
-                elif moving:
-                    ax,ay=hx+direction*32,hy+4; bx,by=sx-direction*78,sy-10
-                else:
-                    ax,ay=hx,hy-20; bx,by=hx,y-4
-                c.set_source_rgb(.37,.22,.10);c.set_line_width(5);c.move_to(ax,ay);c.line_to(bx,by);c.stroke()
-                c.set_source_rgb(.29,.32,.33)
-                c.move_to(bx-4,by-5);c.line_to(bx+direction*19,by-5);c.line_to(bx+direction*23,by+4);c.line_to(bx-5,by+4);c.close_path();c.fill()
+            if 'hoe' in render_p:paint_hoe(c,render_p)
             gami_cast.draw(c,render_p,role)
             story_acting.face_overlay(c,render_p)
+            if p.get("gami_work"):water_contact(c,p)
             c.restore()
         if sc['env']!='hut_inside':daily.nature.lighting(c,period,weather,t)
         supervisor.save()

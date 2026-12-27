@@ -32,5 +32,33 @@ class QualityTests(unittest.TestCase):
         sc={'env':'field','cast':['farmer'],'positions':[550],
             'gami_routes':[{'from':[850,625],'to':[1130,625]}]}
         self.assertNotIn('cow',[a[0] for a in layout(sc,reserve(sc))])
-if __name__=='__main__':unittest.main()
 
+
+class FieldContactTests(unittest.TestCase):
+    def test_hand_contact(self):
+        import sys
+        from pathlib import Path
+        from unittest.mock import patch
+        source=Path(__file__).resolve().parents[2]/"cartoon"/"forest2d"
+        with patch.object(sys,"path",[str(source),*sys.path]):
+            self.check_rig()
+
+    def check_rig(self):
+        from motion import pose
+        from gami_art import field_pose,hoe
+        from gami_world import bund_y
+        for yaw in (0,90,180,270):
+            for frame in range(168):
+                t=frame/24
+                p=pose(550,625,yaw,yaw,t)
+                p=field_pose(p,True,t,[])
+                hoe(p)
+                x,y,dx,dy,_=p['hoe']
+                self.assertAlmostEqual(dx*dx+dy*dy,1.)
+                if t<2.5:self.assertAlmostEqual(p['y'],bund_y(550))
+                if t>4:self.assertEqual(len(p['hand_poses']),2)
+                for index in p['hand_poses']:
+                    hx,hy=p['arms'][index]['end']
+                    self.assertAlmostEqual((hx-x)*dy-(hy-y)*dx,0.)
+                    self.assertTrue(0<=(x-hx)*dx+(y-hy)*dy<=148)
+if __name__=='__main__':unittest.main()

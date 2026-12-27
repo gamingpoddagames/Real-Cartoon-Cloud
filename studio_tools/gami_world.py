@@ -9,7 +9,8 @@ def artwork(env):
     root=os.environ.get('GAMI_ARTWORK_DIR')
     if not root:return None
     name={'poor':'mud_house','road_front':'road_side'}.get(env,env)
-    p=Path(root)/(name+'.png')
+    p=Path(root)/(env+'.png')
+    if not p.is_file():p=Path(root)/(name+'.png')
     if not p.is_file():return None
     return cairo.ImageSurface.create_from_png(str(p))
 
@@ -28,6 +29,17 @@ def paint(daily,c,sc,t,period,weather):
     else:
         # Original market and poor-house architecture, not the rough prototype.
         c.set_source_surface(daily.background(env,variant,period));c.paint()
+    if env=='field':
+        import math
+        c.save()
+        for j in range(105):
+            x=(j*197)%1280
+            y=(466,495,516,604,640,657)[j%6]+6*math.sin(j*13)
+            phase=t*2.5+j*7
+            c.set_source_rgba(.98,1,.86,.23+.22*math.sin(phase))
+            c.set_line_width(1.4)
+            c.move_to(x+4*math.sin(phase),y);c.rel_line_to(9+6*math.cos(phase),0);c.stroke()
+        c.restore()
     daily.nature.motion(c,env,t,period,weather)
 
 def bund_y(x):

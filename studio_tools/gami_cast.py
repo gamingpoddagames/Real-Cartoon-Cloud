@@ -122,6 +122,9 @@ def draw(c,p,role):
     if moving:
         sw=max(-8,min(8,(p['legs'][near]['joint'][0]-p['legs'][far]['joint'][0])*sign*.20))
     if role!='son':
+        c.save()
+        if p.get('gami_work'):
+            c.translate(0,62);c.rotate(-p.get('lean',0)*sign);c.translate(0,-62)
         skirt=[('M',-waist,62),('Q',-hip-5,85,-hip-6+sw,hem-2),('Q',0,hem+5,hip+7+sw,hem),('Q',hip+4,89,waist,62),('Z',)]
         grad(c,skirt,lower,ls,-hip,65,hip,hem)
         c.save();path(c,skirt);c.clip()
@@ -135,6 +138,7 @@ def draw(c,p,role):
             for j in range(3):curve(c,[('M',-hip-8,hem-7-j*4),('Q',0,hem-3-j*4,hip+9,hem-6-j*4)],'#d6b56f',1.7)
         elif role=='elderwoman':curve(c,[('M',-hip-8,hem-8),('Q',0,hem-4,hip+8,hem-8)],'#cab695',2.4)
         else:curve(c,[('M',-hip-8,hem-5),('Q',0,hem+1,hip+8,hem-5)],shade(lower,1.2),2)
+        c.restore()
         c.restore()
     chest=waist+(w-waist)*.75
     # Cloth silhouette has neck opening, shoulder roll, waist, and soft hem.
