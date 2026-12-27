@@ -81,6 +81,11 @@ def village(c,env,t):
         c.save();c.translate(x,y);c.scale(w,h);c.set_source_rgb(*col);c.arc(0,0,1,0,math.tau);c.fill();c.restore()
     g=cairo.LinearGradient(0,0,0,720);g.add_color_stop_rgb(0,.48,.73,.85);g.add_color_stop_rgb(.5,.89,.91,.73);g.add_color_stop_rgb(.51,.47,.60,.29);g.add_color_stop_rgb(1,.53,.59,.30);c.set_source(g);c.paint()
     rng=random.Random(15)
+    tropical_woodland(c,t)
+    def line(pts,col,w=1):
+        c.set_source_rgb(*col);c.set_line_width(w);c.move_to(*pts[0])
+        for q in pts[1:]:c.line_to(*q)
+        c.stroke()
     for x in range(-30,1350,35):
         oval(x,340,rng.randrange(25,70),rng.randrange(45,105),(.25,.43,.24))
     for x,y,h in [(80,450,260),(350,380,190),(780,420,240),(1170,470,300)]:
@@ -100,19 +105,62 @@ def village(c,env,t):
             c.set_source_rgb(.66,.46,.24);c.set_line_width(z*1.8);c.move_to(*a);c.line_to(*b);c.stroke()
         shape([(82,0),(126,0),(126,-77),(82,-77)],(.24,.18,.12))
         shape([(20,-45),(60,-45),(60,-80),(20,-80)],(.31,.23,.15))
-    house(840,420,.65)
-    house(80,490,1.15)
+    if env in ('road_side','road_front'):
+        house(850,415,.65);house(40,440,.75);house(420,350,.32)
+    elif env=='market':
+        house(70,420,.7);house(1030,430,.7)
+    elif env=='well':
+        house(70,415,.65);house(1000,400,.48)
+    else:
+        house(840,420,.65);house(80,490,1.15 if env=='mud_house' else .88)
+    # Irregular garden borders, shade and footpaths.
+    for x in range(0,1280,9):
+        y=475+25*math.sin(x/130)
+        if 350<x<900:continue
+        h=rng.uniform(5,20)
+        for d in (-1,0,1):
+            line([(x,y),(x+d*h*.4,y-h)],(.28,.43,.16),1.5)
+
     poly([(900,420),(940,420),(1050,520),(1280,580),(1280,720),(0,720),(0,590),(760,520)],(.68,.51,.32))
     for j in range(250):
         x=rng.randrange(1280);y=rng.randrange(480,720)
         oval(x,y,rng.uniform(1,4),1,(.58,.45,.29))
+    # Side gardens remain outside the central acting lane.
+    for side in (0,1):
+        for k in range(110):
+            x=rng.uniform(0,105) if side==0 else rng.uniform(1170,1280)
+            y=rng.uniform(490,720);h=rng.uniform(5,22)
+            for d in (-1,0,1):
+                line([(x,y),(x+d*h*.45,y-h)],(.26,.40,.15),1.4)
+            if k%9==0:oval(x,y-h,2.5,2,(.86,.70,.28))
+    if env in ('mud_house','poor'):
+        # Raised veranda, timber posts, clay pots and woven fence.
+        poly([(75,485),(340,485),(365,504),(60,504)],(.55,.40,.25))
+        for x in (85,330):
+            line([(x,490),(x,365)],(.32,.23,.14),7)
+        for x,y in [(110,510),(310,511),(350,518)]:
+            oval(x,y,15,5,(.42,.30,.19));oval(x,y-12,13,17,(.63,.32,.18));oval(x,y-27,8,3,(.31,.20,.13))
+        for x in range(950,1260,22):
+            line([(x,480),(x+3,435)],(.43,.32,.18),4)
+        for y in (448,463):line([(950,y),(1250,y+4)],(.51,.39,.23),3)
     if env=='well':
         oval(850,520,64,20,(.32,.31,.26));poly([(786,520),(914,520),(914,565),(786,565)],(.48,.46,.39));oval(850,520,64,18,(.23,.28,.25))
+        for y in (535,549,561):
+            line([(790,y),(910,y)],(.32,.31,.26),1.5)
+        for x in (800,830,860,890):
+            line([(x,535),(x,548)],(.32,.31,.26),1)
+        line([(795,520),(795,405),(905,405),(905,520)],(.37,.27,.17),7)
+        oval(850,405,11,11,(.44,.35,.22))
+        line([(850,405),(850,526)],(.57,.45,.28),2)
     if env=='market':
         for x in (380,700):
             poly([(x,460),(x+8,460),(x+8,565),(x,565)],(.35,.24,.14))
             poly([(x-45,460),(x+180,460),(x+145,410),(x-15,410)],(.59,.36,.18))
             poly([(x,525),(x+145,525),(x+145,540),(x,540)],(.44,.29,.16))
+            line([(x+140,460),(x+140,565)],(.35,.24,.14),6)
+            for k in range(4):
+                xx=x+15+k*34;oval(xx,523,15,5,(.53,.37,.19))
+                for n in range(7):oval(xx+rng.uniform(-10,10),518-rng.uniform(0,8),4,4,[(.55,.65,.20),(.78,.36,.15),(.86,.70,.24)][k%3])
 
 def tropical_woodland(c,t):
     """Layered procedural wet-zone vegetation; every leaf is vector geometry."""
