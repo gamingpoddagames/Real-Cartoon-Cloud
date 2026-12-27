@@ -39,7 +39,13 @@ for s,y in [('L',.16),('R',-.16)]:
     bone('forearm.'+s,(0,y*2.1,1.23),(.04,y*2.1,.98),'upper_arm.'+s)
 bpy.ops.object.mode_set(mode='OBJECT')
 def attach(n,loc,scale,m,b):
-    o=ball(n,loc,scale,m);w=o.matrix_world.copy();o.parent=rig;o.parent_type='BONE';o.parent_bone=b;o.matrix_world=w
+    o=ball(n,loc,scale,m)
+    bpy.context.view_layer.update()
+    w=o.matrix_world.copy()
+    o.parent=rig;o.parent_type='BONE';o.parent_bone=b
+    bpy.context.view_layer.update()
+    o.matrix_world=w
+    bpy.context.view_layer.update()
     return o
 attach('Torso',(0,0,1.36),(.19,.29,.29),cloth,'spine')
 attach('Head',(0,0,1.79),(.19,.18,.23),skin,'head')
@@ -47,10 +53,20 @@ for s,y in [('L',.16),('R',-.16)]:
     for n,loc,scale,m,b in [('thigh',(.04,y,.79),(.12,.12,.27),cloth,'thigh'),('shin',(.04,y,.34),(.09,.09,.25),skin,'shin'),('sandal',(.10,y,.10),(.19,.105,.065),gold,'foot'),('upper arm',(0,y*2,1.37),(.09,.09,.16),cloth,'upper_arm'),('forearm',(.02,y*2.1,1.10),(.075,.075,.15),skin,'forearm')]:
         attach(n+s,loc,scale,m,b+'.'+s)
     target=bpy.data.objects.new('Foot target '+s,None);scene.collection.objects.link(target)
+    target.location=(0,y,.12)
+    pole=bpy.data.objects.new('Knee pole '+s,None);scene.collection.objects.link(pole)
+    pole.location=(2,y,.55)
     ik=rig.pose.bones['shin.'+s].constraints.new('IK');ik.target=target;ik.chain_count=2
+    ik.pole_target=pole
+    ik.use_stretch=False
+    foot=rig.pose.bones['foot.'+s]
+    constraint=foot.constraints.new('COPY_ROTATION')
+    constraint.target=target
+    constraint.target_space='WORLD';constraint.owner_space='WORLD'
     for f in range(1,97):
         t=(f-1)/24
         x,z=foot_target(t,phase=0 if s=='L' else .5)
+        pole.location.x=2+.65*t/1.2;pole.keyframe_insert(data_path='location',frame=f)
         target.location=(x,y,.12+z);target.keyframe_insert(data_path='location',frame=f)
         p=rig.pose.bones['upper_arm.'+s];p.rotation_mode='XYZ';p.rotation_euler.x=.30*math.sin(2*math.pi*t/1.2+(0 if s=='L' else math.pi));p.keyframe_insert(data_path='rotation_euler',frame=f)
 for f in range(1,97):
