@@ -1,0 +1,933 @@
+{
+  "andare": {
+    "id": "andare-quiet-hour",
+    "title": "අන්දරේ සහ නිහඬ වෙලාව",
+    "english_title": "ANDARE AND THE QUIET HOUR",
+    "genre": "andare original comedy",
+    "category": "andare",
+    "story_type": "original_comedy",
+    "folk_key": "original-quiet-hour",
+    "sources": [
+      "මුල් නිර්මාණයකි. අන්දරේ චරිතය ඇසුරින් ලියූ අලුත් කතාවක්."
+    ],
+    "series_approved": true,
+    "thumbnail_scene": 7,
+    "scenes": [
+      {
+        "env": "court",
+        "cast": [
+          "andare",
+          "king"
+        ],
+        "positions": [
+          370,
+          910
+        ],
+        "motion": {
+          "andare": [
+            [
+              120,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  370,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "රජතුමාට දවල්ට ටිකක් ඇහැ පියාගන්න ඕනෑ වුණා.",
+            "en": "quiet-0-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "අන්දරේ, ඊයේ මට හීනෙන් රසම රස කැවුමක් හම්බ වුණා.",
+            "en": "quiet-0-1",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "ඉතින් මහ රජතුමනි, රස කොහොමද?",
+            "en": "quiet-0-2",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "කට ළඟට ගෙනාවා විතරයි. කවුදෝ කෑගැහුවා!",
+            "en": "quiet-0-3",
+            "act": "surprised",
+            "laugh": [],
+            "reactions": {
+              "andare": "listen"
+            }
+          },
+          {
+            "n": "king",
+            "si": "අද ඉඳන් දවල්ට මාලිගාව වටේ සද්ද බෑ.",
+            "en": "quiet-0-4",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "එහෙමයි. මං පණිවිඩේ යවන්නම්.",
+            "en": "quiet-0-5",
+            "act": "talk",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "road_palace",
+        "cast": [
+          "andare",
+          "villager"
+        ],
+        "positions": [
+          385,
+          885
+        ],
+        "motion": {
+          "villager": [
+            [
+              1130,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  885,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "අන්දරේ මේ වැඩේ බාර දුන්නේ ගමේ නිවේදකයාට.",
+            "en": "quiet-1-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "දවල්ට මෙතනින් යන අයට හෙමින් යන්න කියන්න.",
+            "en": "quiet-1-1",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "මේ පාරෙන් යන හැමෝටම ඇහෙන්න ඕනෙ නේද?",
+            "en": "quiet-1-2",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "ඔව්. හැබැයි රජතුමාට ඇහෙන්න බෑ.",
+            "en": "quiet-1-3",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "හරි හරි. මං කට ඒ පැත්තට හරවලා කියන්නම්.",
+            "en": "quiet-1-4",
+            "act": "point",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "field",
+        "cast": [
+          "villager",
+          "farmer"
+        ],
+        "positions": [
+          375,
+          890
+        ],
+        "motion": {
+          "villager": [
+            [
+              130,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  375,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "දවල් වුණාම නිවේදකයා වෙල් යාය අයිනට ආවා.",
+            "en": "quiet-2-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "අහගන්නෝ! අහගන්නෝ! රාජ අණක් තියෙනවෝ!",
+            "en": "quiet-2-1",
+            "act": "point",
+            "laugh": []
+          },
+          {
+            "n": "farmer",
+            "si": "අනේ බුදු අම්මෝ! වැව් බැම්මවත් කැඩුණද?",
+            "en": "quiet-2-2",
+            "act": "surprised",
+            "laugh": [],
+            "reactions": {
+              "villager": "listen"
+            }
+          },
+          {
+            "n": "villager",
+            "si": "නෑ නෑ. දැන් ඉඳන් සද්ද කරන්න එපෝ!",
+            "en": "quiet-2-3",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "farmer",
+            "si": "එහෙනම් ඔහේ පටන් ගන්නකෝ.",
+            "en": "quiet-2-4",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "මොකක් පටන් ගන්නද?",
+            "en": "quiet-2-5",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "farmer",
+            "si": "සද්ද නොකර ඉන්න එක!",
+            "en": "quiet-2-6",
+            "act": "talk",
+            "laugh": [
+              "villager"
+            ]
+          }
+        ]
+      },
+      {
+        "env": "court",
+        "cast": [
+          "andare",
+          "king"
+        ],
+        "positions": [
+          400,
+          930
+        ],
+        "motion": {
+          "andare": [
+            [
+              155,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  400,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "ඒ වෙලාවෙම මාලිගාවෙන් තවත් සද්දයක් ආවා.",
+            "en": "quiet-3-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "අන්දරේ! අද කැවුම පිඟානෙන් ගන්නවත් බැරි වුණා!",
+            "en": "quiet-3-1",
+            "act": "surprised",
+            "laugh": [],
+            "reactions": {
+              "andare": "listen"
+            }
+          },
+          {
+            "n": "andare",
+            "si": "කවුද මහ රජතුමනි, මේ පාර කෑගැහුවේ?",
+            "en": "quiet-3-2",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "සද්ද කරන්න එපා කියලා කෑගහන මනුස්සයා!",
+            "en": "quiet-3-3",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "එයාට හෙමින් කියන්න කියලා මං කියන්නම්.",
+            "en": "quiet-3-4",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "ඔහොම ඉන්න! එයාට ඒක කියන්න කවුද යන්නේ?",
+            "en": "quiet-3-5",
+            "act": "point",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "මමයි.",
+            "en": "quiet-3-6",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "එහෙනම් මෙතන ඉඳන් කෑගහන්නේ නැතුව යන්න!",
+            "en": "quiet-3-7",
+            "act": "talk",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "road_side",
+        "cast": [
+          "andare",
+          "villager"
+        ],
+        "positions": [
+          390,
+          885
+        ],
+        "motion": {
+          "andare": [
+            [
+              115,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  390,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "අන්දරේ නිවේදකයාව හොයාගෙන පාර දිගේ ගියා.",
+            "en": "quiet-4-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "මං කිව්වනේ රජතුමාට ඇහෙන්න බෑ කියලා.",
+            "en": "quiet-4-1",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "මං කිව්වේ වෙල පැත්තට. හුළඟ ආවේ මේ පැත්තට.",
+            "en": "quiet-4-2",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "එහෙනම් හුළඟ නවතිනකල් ඉමුද?",
+            "en": "quiet-4-3",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "හෙමින් කිව්වම කවුරුවත් අහගෙන ඉන්නේ නෑනේ.",
+            "en": "quiet-4-4",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "ඇහෙන්නේ නැතුව පණිවිඩයක් දෙන්න විදිහක් තියෙනවද?",
+            "en": "quiet-4-5",
+            "act": "talk",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "mud_house",
+        "cast": [
+          "andare",
+          "son",
+          "wife"
+        ],
+        "positions": [
+          345,
+          645,
+          975
+        ],
+        "motion": {
+          "andare": [
+            [
+              110,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  345,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "ගෙදර ගිය අන්දරේ පුතාගෙන් ඒ ප්‍රශ්නෙම ඇහුවා.",
+            "en": "quiet-5-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "තාත්තේ, අම්මා මට නාන්න එපා කියන්නේ කොහොමද?",
+            "en": "quiet-5-1",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "ඇයි ඉතින්, පුතේ නාන්න එපා කියලා කියනවනේ.",
+            "en": "quiet-5-2",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "wife",
+            "si": "මං ගෙදර ඉඳන් වැවට කෑගහනවද අනේ?",
+            "en": "quiet-5-3",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "අර බලන්න. අම්මා රතු රෙද්ද වැලේ දාලා.",
+            "en": "quiet-5-4",
+            "act": "point",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "ඒ කියන්නේ අද වැවේ වතුර වැඩියි. නාන්න බෑ.",
+            "en": "quiet-5-5",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "අන්න හරි පුතේ! මාලිගාවටත් රෙදි වැලක් දාමු!",
+            "en": "quiet-5-6",
+            "act": "surprised",
+            "laugh": [],
+            "reactions": {
+              "son": "listen"
+            }
+          },
+          {
+            "n": "wife",
+            "si": "රජතුමාගේ රෙදිත් දැන් මටද හෝදන්න වෙන්නේ?",
+            "en": "quiet-5-7",
+            "act": "talk",
+            "laugh": [
+              "andare",
+              "son"
+            ]
+          }
+        ],
+        "visual": {
+          "signal": "cloth"
+        }
+      },
+      {
+        "env": "road_front",
+        "cast": [
+          "andare",
+          "son"
+        ],
+        "positions": [
+          430,
+          805
+        ],
+        "motion": {
+          "andare": [
+            [
+              170,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  430,
+                  625
+                ]
+              ]
+            ]
+          ],
+          "son": [
+            [
+              545,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  805,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "පහුවදා උදේ තාත්තයි පුතයි මාලිගාවට පිටත් වුණා.",
+            "en": "quiet-6-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "හැබැයි තාත්තේ, රෙදි වැලක් නම් හරියන්නෙ නෑ.",
+            "en": "quiet-6-1",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "ඒ මොකද පුතේ?",
+            "en": "quiet-6-2",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "රජතුමා රතු සරමක් හෝදලා දැම්මොත්?",
+            "en": "quiet-6-3",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "හත් දවසක් යනකල් කාටවත් කතා කරන්න බැරි වෙයි!",
+            "en": "quiet-6-4",
+            "act": "talk",
+            "laugh": [
+              "son"
+            ]
+          },
+          {
+            "n": "son",
+            "si": "ඒකයි මං කිව්වේ. අපි කොඩියක් දාමු.",
+            "en": "quiet-6-5",
+            "act": "talk",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "road_palace",
+        "cast": [
+          "andare",
+          "villager",
+          "son"
+        ],
+        "positions": [
+          345,
+          655,
+          910
+        ],
+        "motion": {
+          "andare": [
+            [
+              100,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  345,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "මාලිගාවේ දොරටුව ළඟ උස කණුවක් තිබුණා.",
+            "en": "quiet-7-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "දැන් ගමේ අයට මේක එක පාරක් කියන්න.",
+            "en": "quiet-7-1",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "රතු කොඩිය උඩ නම් මෙතනින් හෙමින් යන්න.",
+            "en": "quiet-7-2",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "කොඩිය පහළ නම්?",
+            "en": "quiet-7-3",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "එතකොට ඉතින් වෙනදා වගේ යන්න පුළුවන්.",
+            "en": "quiet-7-4",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "ඒත් මට කියන්න ඉතුරු වෙන්නේ වචන කීයද?",
+            "en": "quiet-7-5",
+            "act": "surprised",
+            "laugh": [],
+            "reactions": {
+              "andare": "listen"
+            }
+          },
+          {
+            "n": "andare",
+            "si": "ඒ ටික හවසට ගෙදර ගිහින් කියන්න තියාගන්න.",
+            "en": "quiet-7-6",
+            "act": "talk",
+            "laugh": []
+          }
+        ],
+        "visual": {
+          "signal": "low"
+        }
+      },
+      {
+        "env": "road_palace",
+        "cast": [
+          "farmer",
+          "villager"
+        ],
+        "positions": [
+          405,
+          875
+        ],
+        "motion": {
+          "farmer": [
+            [
+              125,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  405,
+                  625
+                ]
+              ],
+              [
+                4,
+                [
+                  635,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "දවල් වෙද්දී රතු කොඩිය හෙමින් උඩට ගියා.",
+            "en": "quiet-8-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "farmer",
+            "si": "අදත් රාජ අණ කියන්නද ඔය කට අරින්නේ?",
+            "en": "quiet-8-1",
+            "act": "point",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "නෑ. මට ඈනුමක් ගියා.",
+            "en": "quiet-8-2",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "farmer",
+            "si": "එහෙනම් මාත් හෙමින් යන්නම්. රජතුමා නිදි ඇති.",
+            "en": "quiet-8-3",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "narrator",
+            "si": "ගොවි මහත්තයා හෙමින් හෙමින් ඉස්සරහට ගියා.",
+            "en": "quiet-8-4",
+            "act": "talk",
+            "laugh": []
+          }
+        ],
+        "visual": {
+          "signal": "raise"
+        }
+      },
+      {
+        "env": "court",
+        "cast": [
+          "andare",
+          "king",
+          "son"
+        ],
+        "positions": [
+          310,
+          955,
+          610
+        ],
+        "motion": {
+          "andare": [
+            [
+              100,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  310,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "එදා හවස රජතුමා බොහොම සතුටින් දෙන්නව කැඳෙව්වා.",
+            "en": "quiet-9-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "ඉතින් මහ රජතුමනි, අද කැවුම කෑවද?",
+            "en": "quiet-9-1",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "එකක් නෙවෙයි අන්දරේ. මං කැවුම් හයක්ම කෑවා!",
+            "en": "quiet-9-2",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "හීනෙන්ද මහ රජතුමනි?",
+            "en": "quiet-9-3",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "ඔව් පුතේ. ඔයාට මොනවද තෑගි ඕනෑ?",
+            "en": "quiet-9-4",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "මටයි තාත්තටයි කැවුම් දෙකක් දෙන්න පුළුවන්ද?",
+            "en": "quiet-9-5",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "ඒක සුළු දෙයක්නේ. අද රෑ හීනෙන් දෙන්නම්!",
+            "en": "quiet-9-6",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "පුතේ, අද රෑ නිදාගන්න කලින් පිඟානක් තියාගමු!",
+            "en": "quiet-9-7",
+            "act": "talk",
+            "laugh": [
+              "king",
+              "son"
+            ]
+          }
+        ]
+      },
+      {
+        "env": "road_palace",
+        "cast": [
+          "villager",
+          "son"
+        ],
+        "positions": [
+          400,
+          880
+        ],
+        "motion": {
+          "son": [
+            [
+              1100,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  880,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "හවස් වෙලා කොඩිය පහළට ආවා.",
+            "en": "quiet-10-0",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "දැන් නම් මට බය නැතුව කෑගහන්න පුළුවන්!",
+            "en": "quiet-10-1",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "මොකක්ද ඉතින් කියන්න යන්නේ?",
+            "en": "quiet-10-2",
+            "act": "talk",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "අහගන්නෝ! අහගන්නෝ!",
+            "en": "quiet-10-3",
+            "act": "point",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "ඔව් ඉතින්?",
+            "en": "quiet-10-4",
+            "act": "surprised",
+            "laugh": [],
+            "reactions": {
+              "villager": "listen"
+            }
+          },
+          {
+            "n": "villager",
+            "si": "අද කියන්න කිසිම දෙයක් නැතෝ!",
+            "en": "quiet-10-5",
+            "act": "talk",
+            "laugh": [
+              "son"
+            ]
+          }
+        ],
+        "visual": {
+          "signal": "lower"
+        }
+      }
+    ]
+  }
+}
