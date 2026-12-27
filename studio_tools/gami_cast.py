@@ -126,6 +126,8 @@ def draw(c,p,role):
         if p.get('gami_work'):
             c.translate(0,62);c.rotate(-p.get('lean',0)*sign);c.translate(0,-62)
         skirt=[('M',-waist,62),('Q',-hip-5,85,-hip-6+sw,hem-2),('Q',0,hem+5,hip+7+sw,hem),('Q',hip+4,89,waist,62),('Z',)]
+        if p.get('seated'):
+            skirt=[('M',-waist,62),('Q',-hip-5,95,6,95),('L',28,95),('L',31,111),('L',55,111),('Q',59,77,waist,62),('Z',)]
         grad(c,skirt,lower,ls,-hip,65,hip,hem)
         c.save();path(c,skirt);c.clip()
         for j in (-2,-1,1,2):

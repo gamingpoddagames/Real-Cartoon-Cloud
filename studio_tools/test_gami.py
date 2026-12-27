@@ -6,9 +6,14 @@ class GamiTests(unittest.TestCase):
     def test_sample(self):
         story=compile_gami(SAMPLE)
         self.assertEqual(story['series_profile'],'gami')
-        self.assertEqual([s['env'] for s in story['scenes']],['field','mud_house','road_side'])
-        self.assertTrue(all('farmer' in s['cast'] for s in story['scenes']))
-        self.assertEqual(len(direct(story,'andare')),3)
+        self.assertEqual([s['gami_location'] for s in story['scenes']],['field','mud_house','road_front','market','tea_shop','forest','school'])
+        field,home,road,market,shop,forest,school=story['scenes']
+        self.assertTrue(field['working_start'])
+        self.assertEqual([r['role'] for r in field['gami_routes']],['villager'])
+        self.assertEqual(shop['seated'],['farmer','villager'])
+        self.assertGreater(road['gami_routes'][0]['to'][1],road['gami_routes'][0]['from'][1])
+        self.assertLess(school['gami_routes'][0]['to'][1],school['gami_routes'][0]['from'][1])
+        self.assertEqual(len(direct(story,'andare')),7)
     def test_sinhala(self):
         story=analyze_gami("""දර්ශනය 1: කුඹුර
 කථකයා: ගොවියා කුඹුරට ඇවිදගෙන ආවා.
@@ -20,6 +25,21 @@ class GamiTests(unittest.TestCase):
         self.assertEqual(story['scenes'][1]['door_action']['role'],'farmer')
         self.assertEqual(story['scenes'][1]['door_action']['action'],'open')
         self.assertIn('farmer',story['scenes'][0]['motion'])
+    def test_locations(self):
+        story=analyze_gami("""දර්ශනය 1: කුඹුර
+කථකයා: ගොවියා වැඩ කරද්දී අසල්වැසියා ආවා.
+ගොවියා: ආයුබෝවන්.
+දර්ශනය 2: පාසල
+කථකයා: ගැමියා ඈතට ඇවිදගෙන ගියා.
+දර්ශනය 3: තේ කඩේ
+ගැමියා: තේ බොමු.
+දර්ශනය 4: කැලෑව
+ගොවියා: බලන්න.""")
+        field,school,shop,forest=story['scenes']
+        self.assertEqual(field['gami_routes'][0]['role'],'villager')
+        self.assertEqual(school['gami_routes'][0]['to'],[640,442])
+        self.assertEqual(shop['seated'],['villager'])
+        self.assertEqual(forest['gami_location'],'forest')
     def test_unknown_asset(self):
         with self.assertRaises(ValueError):
             analyze_gami("දර්ශනය 1: කුඹුර\nඅමුත්තා: හලෝ\nදර්ශනය 2: ගෙදර\nගොවියා: හලෝ")

@@ -2,6 +2,9 @@
 import argparse,json,time,subprocess,urllib.request,urllib.parse,struct
 from pathlib import Path
 SCENES={
+ 'tea_shop':'Sri Lankan open tea shop with kettle, snack jars and timber counter',
+ 'forest':'Sri Lankan forest interior with vines and a rocky brook',
+ 'school':'Sri Lankan village school with courtyard and gate',
  'field':'flooded Sri Lankan rice paddies, raised curved earthen bunds, rice seedlings, coconut palms, banana groves, forested hills',
  'mud_house':'traditional Sri Lankan clay house with thatched roof, veranda, swept earthen courtyard, clay pots, tropical garden',
  'poor':'small weathered wattle and daub cottage, humble swept yard, woven fence, banana plants',

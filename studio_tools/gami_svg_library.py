@@ -81,6 +81,33 @@ def build(scene):
         path('M-68 -168 H98 L162 -127 M-68 -168 L-136 -99','none','#ee9852',5)
         path('M-136 -96 H125 L164 -125','none','#553022',6)
         end()
+    def cottage(x,y,z,style):
+        group(x,y,z)
+        ellipse(0,0,146,15,'#64522e')
+        if style=='thatch':
+            rect(-105,-112,210,111,'#c6804b')
+            for i in range(100):
+                ellipse(r.randint(-98,98),r.randint(-90,-12),r.randint(1,6),1,'#b36b39')
+            rect(-48,-75,41,75,'#472819')
+            rect(27,-72,42,37,'#372c1e')
+            for i in range(5):rect(28+i*9,-73,3,40,'#81522a')
+            path('M-138 -87 L-41 -167 H60 L140 -87Z','#825024')
+            for i in range(88):
+                a=i*3-131
+                path(f'M{a*.36} -166 L{a} {-86+r.randint(-6,6)}','none',r.choice(['#a56930','#d89c43','#e1b75a']),3)
+            for a in (-114,118):rect(a,-82,6,86,'#5b351a')
+        else:
+            rect(-115,-120,230,120,'#fff3c9')
+            path('M-130 -120 L0 -202 L130 -120Z','#eff0c4','#715332',7)
+            path('M-144 -116 L0 -206 L144 -116','none','#4b5550',11)
+            rect(-116,-25,232,25,'#418278')
+            rect(30,-91,45,91,'#265653');rect(-90,-89,74,49,'#345450')
+            for j in range(7):rect(-88+11*j,-86,3,46,'#eee1a2')
+            for j in range(3):rect(-19,-164+j*8,38,4,'#755734')
+            path('M-119 -109 H116 L138 -87 H-136Z','#975032')
+            for a in (-123,-1,120):rect(a,-88,8,88,'#875432')
+            for j in range(3):rect(16-j*5,j*4,74+j*10,4,'#b87643')
+        end()
     rect(0,0,1280,720,'url(#sky)')
     for x,y,z in [(110,98,.75),(450,122,.53),(885,84,1),(1170,152,.65)]:
         group(x,y,z)
@@ -100,7 +127,7 @@ def build(scene):
     rect(0,350,1280,370,'url(#grass)')
     if scene=='field':
         from gami_world import bund_y
-        house(260,350,.42);house(1000,350,.5)
+        house(260,350,.42);cottage(1000,350,.5,'thatch')
         for x in (175,335,905,1110):banana(x,354,.48)
         rect(0,355,1280,365,'url(#water)')
         for i in range(1300):
@@ -136,6 +163,143 @@ def build(scene):
             y=697-22*math.cos((x-120)/160)
             path(f'M{x} 725 Q{x-8} {y} {x+r.randint(-28,28)} {y-r.randint(2,36)} L{x+6} 725',r.choice(['#386a2b','#739e1e','#aac92d']))
         grove(17,355,1.16);banana(83,355,.87);palm(1197,355,1.16);banana(1252,355,1)
+    elif scene=='market':
+        rect(0,418,1280,302,'url(#earth)')
+        cottage(587,414,.68,'gable');house(737,398,.58)
+        for x,z,shade in [(70,.72,'#287973'),(1210,.72,'#a13f25'),(322,1.1,'#b63a23'),(972,1.1,'#116867')]:
+            group(x,491,z)
+            ellipse(0,0,184,24,'#846139')
+            rect(-146,-191,292,184,'#573426')
+            for a in range(-140,144,27):rect(a,-184,23,162,'#673f29')
+            for a in (-153,142):rect(a,-196,12,199,'#4e321d')
+            rect(-150,-132,300,9,'#331c12')
+            for j in range(13):
+                a=-138+j*22
+                rect(a,-161,16,28,r.choice(['#e6ba5c','#9b3931','#c6d995']));rect(a,-166,16,6,'#423320')
+            for j in range(12):
+                a=-180+j*30
+                col=shade if j%2 else '#ffdc95'
+                path(f'M{a} -173 L{a*.77} -244 H{(a+30)*.77} L{a+30} -173 v10 q-15 20 -30 0Z',col)
+            rect(-146,-69,292,65,'#794126')
+            for a in range(-146,145,18):rect(a,-66,14,59,'#a25b31')
+            rect(-160,-76,320,12,'#ebaf5e')
+            for a,col in zip((-108,-37,37,108),('#d34825','#9cab1b','#ed9824','#6eae44')):
+                for j in range(20):
+                    dx=r.randint(-29,29);dy=-93+abs(dx)*.4-r.randint(0,17)
+                    ellipse(a+dx,dy,8,8,col);ellipse(a+dx-3,dy-2,2,2,'#ffdf78')
+                path(f'M{a-36} -91 h72 l-8 15 h-56Z','#c2853c','#744321',2)
+            for a in (-133,128):
+                path(f'M{a} -169 v48','none','#39281a',3)
+                for j in range(9):path(f'M{a} {-153+j*5} q{(j%2*2-1)*30} 20 {(j%2*2-1)*19} -2','none','#e5c52c',7)
+            end()
+        for i in range(350):
+            ellipse(r.randrange(1280),r.randrange(521,720),r.randint(1,6),1,'#a87f42')
+        for a in (55,1209):palm(a,407,1.2)
+    elif scene=='tea_shop':
+        # Open front, timber rafters, tiled counter, loose leaf tea tins.
+        rect(0,0,1280,720,'#705038')
+        for x in range(0,1280,46):rect(x,0,44,526,r.choice(['#90613c','#865835','#835436']))
+        rect(0,495,1280,225,'url(#earth)')
+        for x in range(-480,1800,95):path(f'M{640+(x-640)*.51} 495 L{x} 720','none','#93673f',2)
+        for y in (513,542,581,639,716):rect(0,y,1280,2,'#89633c')
+        rect(56,116,422,291,'url(#sky)')
+        rect(56,287,422,120,'url(#grass)')
+        for x in (120,390):grove(x,300,.49)
+        house(257,305,.47);palm(151,314,.65)
+        for x in (48,246,467):rect(x,98,18,321,'#462519')
+        for y in (106,388):rect(42,y,450,16,'#502d1b')
+        rect(0,0,1280,96,'#412a20')
+        for x in range(0,1300,142):path(f'M{x} 0 l75 98','none','#69432a',18)
+        rect(0,90,1280,20,'#321e17')
+        for x in (568,893,1120):
+            rect(x,105,3,65,'#301f18')
+            path(f'M{x-39} 186 l28 -27 h25 l26 27Z','#185553')
+            ellipse(x,187,37,6,'#ffe6a0')
+        for yy in (267,337):
+            rect(753,yy,513,11,'#42251a')
+            for j in range(10):
+                xx=766+49*j
+                rect(xx,yy-44,35,43,r.choice(['#973c26','#457265','#c09a45','#633822']))
+                rect(xx-2,yy-47,39,6,'#d0ae62');rect(xx,yy-32,35,16,'#f4da91')
+                ellipse(xx+17,yy-24,6,6,'#4b753b')
+        rect(700,409,580,100,'#683a21')
+        for x in range(705,1280,31):rect(x,417,28,86,'#9e6434')
+        rect(675,395,605,18,'#482a19');rect(675,394,605,6,'#e5bb74')
+        for x in (959,1043,1127,1211):
+            rect(x,345,60,49,'#b7d2bc')
+            for i in range(16):ellipse(x+r.randint(7,53),r.randint(355,388),6,5,r.choice(['#b97123','#edb34e']))
+            rect(x-2,338,64,9,'#90432b');rect(x+3,352,4,30,'#fbf9e1')
+        path('M728 365 L691 335 L705 334 L749 355Z','#b2b7a6')
+        ellipse(751,345,33,34,'#28201a');ellipse(751,345,26,27,'#885b39')
+        ellipse(752,366,41,28,'#afb6a5');ellipse(752,345,34,7,'#6a786d');ellipse(752,337,8,5,'#35241e')
+        for x in range(66,447,112):
+            rect(x,445,13,90,'#4b2918')
+        rect(35,427,410,18,'#482717');rect(35,426,410,6,'#ca8443')
+        for x in (118,266,376):
+            ellipse(x,421,33,5,'#e7d5a4')
+            for k in range(5):ellipse(x+9*(k-2),414-4*(2-abs(k-2)),11,6,'#c28535')
+        for x in (112,1098):
+            ellipse(x,633,70,11,'#805632')
+            rect(x-35,541,13,94,'#49291b');rect(x+24,541,13,94,'#49291b')
+            ellipse(x,537,58,12,'#b77a41')
+    elif scene=='school':
+        rect(0,410,1280,310,'url(#earth)')
+        rect(195,240,895,162,'#ffe2a0');rect(195,365,895,38,'#ac4d36')
+        path('M122 255 L229 170 H1048 L1152 255Z','#aa442b')
+        for i in range(10):rect(225-i*10,173+i*8,831+i*20,3,'#d8783e')
+        rect(140,250,1000,10,'#6d3927')
+        for x in (216,332,448,762,878,994):
+            rect(x,280,77,65,'#376265')
+            for a in range(x+4,x+78,14):rect(a,280,3,65,'#f2d397')
+            rect(x-5,346,87,6,'#f6bc63')
+        for x in range(198,1099,111):rect(x,259,12,144,'#fff0c9')
+        rect(531,225,218,179,'#f5cc7b')
+        path('M493 229 L640 122 L787 229Z','#ffe8b8','#9c4026',13)
+        ellipse(640,185,26,26,'#743a29');ellipse(640,185,22,22,'#fffbe9')
+        path('M640 166 V185 L654 192','none','#343d37',3)
+        rect(578,270,124,133,'#463628');rect(593,280,95,123,'#213d37')
+        for x in (531,728):rect(x,228,20,175,'#fff3ce')
+        for j in range(3):rect(538-j*15,401+j*8,204+j*30,7,'#cc9263')
+        for x in (0,767):
+            rect(x,398,513,72,'#ffdc99');rect(x,394,513,8,'#bc5937')
+            for j in range(0,515,24):rect(x+j,357,5,39,'#27504a')
+            rect(x,364,513,5,'#2c5245')
+        for x in (480,758):
+            rect(x,339,42,139,'#fff2c4');rect(x-5,332,52,12,'#9a4226')
+        for x in (86,1196):grove(x,483,1.48)
+        for x in (240,973):
+            rect(x,474,5,112,'#5a3b21');rect(x+90,474,5,112,'#5a3b21')
+            rect(x-8,483,110,15,'#a35429');rect(x-8,520,110,16,'#6a371a')
+        for x in (95,1182):banana(x,531,.92)
+    elif scene=='forest':
+        rect(0,0,1280,720,'#81af80')
+        for layer in range(3):
+            for x in range(-30,1340,63+layer*45):
+                w=12+layer*10
+                path(f'M{x-w} 510 l{r.randint(-30,30)} -510 h{w} L{x+w} 510Z',['#68996f','#46795a','#265442'][layer])
+                grove(x,r.randint(335,470),r.uniform(.85,1.6))
+        rect(0,435,1280,285,'url(#grass)')
+        path('M525 433 Q409 487 250 498 T80 720 H605 Q178 594 452 541 T556 433Z','#5cb9b2')
+        path('M646 430 Q649 497 770 545 T1157 720 H495 Q555 569 614 525 T615 430Z','url(#earth)')
+        for i in range(80):
+            x=r.randint(66,361);y=r.randint(539,714)
+            ellipse(x,y,r.randint(6,24),1,'#b1e2cc')
+        for x,y in [(70,550),(164,512),(319,492),(423,524),(295,576),(334,632),(420,675),(920,527)]:
+            ellipse(x,y,43,17,'#405a50');ellipse(x-4,y-6,34,15,'#81947a');ellipse(x-6,y-13,23,5,'#acb394')
+        for x in (90,1140):
+            group(x,545,1)
+            path('M-128 26 Q-16 -28 -70 -550 H78 Q-20 -34 137 30 L30 2 L8 54 L-17 -5Z','#503e2a')
+            for j in range(7):path(f'M{-51+j*18} -550 q-45 313 {j*8-20} 530','none','#785837',7)
+            end()
+            banana(x,571,1.2)
+        for x in range(0,1280,132):
+            grove(x,230,r.uniform(.85,1.29))
+            n=r.randint(150,320)
+            path(f'M{x} 0 q-55 90 0 {n} q22 36 0 75','none','#244b29',4)
+        for i in range(110):
+            x=r.choice([r.randint(0,125),r.randint(998,1279)]);y=r.randint(557,745)
+            for dx in (-35,-14,16,32):
+                path(f'M{x} {y} q{dx*.2} -40 {dx} -38 q-3 23 {-dx} 38',r.choice(['#225737','#49842b','#7aaa34']))
     elif scene=='hut_inside':
         rect(0,0,1280,720,'#bd8c58');rect(0,0,1280,110,'#604630');rect(0,490,1280,230,'url(#earth)')
         rect(480,125,290,365,'#789b67');rect(490,135,270,140,'url(#sky)')
@@ -151,22 +315,22 @@ def build(scene):
         for i in range(470):
             x=r.randrange(1280);y=r.randrange(551,690)
             if scene!='road_front' or abs(x-640)<210:ellipse(x,y,r.uniform(1,5),.9,'#b49357')
-        if scene=='poor':house(240,470,1.05)
-        else:house(245,450,1.1);house(1030,425,.8)
-        house(790,355,.35)
+        if scene=='poor':cottage(240,470,1.05,'thatch')
+        elif scene=='mud_house':cottage(250,455,1.31,'thatch');cottage(1020,421,.72,'gable')
+        else:house(245,450,1.1);cottage(1030,425,.8,'gable')
+        cottage(790,355,.35,'thatch')
+        if scene=='mud_house':
+            for a,b in [(386,516),(429,524),(466,510)]:
+                banana(a,b,.34)
+                path(f'M{a-14} {b-4} h28 l-4 23 h-20Z','#433829')
         if scene=='well':
             ellipse(940,505,75,25,'#5c604c');rect(865,440,150,65,'#9a9881');ellipse(940,440,75,26,'#bcb8a0');ellipse(940,440,55,16,'#465d58')
             for x in (870,1010):rect(x,330,12,115,'#6e5035')
             rect(870,330,152,12,'#6e5035');path('M945 342 V444','none','#b49a65',3)
-        if scene=='market':
-            for x in (160,1030):
-                for dx in (-80,80):rect(x+dx,345,9,145,'#725033')
-                path(f'M{x-105} 355 L{x} 295 L{x+105} 355Z','#ad6842');rect(x-90,435,180,14,'#91633d')
-                for j in range(24):ellipse(x+r.uniform(-75,75),r.uniform(416,432),8,6,r.choice(['#d1a642','#789143','#b96738']))
         for i in range(450):
             x=r.choice([r.uniform(0,200),r.uniform(1080,1280)]);y=r.uniform(480,720)
             path(f'M{x:.1f} {y:.1f} l-4 -9 m4 9 l5 -12','none','#58763b',1.5)
-    if scene not in ('field','hut_inside'):
+    if scene not in ('field','hut_inside','school','tea_shop','forest','market'):
         grove(5,471,1.37);grove(1240,437,1.21)
         banana(414,458,.85);banana(902,441,.93)
         for x,y,z in [(65,470,1.05),(1180,450,1.1),(380,365,.65),(900,360,.6)]:palm(x,y,z)

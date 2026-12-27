@@ -3,6 +3,96 @@ import math
 from gami_animals import reserve,layout as animal_layout
 from gami_life import layout as people_layout
 
+def depth_step(t,origin,action,scale_at):
+    from motion import pose,walk_progress,ik
+    start,end,mode,target=action
+    x,y=origin
+    distance=target[1]-y
+    direction=1 if distance>0 else -1
+    yaw=0 if direction>0 else 180
+    view='front' if direction>0 else 'back'
+    progress=walk_progress(t,start,end)
+    cy=y+distance*progress
+    z=scale_at(cy)
+    # Lock the number of strides for the entire shot, even as perspective changes.
+    steps=max(4,round(abs(distance)/(23 if mode=='run' else 18)))
+    phase=progress*steps
+    feet=[]
+    for i in range(2):
+        last=2*math.floor((phase-i)/2)+i
+        def landing(k):
+            return y+distance*(0 if k<0 else 1 if k>=steps-2 else (k+1.43)/steps)
+        u=min(1,phase-last)
+        ground=landing(last-2)+(landing(last)-landing(last-2))*u*u*(3-2*u)
+        lift=10*math.sin(math.pi*u)**2
+        feet.append((x+(2*i-1)*16*direction*scale_at(ground)/z,cy+(ground-cy)/z-lift))
+    p=pose(x,cy,yaw,yaw,t)
+    p.update(view=view,head_view=view,depth_knees={},motion='depth_walk')
+    hip=max(f[1] for f in feet)-87
+    for name in ('head','neck','shoulder','hip'):
+        a,b=p[name];p[name]=(a,b+hip-p['hip'][1])
+    for i,(fx,fy) in enumerate(feet):
+        leg=p['legs'][i];root=(leg['root'][0],hip)
+        knee,ankle,_=ik(root,(fx,fy-10),40,38,(2*i-1,0))
+        leg.update(root=root,joint=knee,end=ankle,foot=(fx,fy),planted=(phase-i)%2>=1)
+        p['depth_knees'][i]=((fx+root[0])/2,knee[1])
+        arm=p['arms'][i];ax,ay=arm['root'];ay+=hip-cy+87.8
+        arm['root']=(ax,ay)
+        swing=math.sin(math.pi*phase)*(2*i-1)
+        arm['joint'],arm['end'],_=ik((ax,ay),(ax+direction*(2*i-1)*6,ay+62+11*swing),38,38,(2*i-1,0))
+    p['feet']=feet;p['hands']=[a['end'] for a in p['arms']]
+    return p
+
+def tea_pose(p,t,cues,role,sign):
+    from motion import pose,ik,ease
+    x,y=p['x'],p['y']
+    yaw=90 if sign==1 else 270
+    body=pose(x,y+36,yaw,yaw,t)
+    p.update({k:body[k] for k in ('head','neck','shoulder','hip','lean','arms','legs','yaw')})
+    p.update(view='right' if sign==1 else 'left',motion='seated',depth_knees={},seated=sign,hand_poses={})
+    # Sip on a listening beat. Keep the rim clear during this actor's lines.
+    sip=0
+    for q in cues:
+        if q['speaker'] in ('narrator',role) or not q['start']<=t<q['end']:continue
+        u=(t-q['start'])/max(.01,q['end']-q['start'])
+        sip=ease(u,.08,.42)-ease(u,.62,.94)
+    near=1 if sign>0 else 0
+    for i,leg in enumerate(p['legs']):
+        a,b=leg['root'];foot=(a+sign*(36 if i==near else 46),y)
+        knee,end,_=ik((a,b),(foot[0],y-10),40,38,(sign,-1))
+        leg.update(joint=knee,end=end,foot=foot,planted=True)
+        arm=p['arms'][i];ax,ay=arm['root']
+        goal=(x+sign*(45-32*sip),p['head'][1]+63-39*sip) if i==near else (x+sign*31,y-60)
+        arm['joint'],arm['end'],_=ik((ax,ay),goal,38,38,(-sign,1))
+    p['hand_poses'][near]='grip'
+    p['cup']=(*p['arms'][near]['end'],sign,sip,t)
+    p['head_angle']=-sign*.10*sip
+    p['feet']=[leg['foot'] for leg in p['legs']]
+    p['hands']=[a['end'] for a in p['arms']]
+
+def stool(c,p):
+    c.save();c.translate(p['x'],p['y']);c.scale(p['seated'],1)
+    c.set_source_rgb(.30,.145,.062)
+    for x in (-24,16):c.rectangle(x,-42,7,44)
+    c.rectangle(-25,-18,45,5);c.rectangle(-32,-105,7,66);c.fill()
+    c.set_source_rgb(.62,.33,.13);c.rectangle(-32,-49,64,9);c.fill()
+    c.restore()
+
+def teacup(c,cup):
+    x,y,sign,sip,t=cup
+    c.save();c.translate(x,y);c.scale(sign,1);c.rotate(.41*sip)
+    c.set_line_width(2.8);c.set_source_rgb(.98,.91,.70)
+    c.arc(1,0,5,0,math.tau);c.stroke()
+    c.move_to(3,-9);c.line_to(23,-9);c.line_to(20,8);c.line_to(6,8);c.close_path()
+    c.fill_preserve();c.set_source_rgb(.25,.20,.14);c.set_line_width(1);c.stroke()
+    c.set_source_rgb(.07,.46,.48);c.rectangle(5,-4,16,3);c.fill()
+    c.set_source_rgb(.49,.24,.07);c.rectangle(5,-9,16,2);c.fill()
+    for j in range(2):
+        xx=10+j*6
+        c.move_to(xx,-11);c.rel_curve_to(6*math.sin(t*4+j),-6,-6,-10,0,-17)
+        c.set_source_rgba(1,1,.95,.62*(1-sip));c.stroke()
+    c.restore()
+
 def route_pose(daily,sc,t,cues,p,role):
     routes=sorted((r for r in sc.get('gami_routes',[]) if r['role']==role),key=lambda r:r['line'])
     if not routes:return p
@@ -20,7 +110,15 @@ def route_pose(daily,sc,t,cues,p,role):
     def scale_at(y):return model_scale*max(.58,min(1.15,1+(y-625)/420))
     origin=tuple(routes[0]['from'])
     # Use the same perspective scale in the inverse-kinematics and paint transforms.
-    q=daily.improved_motion.at(t,origin,actions,p['view'],scale_fn=scale_at,width=width)
+    q=None
+    previous=origin
+    for action in actions:
+        start,end,mode,target=action
+        if start<=t<end and previous[0]==target[0] and previous[1]!=target[1]:
+            q=depth_step(t,previous,action,scale_at)
+            break
+        previous=target
+    if q is None:q=daily.improved_motion.at(t,origin,actions,p['view'],scale_fn=scale_at,width=width)
     for key in ('female','palette','mouth','happy','body_width','design_role','appearance','face_time','royal','hand_poses'):
         if key in p:q[key]=p[key]
     q['scale']=scale_at(q['y'])
@@ -59,13 +157,14 @@ def gaze(ps,t,cues):
                 turn*=u*u*(3-2*u)
             p['head_yaw']=(base+turn)%360
 
-def field_pose(p,farmer,t,cues):
+def field_pose(p,farmer,t,cues,working_start=False):
     from gami_world import bund_y
     from motion import ease,pose
     import copy
     p=copy.deepcopy(p)
     moving=p.get('motion') in ('walk','run','depth_walk','turn','pivot')
     arrival=max((q['end'] for q in cues if q['speaker']=='narrator' and q['start']<.5),default=2.5)
+    if working_start:arrival=-1.83
     entry=ease(t,arrival+.32,arrival+1.38) if farmer and not moving else 0.
     x=p['x'];ground=bund_y(x)+entry*48
     dy=ground-p['y']
@@ -206,15 +305,19 @@ def install(series):
                 fade=min(1,max(0,(t-shot['start'])/.6),max(0,(shot['end']-t)/.6))
                 pan=max(-12,min(12,(640-sx)*.08))*u*fade*fade*(3-2*fade)
         c.translate(640+pan,580);c.scale(z,z);c.translate(-640,-580)
+        if sc.get('seated'):
+            c.translate(640,527);c.scale(1.48,1.48);c.translate(-640,-527)
         gami_world.paint(daily,c,sc,t,period,weather)
         village_animals.ACTIVE_EVENTS=sc.get('_animal_events',())
         daily.fact_visual(c,sc,t,cues)
         ps=daily.people(sc,t,cues)
         ps={n:route_pose(daily,sc,t,cues,p,n) for n,p in ps.items()}
         if sc['env']=='field':
-            ps={n:field_pose(p,n=='farmer',t,cues) for n,p in ps.items()}
+            ps={n:field_pose(p,n=='farmer',t,cues,sc.get('working_start',False)) for n,p in ps.items()}
         for role,p in ps.items():
-            if role=='farmer':hoe(p)
+            if role in sc.get('seated',[]):
+                tea_pose(p,t,cues,role,1 if p['x']<=640 else -1)
+            elif role=='farmer' and sc['env']=='field':hoe(p)
         gaze(ps,t,cues)
         for event in sc.get('comedy',[]):
             if event['action'] not in ('startle','laugh') or event['role'] not in ps:continue
@@ -232,8 +335,9 @@ def install(series):
         # blink out or change size when an actor crosses the stage.
         if '_gami_population' not in sc:
             occupied=reserve(sc)
-            animals=animal_layout(sc,occupied)
-            extras=people_layout(sc,occupied)
+            site=dict(sc,env=sc.get('gami_location',sc['env']))
+            animals=animal_layout(site,occupied)
+            extras=people_layout(site,occupied)
             sc['_gami_population']=(animals,extras)
         animals,extras=sc['_gami_population']
         entries=[(a[2],0,a) for a in animals]
@@ -247,9 +351,11 @@ def install(series):
             role,p=item;x,y=p['x'],p['y'];z=p['scale']
             c.save();c.translate(x,y);c.scale(z*p['body_width'],z);c.translate(-x,-y)
             render_p=dict(p,legs=[dict(leg,joint=p.get('depth_knees',{}).get(i,leg['joint'])) for i,leg in enumerate(p['legs'])])
+            if 'seated' in render_p:stool(c,render_p)
             if 'hoe' in render_p:paint_hoe(c,render_p)
             gami_cast.draw(c,render_p,role)
             story_acting.face_overlay(c,render_p)
+            if 'cup' in render_p:teacup(c,render_p['cup'])
             if p.get("gami_work"):water_contact(c,p)
             c.restore()
         if sc['env']!='hut_inside':daily.nature.lighting(c,period,weather,t)

@@ -10,7 +10,7 @@ def main():
     try:
         if os.environ.get('SERIES_SHORT_SAMPLE')=='1':
             before='picks=[(0,0),(0,1),(1,0)]'
-            after="picks=sorted({(i,j) for i,sc in enumerate(scenes) for j in (set(range(min(3 if sc['env']=='field' else 2,len(sc['rows'])))) | {r['line'] for r in sc.get('gami_routes',[])})})"
+            after="picks=sorted({(i,j) for i,sc in enumerate(scenes) for j in (set(range(min(3 if sc.get('gami_location') in ('field','tea_shop') else 2,len(sc['rows'])))) | {r['line'] for r in sc.get('gami_routes',[])})})"
             if before not in source:raise RuntimeError('Pinned preview selector changed')
             renderer.write_text(source.replace(before,after))
         report.unlink(missing_ok=True)

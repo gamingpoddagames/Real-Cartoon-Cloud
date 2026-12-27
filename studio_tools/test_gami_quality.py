@@ -45,7 +45,22 @@ class FieldContactTests(unittest.TestCase):
 
     def check_rig(self):
         from motion import pose
-        from gami_art import field_pose,hoe
+        from gami_art import field_pose,hoe,tea_pose,depth_step
+        p=pose(550,625,90,90,0)
+        self.assertTrue(field_pose(p,True,0,[],True)['gami_work'])
+        cues=[dict(speaker='villager',start=0,end=4)]
+        for sign,role in [(1,'farmer'),(-1,'villager')]:
+            tea_pose(p,2,cues,role,sign)
+            self.assertEqual(p['cup'][3],int(role=='farmer'))
+        for y,dest,view in [(425,660,'front'),(660,448,'back')]:
+            supervisor=Supervisor()
+            for frame in range(96):
+                scale=lambda y:max(.58,1+(y-625)/420)
+                q=depth_step(frame/24,(640,y),(0,4,'walk',(640,dest)),scale)
+                q.update(body_width=1,scale=scale(q['y']))
+                self.assertEqual(q['view'],view)
+                supervisor.pose('villager',q,frame/24,view)
+            self.assertFalse(supervisor.errors)
         from gami_world import bund_y
         for yaw in (0,90,180,270):
             for frame in range(168):

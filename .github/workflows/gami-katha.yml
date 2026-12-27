@@ -45,7 +45,7 @@ jobs:
           python studio_tools/gami_artwork_backend.py --backend inkscape --svg-dir gami_svg --output gami_artwork
       - name: Verify artwork files
         run: |
-          for scene in field mud_house poor road_side road_front well market hut_inside; do test -s "gami_artwork/$scene.png" || exit 1; done
+          for scene in tea_shop school forest field mud_house poor road_side road_front well market hut_inside; do test -s "gami_artwork/$scene.png" || exit 1; done
       - uses: actions/upload-artifact@v4
         with:
           name: gami-blender-artwork

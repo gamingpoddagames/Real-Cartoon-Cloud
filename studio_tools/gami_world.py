@@ -16,7 +16,7 @@ def artwork(env):
 
 def paint(daily,c,sc,t,period,weather):
     env=sc['env'];variant=sc.get('_variant',0)
-    image=artwork(env)
+    image=artwork(sc.get('gami_location',env))
     if image is not None:
         c.save();c.scale(1280/image.get_width(),720/image.get_height());c.set_source_surface(image,0,0);c.paint();c.restore()
     elif env=='field':
@@ -39,6 +39,17 @@ def paint(daily,c,sc,t,period,weather):
             c.set_source_rgba(.98,1,.86,.23+.22*math.sin(phase))
             c.set_line_width(1.4)
             c.move_to(x+4*math.sin(phase),y);c.rel_line_to(9+6*math.cos(phase),0);c.stroke()
+        c.restore()
+    if sc.get('gami_location')=='forest':
+        import math
+        c.save()
+        for j in range(52):
+            u=(j*.618+t*.145)%1
+            y=450+u*245
+            x=190+315*(1-u)**3+68*math.sin(j*34)
+            if y<500:x=497-(y-450)*2+34*math.sin(j*34)
+            c.set_source_rgba(.84,1,.95,.65*math.sin(math.pi*u))
+            c.set_line_width(1.5);c.move_to(x,y);c.rel_line_to(13+6*math.sin(j),-2);c.stroke()
         c.restore()
     daily.nature.motion(c,env,t,period,weather)
 
