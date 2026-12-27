@@ -8,8 +8,7 @@
     "story_type": "traditional_folktale",
     "folk_key": "andare-ate-kings-sugar",
     "sources": [
-      "https://archive.roar.media/sinhala/main/identities/legendary-lankan-comedian-cum-poet-andare?p=126558",
-      "https://www.malkakulu.com/2011/11/blog-post_8503.html"
+      "User-requested adaptation of the traditional Andare sugar folktale; expanded dialogue and travel scenes are original."
     ],
     "series_approved": true,
     "thumbnail_scene": 7,
@@ -119,7 +118,7 @@
         ]
       },
       {
-        "env": "field",
+        "env": "road_side",
         "cast": [
           "andare",
           "villager"
