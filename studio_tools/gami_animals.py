@@ -53,7 +53,7 @@ def paint(c,a,t):
     if kind=='cow':return organic_cow(c,x,y,t,face,z)
     elif kind=='goat':kwargs['graze']=.30+.24*math.sin(t*.8)**2
     elif kind=='dog':kwargs['sniff']=.15+.18*math.sin(t*.9)**2
-    if kind=='rooster':original.chicken(c,x,y,t,rooster=True,**kwargs)
+    if kind in ('chicken','rooster'):return feeding_bird(c,x,y,t,face,z,kind=='rooster')
     else:getattr(original,kind)(c,x,y,t,**kwargs)
 
 def organic_cow(c,x,y,t,face,scale):
@@ -118,3 +118,28 @@ def organic_cow(c,x,y,t,face,scale):
     el(c,26,18,3,2.4,'#705044')
     curve(c,[('M',14,25),('Q',21,29+1.5*math.sin(t*3.4),28,26)],E,1.2)
     c.restore();c.restore()
+
+def feeding_bird(c,x,y,t,face,z,rooster=False):
+    from andare_adult import sh,el
+    from gami_cast import grad,curve
+    phase=(t+x*.013)%4.4
+    step=phase<1.2
+    x+=face*12*math.sin(phase*math.pi/1.2) if step else 0
+    dip=0 if step else math.sin((phase-1.2)*math.pi*1.6)**6
+    c.save();c.translate(x,y);c.scale(face*z,z)
+    el(c,0,1,24,4,'#766347')
+    for i in (-1,1):
+        dx=i*5+(3*math.sin(t*12+i) if step else 0)
+        curve(c,[('M',i*7,-17),('L',dx,-3),('L',dx+7,0)],'#a77a38',2)
+    body='#a85c32' if rooster else '#d5b18a'
+    sh(c,[('M',-14,-24),('Q',-32,-48,-38,-43),('Q',-33,-20,-16,-14),('Z',)],'#70462e',None)
+    el(c,0,-23,23,16,body,'#67432e',1)
+    el(c,-5,-24,14,9,'#93623e','#67432e',.7)
+    hx=20+13*dip;hy=-43+37*dip
+    curve(c,[('M',12,-27),('Q',22,-30,hx,hy)],body,13)
+    el(c,hx,hy,8,8,body,'#67432e',.8)
+    el(c,hx+3,hy-2,1.5,1.5,'#241d16')
+    sh(c,[('M',hx+6,hy-1),('L',hx+14-4*dip,hy+2+5*dip),('L',hx+5,hy+4),('Z',)],'#dba342',None)
+    if rooster:
+        for j in range(3):el(c,hx-4+j*3,hy-8,2.5,4,'#b8372d')
+    c.restore()
