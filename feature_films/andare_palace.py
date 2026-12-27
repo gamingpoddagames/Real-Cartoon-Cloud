@@ -4,7 +4,8 @@ from math import sin,cos,pi
 import numpy as np
 import multiprocessing as mp
 import subprocess as sp
-import random, wave, sys
+import random, wave, sys, os, unicodedata
+from voice_studio_v4 import role_voice
 from pathlib import Path
 FPS=24
 SECONDS=18
@@ -13,7 +14,7 @@ DIALOGUE=[
 (.75,3.06,0,'kal16',1.09,'Your Majesty, what is that?', 'දේවයන් වහන්ස, මේ මොනවාද?'),
 (3.3,5.65,1,'rms',.92,'Just sand. Nothing but sand.', 'වැලි, අන්දරේ. නිකම්ම වැලි.'),
 (8.18,10.25,1,'rms',.98,'Stop! That is my sugar!', 'නවත්තනු! ඔය මගේ සීනි!'),
-(10.65,14.48,0,'kal16',1.09,'Your Majesty, where can I buy this delicious sand?', 'දේවයන් වහන්ස, මෙච්චර රස වැලි ගන්න තියෙන්නේ කොහෙද?')]
+(10.65,14.48,0,'kal16',1.09,'Your Majesty, where can I buy this delicious sand?', 'දේවයන් වහන්ස, මේ තරම් රස වැලි ගන්න තියෙන්නේ කොහේද?')]
 def score():
     sr=24000
     t=np.arange(SECONDS*sr)/sr
@@ -25,10 +26,20 @@ def score():
     for j,(a,b,who,voice,speed,line,sub) in enumerate(DIALOGUE):
         a+=INTRO
         b+=INTRO
-        cmd=['ffmpeg','-v','error','-f','lavfi','-i',f"flite=text='{line}':voice={voice}",'-af',f'aresample=24000,asetrate={round(sr*speed)},aresample=24000','-f','s16le','-']
+        sub=unicodedata.normalize('NFC',sub)
+        wav=Path(f'sinhala-line-{j}.wav')
+        role_voice(sub,'king' if who else 'andare',wav, 'angry' if j==2 else 'talk')
+        cmd=['ffmpeg','-v','error','-i',str(wav),'-ar','24000','-ac','1','-f','s16le','-']
         v=np.frombuffer(sp.check_output(cmd),'<i2').astype(float)
         v*=.74/max(abs(v))
-        if len(v)>(b-a)*sr:v=np.interp(np.linspace(0,len(v)-1,int((b-a)*sr)),np.arange(len(v)),v)
+        if len(v)>(b-a)*sr:
+            factor=len(v)/((b-a)*sr)
+            filters=[]
+            while factor>2:filters.append('atempo=2');factor/=2
+            filters.append(f'atempo={factor:.6f}')
+            v=np.frombuffer(sp.check_output(['ffmpeg','-v','error','-i',str(wav),'-af',','.join(filters),'-ar','24000','-ac','1','-f','s16le','-']),'<i2').astype(float)
+            v=v[:int((b-a)*sr)]
+            v*=.74/max(abs(v))
         a0=round(a*sr)
         track[a0:a0+len(v)]+=v
         for k in range(int(a*FPS),int(b*FPS)+1):
@@ -36,7 +47,7 @@ def score():
         captions=[(a,b,sub)]
         if j==3:
             split=a+.47*len(v)/sr
-            captions=[(a,split,'දේවයන් වහන්ස, මෙච්චර රස වැලි'),(split,b,'ගන්න තියෙන්නේ කොහෙද?')]
+            captions=[(a,split,'දේවයන් වහන්ස, මේ තරම් රස වැලි'),(split,b,'ගන්න තියෙන්නේ කොහේද?')]
         for start,end,caption in captions:
             subs.append(f'{len(subs)+1}\n{timestamp(start)} --> {timestamp(end)}\n{caption}\n')
     Path('andare.srt').write_text('\n'.join(subs),encoding='utf8')
@@ -423,7 +434,7 @@ if __name__=='__main__':
     lips=score()
     bg=Court(0,seed=67)
     bg.palace()
-    style='FontName=Noto Sans Sinhala,FontSize=12,Bold=1,Outline=2,Shadow=1,MarginV=12,MarginL=35,MarginR=35'
+    style='FontName=Noto Sans Sinhala,FontSize=12,Bold=0,Outline=2,Shadow=1,MarginV=12,MarginL=35,MarginR=35'
     cmd='ffmpeg -loglevel error -y -f rawvideo -pix_fmt bgra -s 1920x1080 -r 24 -i - -i andare.wav -vf'.split()+["subtitles=andare.srt:force_style='"+style+"'"]+'-c:v libx264 -threads 4 -preset veryfast -crf 16 -pix_fmt yuv420p -c:a aac -b:a 160k -movflags +faststart Andare-Side-Walk.mp4'.split()
     with mp.get_context('fork').Pool(4) as pool,sp.Popen(cmd,stdin=sp.PIPE) as enc:
         for data in pool.imap(frame,range(SECONDS*FPS)):enc.stdin.write(data)
