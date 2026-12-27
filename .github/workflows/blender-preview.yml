@@ -1,0 +1,24 @@
+name: Blender V3 preview
+on:
+  push:
+    branches: [blender-engine-v3]
+  workflow_dispatch:
+jobs:
+  preview:
+    runs-on: ubuntu-22.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y blender xvfb libgl1-mesa-dri
+      - name: Render prototype
+        working-directory: blender_engine
+        run: |
+          PYTHONPATH="$PWD" xvfb-run -a blender -b --python-exit-code 1 --python build_preview.py
+          test -s /tmp/engine-v3-preview.mp4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Blender-V3-preview
+          path: |
+            /tmp/engine-v3-preview.blend
+            /tmp/engine-v3-preview.mp4
+          if-no-files-found: error
