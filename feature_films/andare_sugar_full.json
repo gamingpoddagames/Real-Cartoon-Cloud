@@ -1,0 +1,525 @@
+{
+  "andare": {
+    "id": "andare-sugar-full-scene",
+    "title": "අන්දරේ සීනි කෑ හැටි",
+    "english_title": "ANDARE AND THE KING'S SUGAR",
+    "genre": "andare folklore",
+    "category": "andare",
+    "story_type": "traditional_folktale",
+    "folk_key": "andare-ate-kings-sugar",
+    "sources": [
+      "https://archive.roar.media/sinhala/main/identities/legendary-lankan-comedian-cum-poet-andare?p=126558",
+      "https://www.malkakulu.com/2011/11/blog-post_8503.html"
+    ],
+    "series_approved": true,
+    "thumbnail_scene": 7,
+    "scenes": [
+      {
+        "env": "mud_house",
+        "cast": [
+          "andare",
+          "wife"
+        ],
+        "positions": [
+          350,
+          920
+        ],
+        "motion": {
+          "andare": [
+            [
+              115,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  350,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "උදෑසන ගමේ කුරුල්ලෝ ගී ගයද්දී අන්දරේ රජවාසලට යන්න සූදානම් වුණා.",
+            "act": "talk",
+            "en": "sugar-0-0",
+            "laugh": []
+          },
+          {
+            "n": "wife",
+            "si": "අදත් රජතුමාට විහිළු කියන්නද යන්නේ?",
+            "act": "talk",
+            "en": "sugar-0-1",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "ඔව්, හවසට ආපහු එන්නම්.",
+            "act": "talk",
+            "en": "sugar-0-2",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "road_side",
+        "cast": [
+          "andare",
+          "villager"
+        ],
+        "positions": [
+          750,
+          1000
+        ],
+        "motion": {
+          "andare": [
+            [
+              100,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  750,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "අන්දරේ ගමේ පාර දිගේ හෙමින් ඇවිදගෙන ගියා.",
+            "act": "talk",
+            "en": "sugar-1-0",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "සුබ උදෑසනක් අන්දරේ!",
+            "act": "talk",
+            "en": "sugar-1-1",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "ඔබටත් සුබ උදෑසනක්!",
+            "act": "talk",
+            "en": "sugar-1-2",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "field",
+        "cast": [
+          "andare",
+          "villager"
+        ],
+        "positions": [
+          750,
+          1000
+        ],
+        "motion": {
+          "andare": [
+            [
+              100,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  750,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "කුඹුරු පසු කරමින් අන්දරේ මාලිගාව දෙසට ගියා.",
+            "act": "talk",
+            "en": "sugar-2-0",
+            "laugh": []
+          },
+          {
+            "n": "villager",
+            "si": "අද මාලිගාවේ ලොකු වැඩක් තියෙනවාලු.",
+            "act": "talk",
+            "en": "sugar-2-1",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "එහෙනම් මමත් ගිහින් බලන්නම්.",
+            "act": "talk",
+            "en": "sugar-2-2",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "road_side",
+        "cast": [
+          "andare",
+          "guard"
+        ],
+        "positions": [
+          750,
+          1000
+        ],
+        "motion": {
+          "andare": [
+            [
+              100,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  750,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "මාලිගාවට යන මාර්ගයේ මුර සෙබළෙක් සිටියා.",
+            "act": "talk",
+            "en": "sugar-3-0",
+            "laugh": []
+          },
+          {
+            "n": "guard",
+            "si": "අන්දරේ, රජතුමා ඔබ එනතුරු බලා සිටිනවා.",
+            "act": "talk",
+            "en": "sugar-3-1",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "හොඳයි, මම දැන්ම යන්නම්.",
+            "act": "talk",
+            "en": "sugar-3-2",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "court",
+        "cast": [
+          "andare",
+          "king"
+        ],
+        "positions": [
+          350,
+          1010
+        ],
+        "motion": {
+          "andare": [
+            [
+              100,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  350,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "අන්දරේ රජ සභාවට ඇතුළු වී රජතුමාට ආචාර කළා.",
+            "act": "talk",
+            "en": "sugar-4-0",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "අවසරයි දේවයන් වහන්ස.",
+            "act": "talk",
+            "en": "sugar-4-1",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "එන්න අන්දරේ. අද අපට වැඩ ගොඩක් තියෙනවා.",
+            "act": "talk",
+            "en": "sugar-4-2",
+            "laugh": []
+          }
+        ]
+      },
+      {
+        "env": "court",
+        "cast": [
+          "andare",
+          "king"
+        ],
+        "positions": [
+          420,
+          1010
+        ],
+        "motion": {},
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "මාලිගාවේ සුදු සීනි වියළන්න දමා තිබුණා. අන්දරේ ඒ දෙස පුදුමයෙන් බැලුවා.",
+            "act": "talk",
+            "en": "sugar-5-0",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "දේවයන් වහන්ස, මේ සුදු පාටට තියෙන්නේ මොනවාද?",
+            "act": "talk",
+            "en": "sugar-5-1",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "ඒ වැලි අන්දරේ. ඒවාට අත තියන්න එපා.",
+            "act": "talk",
+            "en": "sugar-5-2",
+            "laugh": []
+          }
+        ],
+        "sugar": {
+          "at": [
+            650,
+            510
+          ],
+          "amount": 1
+        }
+      },
+      {
+        "env": "court",
+        "cast": [
+          "andare",
+          "son"
+        ],
+        "positions": [
+          430,
+          850
+        ],
+        "motion": {},
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "රජතුමා එතැනින් ගිය පසු අන්දරේ තම පුතා කැඳවා ගත්තා.",
+            "act": "talk",
+            "en": "sugar-6-0",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "පුතේ, මම කියන විදිහට කරන්න.",
+            "act": "talk",
+            "en": "sugar-6-1",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "හොඳයි තාත්තේ.",
+            "act": "talk",
+            "en": "sugar-6-2",
+            "laugh": []
+          }
+        ],
+        "sugar": {
+          "at": [
+            650,
+            510
+          ],
+          "amount": 1
+        }
+      },
+      {
+        "env": "court",
+        "cast": [
+          "andare",
+          "son",
+          "king"
+        ],
+        "positions": [
+          430,
+          850,
+          1100
+        ],
+        "motion": {},
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "දෙන්නා සීනි කන්න පටන් ගත්තා.",
+            "act": "talk",
+            "en": "sugar-7-0",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "අනේ පුතේ, අපිට දැන් ඉතින් වැලි කන්න තමයි වෙන්නේ!",
+            "act": "talk",
+            "en": "sugar-7-1",
+            "laugh": []
+          },
+          {
+            "n": "son",
+            "si": "අනේ තාත්තේ!",
+            "act": "talk",
+            "en": "sugar-7-2",
+            "laugh": []
+          },
+          {
+            "n": "king",
+            "si": "නවත්තනු! ඔය මගේ සීනි!",
+            "act": "angry",
+            "en": "sugar-7-3",
+            "laugh": []
+          }
+        ],
+        "sugar": {
+          "at": [
+            650,
+            510
+          ],
+          "amount": 1,
+          "eat": [
+            0,
+            2
+          ]
+        }
+      },
+      {
+        "env": "court",
+        "cast": [
+          "andare",
+          "king",
+          "son"
+        ],
+        "positions": [
+          430,
+          1050,
+          760
+        ],
+        "motion": {},
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "king",
+            "si": "අන්දරේ, මොකද මේ කරන්නේ?",
+            "act": "talk",
+            "en": "sugar-8-0",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "දේවයන් වහන්ස, ඔබතුමා කිව්වේ මේ වැලි කියලා නේද?",
+            "act": "talk",
+            "en": "sugar-8-1",
+            "laugh": []
+          },
+          {
+            "n": "narrator",
+            "si": "අන්දරේගේ උපාය තේරුණු රජතුමාට සිනහ ගියා.",
+            "act": "talk",
+            "en": "sugar-8-2",
+            "laugh": []
+          }
+        ],
+        "sugar": {
+          "at": [
+            650,
+            510
+          ],
+          "amount": 0.08
+        }
+      },
+      {
+        "env": "mud_house",
+        "cast": [
+          "andare",
+          "wife"
+        ],
+        "positions": [
+          350,
+          920
+        ],
+        "motion": {
+          "andare": [
+            [
+              115,
+              625
+            ],
+            [
+              [
+                0,
+                [
+                  350,
+                  625
+                ]
+              ]
+            ]
+          ]
+        },
+        "ambient_extras": false,
+        "rows": [
+          {
+            "n": "narrator",
+            "si": "හවස් වෙද්දී අන්දරේ නැවත ගෙදර ආවා.",
+            "act": "talk",
+            "en": "sugar-9-0",
+            "laugh": []
+          },
+          {
+            "n": "wife",
+            "si": "අද මාලිගාවේ මොකද වුණේ?",
+            "act": "talk",
+            "en": "sugar-9-1",
+            "laugh": []
+          },
+          {
+            "n": "andare",
+            "si": "අද නම් වැලිත් හරිම රසයි!",
+            "act": "talk",
+            "en": "sugar-9-2",
+            "laugh": []
+          },
+          {
+            "n": "narrator",
+            "si": "අන්දරේගේ කතාව අසා බිරිඳත් සිනාසුණා.",
+            "act": "talk",
+            "en": "sugar-9-3",
+            "laugh": []
+          }
+        ]
+      }
+    ]
+  }
+}
