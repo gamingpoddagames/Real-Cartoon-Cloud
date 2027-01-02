@@ -27,6 +27,9 @@ def main():
     quality = load(root / "gami_quality.json")
 
     assert story.get("series_profile") == "gami", "Selected story is not a Gami episode"
+    assert story.get("id") == "gami-lost-purse", "Unexpected Gami episode; review story selection"
+    assert len(story["scenes"]) == 8 and sum(len(scene["rows"]) for scene in story["scenes"]) == 27
+    assert all(scene.get("gami_location") for scene in story["scenes"]), "Gami location metadata missing"
     assert verification["id"] == story["id"] == metadata["story_id"]
     assert verification["dialogue_language"] == "si-LK"
     assert verification["subtitle_style"] == "verified_sinhala_unicode_v3"
