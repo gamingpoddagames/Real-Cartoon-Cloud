@@ -1,4 +1,5 @@
 name: Render Gami Katha final episode
+# Full artwork generation is required before the final video render.
 
 on:
   push:
