@@ -300,3 +300,12 @@ jobs:
             cartoon/forest2d/gami_repair_history.json
           compression-level: 0
           if-no-files-found: error
+
+  publish-gami:
+    needs: render
+    if: ${{ inputs.mode == 'final' && inputs.kind == 'gami' }}
+    uses: ./.github/workflows/publish-gami-social.yml
+    with:
+      render_run_id: ${{ github.run_id }}
+      reviewed: true
+    secrets: inherit
