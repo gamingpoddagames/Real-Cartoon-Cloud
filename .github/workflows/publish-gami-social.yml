@@ -1,6 +1,23 @@
 name: Publish Reviewed Gami Katha to YouTube and Facebook
 
 on:
+  workflow_call:
+    inputs:
+      render_run_id:
+        required: true
+        type: string
+      reviewed:
+        required: true
+        type: boolean
+    secrets:
+      CARTOON_SOURCE_TOKEN:
+        required: true
+      REAL_CARTOON_YOUTUBE_OAUTH_JSON:
+        required: true
+      CARTOON_WORLD_FB_PAGE_ID:
+        required: true
+      CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN:
+        required: true
   workflow_dispatch:
     inputs:
       render_run_id:
