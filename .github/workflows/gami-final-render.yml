@@ -1,9 +1,6 @@
 name: Render Gami Katha final episode
 # Always build the Gami-specific scene artwork before invoking the shared human renderer.
 on:
-  push:
-    branches: [2d-dialogue-preview]
-    paths: ['.github/workflows/gami-final-render.yml']
   workflow_dispatch:
 
 permissions:
