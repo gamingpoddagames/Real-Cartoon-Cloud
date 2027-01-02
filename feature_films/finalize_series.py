@@ -50,6 +50,7 @@ def finish(root,story,kind,motion_checks,checks,scenes,local):
     rows=[r for sc in story['scenes'] for r in sc['rows']]
     assert [(q['speaker'],q['si']) for q in cues]==[(r['n'],r['si']) for r in rows]
     assert all(q['backend']=='voice-studio-v4-piper' and q['language']=='si-LK' and q['end']>q['start'] for q in cues)
+    # Per-scene render checks count every locally aligned dialogue cue; cue-to-script equality is validated above.
     assert checks==sum(len(qs) for qs in local) and motion_checks>0
     with av.open(str(video)) as media:
         stream=media.streams.video[0];audio=media.streams.audio[0]
