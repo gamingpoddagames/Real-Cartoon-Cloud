@@ -31,7 +31,7 @@ class Supervisor:
                     key=(scene,role,i);old=self.previous.get(key)
                     planted=limb.get('planted',False)
                     if old and planted and old[2] and 0<t-old[0]<.15 and p.get('motion') in ('walk','run','depth_walk'):
-                        if math.dist(world,old[1])>4:self.issue('foot_slide',{'role':role,'pixels':round(math.dist(world,old[1]),2)})
+                        if math.dist(world,old[1])>4:self.issue('foot_slide',{'role':role,'scene':scene,'time':round(t,3),'limb':i,'pixels':round(math.dist(world,old[1]),2)})
                     self.previous[key]=(t,world,planted)
     def guidance(self):
         rules={
