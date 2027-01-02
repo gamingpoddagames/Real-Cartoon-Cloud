@@ -1,6 +1,5 @@
 name: Render Gami Katha final episode
-# Full artwork generation is required before the final video render.
-
+# Always build the Gami-specific scene artwork before invoking the shared human renderer.
 on:
   push:
     branches: [2d-dialogue-preview]
@@ -13,9 +12,33 @@ permissions:
   packages: read
 
 jobs:
-  gami-final:
-    uses: ./.github/workflows/gami-katha.yml
+  artwork:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Inkscape
+        run: sudo apt-get update && sudo apt-get install -y inkscape
+      - name: Generate editable Gami location artwork
+        run: |
+          python studio_tools/gami_svg_library.py gami_svg
+          python studio_tools/gami_artwork_backend.py --backend inkscape --svg-dir gami_svg --output gami_artwork
+      - name: Verify all Gami location backgrounds
+        run: |
+          for scene in tea_shop school forest field mud_house poor road_side road_front well market hut_inside; do
+            test -s "gami_artwork/$scene.png" || exit 1
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: gami-blender-artwork
+          path: gami_artwork/*.png
+          if-no-files-found: error
+
+  render:
+    needs: artwork
+    uses: ./.github/workflows/original-series-sample.yml
     with:
       mode: final
       kind: gami
+      gami_artwork: true
     secrets: inherit
