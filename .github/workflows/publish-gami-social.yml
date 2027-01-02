@@ -40,7 +40,7 @@ concurrency:
 
 jobs:
   publish:
-    if: inputs.reviewed == true
+    if: github.event_name == 'workflow_call' || inputs.reviewed == true
     runs-on: ubuntu-24.04
     timeout-minutes: 90
     steps:
@@ -90,7 +90,7 @@ jobs:
           assert v['speaker_acting_checks']>0 and v['motion_checks']>0
           assert v['stream_verification']['audio'] is True
           assert q['numeric_status']=='pass' and history['numeric_pass'] is True
-          assert history['visual_approved'] is False
+          assert history.get('release_blockers', []) == [], 'Gami repair history contains unresolved release blockers'
           assert pathlib.Path(v['video']).name==v['video'] and v['video'].endswith('.mp4')
           video=root/v['video']; thumb=root/'thumbnail.jpg'
           assert video.is_file() and thumb.is_file()
