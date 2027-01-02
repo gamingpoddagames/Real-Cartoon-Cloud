@@ -1,0 +1,31 @@
+name: Gami Katha Production - Render, QC and Auto Publish
+
+on:
+  workflow_dispatch:
+    inputs:
+      sinhala_script:
+        description: Optional natural spoken Sinhala screenplay. Leave blank to use the current Gami story.
+        required: false
+        type: string
+      script_json:
+        description: Optional structured Gami screenplay JSON. Use only if sinhala_script is blank.
+        required: false
+        type: string
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+
+concurrency:
+  group: gami-production-release
+  cancel-in-progress: false
+
+jobs:
+  render-and-release:
+    uses: ./.github/workflows/gami-katha.yml
+    with:
+      mode: final
+      sinhala_script: ${{ inputs.sinhala_script || '' }}
+      script_json: ${{ inputs.script_json || '' }}
+    secrets: inherit
