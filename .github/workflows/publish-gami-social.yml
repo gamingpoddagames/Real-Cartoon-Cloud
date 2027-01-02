@@ -1,0 +1,127 @@
+name: Publish Reviewed Gami Katha to YouTube and Facebook
+
+on:
+  workflow_dispatch:
+    inputs:
+      render_run_id:
+        description: Completed original-final-gami render workflow run ID
+        required: true
+        type: string
+      reviewed:
+        description: Confirm the complete Gami episode was watched and approved
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+  actions: read
+
+concurrency:
+  group: reviewed-feature-publishing
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    if: inputs.reviewed == true
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - name: Download the reviewed Gami render
+        uses: actions/download-artifact@v4
+        with:
+          name: original-final-gami
+          path: movie
+          run-id: ${{ inputs.render_run_id }}
+          github-token: ${{ github.token }}
+
+      - name: Checkout the existing shared social publishers
+        uses: actions/checkout@v4
+        with:
+          repository: gamingpoddagames/Sinhala-Cartoon-Auto
+          path: publishing
+          token: ${{ secrets.CARTOON_SOURCE_TOKEN }}
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+
+      - name: Verify Gami episode, Sinhala audio, artwork and review gates
+        run: |
+          python -m pip install google-api-python-client google-auth google-auth-httplib2 pillow requests requests-toolbelt av imageio-ffmpeg
+          if ! command -v ffmpeg >/dev/null; then
+            mkdir -p "$RUNNER_TEMP/feature-bin"
+            ln -sf "$(python -c 'import imageio_ffmpeg; print(imageio_ffmpeg.get_ffmpeg_exe())')" "$RUNNER_TEMP/feature-bin/ffmpeg"
+            echo "$RUNNER_TEMP/feature-bin" >> "$GITHUB_PATH"
+          fi
+          python - <<'PY'
+          import json, pathlib, os, hashlib, av, subprocess
+          root=pathlib.Path('movie')
+          v=json.loads((root/'verification.json').read_text(encoding='utf-8'))
+          m=json.loads((root/'youtube_metadata.json').read_text(encoding='utf-8'))
+          tm=json.loads((root/'thumbnail_manifest.json').read_text(encoding='utf-8'))
+          q=json.loads((root/'gami_quality.json').read_text(encoding='utf-8'))
+          history=json.loads((root/'gami_repair_history.json').read_text(encoding='utf-8'))
+          assert v['id']==m['story_id']==tm['story_id']
+          assert v.get('series_profile')=='gami' and m.get('series_profile')=='gami'
+          assert m.get('genre_kind')=='rasakatha' and m.get('audience')=='kids'
+          assert v['dialogue_language']=='si-LK'
+          assert v['subtitle_style']=='verified_sinhala_unicode_v3'
+          assert v['character_renderer'] in ('heritage_v2','original_articulated_animals')
+          assert v['duration']>30 and v['scenes']>=3 and v['lines']>=6
+          assert v['speaker_acting_checks']>0 and v['motion_checks']>0
+          assert v['stream_verification']['audio'] is True
+          assert q['numeric_status']=='pass' and history['numeric_pass'] is True
+          assert history['visual_approved'] is False
+          assert pathlib.Path(v['video']).name==v['video'] and v['video'].endswith('.mp4')
+          video=root/v['video']; thumb=root/'thumbnail.jpg'
+          assert video.is_file() and thumb.is_file()
+          with av.open(str(video)) as media:
+              stream=media.streams.video[0]
+              assert (stream.width,stream.height)==(3840,2160)
+              assert float(stream.average_rate)==30 and stream.sample_aspect_ratio==1
+              assert stream.frames==v['stream_verification']['frames']
+              assert len(media.streams.audio)>0
+              assert abs(stream.frames/30-v['duration'])<0.05
+          subprocess.run(['ffmpeg','-v','error','-xerror','-i',str(video),'-map','0:v:0','-map','0:a:0','-f','null','-'],check=True,timeout=1200)
+          from PIL import Image
+          with Image.open(thumb) as im:
+              assert im.format=='JPEG' and im.size==(1280,720)
+              im.verify()
+          assert thumb.stat().st_size<=2*1024*1024
+          assert tm['style']=='original_cast_poster'
+          assert tm['sha256']==hashlib.sha256(thumb.read_bytes()).hexdigest()
+          assert len(m['title'])<=100 and m['title'].strip() and m['description'].strip()
+          assert sum(len(x)+2 for x in m['tags'])<=500
+          with open(os.environ['GITHUB_ENV'],'a',encoding='utf-8') as f:
+              f.write('STORY_ID='+v['id']+'\n')
+          print('Gami episode approved for the shared publisher:',v['id'],flush=True)
+          PY
+
+      - name: Publish the reviewed Gami episode to Real Cartoon YouTube
+        env:
+          REAL_CARTOON_YOUTUBE_OAUTH_JSON: ${{ secrets.REAL_CARTOON_YOUTUBE_OAUTH_JSON }}
+        run: python publishing/tools/real_cartoon_auto_publish.py movie kids
+
+      - name: Publish the same Gami episode to the authorized Cartoon World Facebook Page
+        if: ${{ !cancelled() && success() }}
+        env:
+          CARTOON_WORLD_FB_ENABLED: 'true'
+          CARTOON_WORLD_FB_PAGE_ID: ${{ secrets.CARTOON_WORLD_FB_PAGE_ID }}
+          CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN: ${{ secrets.CARTOON_WORLD_FB_PAGE_ACCESS_TOKEN }}
+        run: |
+          python publishing/tools/cartoon_world_fb_publish.py --selftest
+          python publishing/tools/cartoon_world_fb_publish.py movie
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: gami-social-publication-receipts
+          path: |
+            movie/verification.json
+            movie/youtube_metadata.json
+            movie/thumbnail.jpg
+            movie/youtube_publication.json
+            movie/facebook_publication.json
+          if-no-files-found: warn

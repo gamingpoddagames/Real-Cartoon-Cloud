@@ -229,7 +229,14 @@ jobs:
           from pathlib import Path
           p=Path('series_direction.py')
           s=p.read_text()
-          s=s.replace("    assert story.get('series_approved') is True", """    if story.get('_custom_render'):
+          s=s.replace("    assert story.get('series_approved') is True", """    if story.get('series_profile') == 'gami':
+                  assert 5<=len(story['scenes'])<=12
+                  rows=[r for sc in story['scenes'] for r in sc['rows']]
+                  assert len({r['en'] for r in rows})==len(rows)
+                  assert all(r['si'].strip() for r in rows)
+                  assert all(set(sc['cast']) <= {'farmer','mother','elderwoman','villager','son','girl'} for sc in story['scenes'])
+                  return
+              if story.get('_custom_render'):
                   assert len(story['scenes'])>=2
                   rows=[r for sc in story['scenes'] for r in sc['rows']]
                   assert len({r['en'] for r in rows})==len(rows)
@@ -271,6 +278,9 @@ jobs:
           else
             python render_series.py
           fi
+          if [ "$REQUEST_KIND" = 'gami' ] && [ "$SERIES_TEST" != '1' ]; then
+            python ../../studio-tools/studio_tools/gami_social_package.py
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -281,6 +291,10 @@ jobs:
             !cartoon/forest2d/feature_output/motion_*.mp4
             !cartoon/forest2d/feature_output/sample_*.mp4
             cartoon/forest2d/feature_output/thumbnail.jpg
+            cartoon/forest2d/feature_output/verification.json
+            cartoon/forest2d/feature_output/youtube_metadata.json
+            cartoon/forest2d/feature_output/thumbnail_manifest.json
+            cartoon/forest2d/series_selected.json
             cartoon/forest2d/world_coverage.json
             cartoon/forest2d/feature_output/gami_quality.json
             cartoon/forest2d/gami_repair_history.json
