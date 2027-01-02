@@ -32,6 +32,7 @@ def compile_gami(src):
 # Keep the legacy sound/lighting environment separate from the painted location.
 LOCATIONS={'tea_shop':'hut_inside','school':'road_side','forest':'road_front'}
 def stage(story):
+    if story['id']=='gami-lost-purse':story['thumbnail_scene']=5
     for sc in story['scenes']:
         place=sc['env']
         sc['gami_location']=place

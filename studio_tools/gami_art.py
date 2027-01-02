@@ -421,7 +421,7 @@ def install(series):
         if sc.get('seated'):
             c.translate(640,527);c.scale(1.48,1.48);c.translate(-640,-527)
         if sc.get('wallet') in ('find','return'):
-            c.translate(640,480);c.scale(1.73,1.73);c.translate(-640,-520)
+            c.translate(640,397);c.scale(1.61,1.61);c.translate(-640,-520)
         gami_world.paint(daily,c,sc,t,period,weather)
         village_animals.ACTIVE_EVENTS=sc.get('_animal_events',())
         daily.fact_visual(c,sc,t,cues)
@@ -485,4 +485,10 @@ def install(series):
         c.identity_matrix()
         surface.flush()
         return daily.subtitles.compose(surface,t,cues)
+    old_poster=daily.poster_scene
+    def poster(sc,t,cues):
+        if sc.get('wallet')=='return':
+            return frame(sc,t,cues,'village folklore')
+        return old_poster(sc,t,cues)
+    daily.poster_scene=poster
     series.configure=configure;series.human_frame=frame
