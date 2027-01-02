@@ -271,6 +271,9 @@ jobs:
           else
             python render_series.py
           fi
+          if [ "$REQUEST_KIND" = 'gami' ] && [ "$SERIES_TEST" != '1' ]; then
+            python ../../studio-tools/studio_tools/gami_social_package.py
+          fi
       - uses: actions/upload-artifact@v4
         if: always()
         with:
@@ -281,6 +284,10 @@ jobs:
             !cartoon/forest2d/feature_output/motion_*.mp4
             !cartoon/forest2d/feature_output/sample_*.mp4
             cartoon/forest2d/feature_output/thumbnail.jpg
+            cartoon/forest2d/feature_output/verification.json
+            cartoon/forest2d/feature_output/youtube_metadata.json
+            cartoon/forest2d/feature_output/thumbnail_manifest.json
+            cartoon/forest2d/series_selected.json
             cartoon/forest2d/world_coverage.json
             cartoon/forest2d/feature_output/gami_quality.json
             cartoon/forest2d/gami_repair_history.json
