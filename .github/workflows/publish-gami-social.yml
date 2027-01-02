@@ -1,4 +1,4 @@
-name: Publish Reviewed Gami Katha to YouTube and Facebook
+name: Auto-publish QC-passed Gami Katha to YouTube and Facebook
 
 on:
   workflow_call:
@@ -25,7 +25,7 @@ on:
         required: true
         type: string
       reviewed:
-        description: Confirm the complete Gami episode was watched and approved
+        description: Internal gate set by the successful automated QC render workflow
         required: true
         type: boolean
         default: false
