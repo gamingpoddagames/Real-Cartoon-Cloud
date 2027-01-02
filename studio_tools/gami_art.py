@@ -295,6 +295,89 @@ def water_contact(c,p):
             c.set_source_rgba(.85,1,.93,.9);c.fill()
     c.restore()
 
+def keepsake(c,x,y,z,gift):
+    """A child's folded drawing, revealed again in the last shot."""
+    c.save();c.translate(x,y);c.scale(z,z);c.rotate(-.052)
+    def line(points,col,w=2):
+        c.set_source_rgb(*col);c.set_line_width(w);c.move_to(*points[0])
+        for pt in points[1:]:c.line_to(*pt)
+        c.stroke()
+    def dot(x,y,r,col):
+        c.set_source_rgb(*col);c.arc(x,y,r,0,math.tau);c.fill()
+    ink=(.20,.15,.17)
+    c.set_line_cap(1)
+    c.set_source_rgba(.09,.06,.04,.32);c.rectangle(-78,-56,164,124);c.fill()
+    c.set_source_rgb(1,.965,.8);c.rectangle(-82,-61,164,122);c.fill()
+    line([(0,-60),(0,60)],(.93,.85,.67),.8)
+    for j in range(4):
+        line([(-73,41+j*2),(-38,38+j*2),(9,42+j*2),(73,37+j*2)],(.39,.65,.22),1.3)
+    dot(-47,-32,16,(1,.69,.03))
+    for a,b in [(5,-40),(29,-28),(63,-39),(-18,-19)]:
+        line([(a-4,b),(a+4,b)],(.98,.54,.03))
+        line([(a,b-4),(a,b+4)],(.98,.54,.03))
+    for j,(a,b,col) in enumerate([(-35,0,(.73,.14,.1)),(-4,13,(.94,.34,.57)),(30,0,(.04,.46,.39))][:3 if gift else 2]):
+        dot(a,b-3,10,ink);dot(a,b,9,(.92,.67,.38))
+        for dx in (-3,3):dot(a+dx,b-1,1,ink)
+        line([(a-4,b+3),(a,b+5),(a+4,b+3)],ink,1)
+        for d in (-1,1):
+            line([(a+3*d,29),(a+5*d,41)],ink)
+            line([(a,b+11),(a+16*d,19)],ink)
+        line([(a,b+10),(a,27)],col,9)
+        if j<2:
+            line([(a,b+12),(a-8,29),(a+8,29),(a,b+12)],col,3)
+    if gift:
+        for a,b in [(48,14),(58,15),(53,6)]:
+            dot(a,b,5,(.75,.34,.04));dot(a,b,1.7,(1,.91,.67))
+    c.restore()
+
+def purse(c,x,y,angle):
+    c.save();c.translate(x,y);c.rotate(angle)
+    c.set_source_rgb(.99,.9,.66);c.rectangle(-10,-15,19,10);c.fill()
+    c.set_source_rgb(.64,.072,.066);c.rectangle(-17,-10,34,21);c.fill_preserve()
+    c.set_source_rgb(.29,.09,.05);c.set_line_width(1.6);c.stroke()
+    c.move_to(-17,-9);c.line_to(0,3);c.line_to(17,-9)
+    c.set_source_rgb(.91,.21,.13);c.fill()
+    c.set_source_rgb(1,.76,.14);c.arc(0,1,2.6,0,math.tau);c.fill()
+    c.restore()
+
+def purse_action(c,sc,ps,t,cues):
+    from motion import ease,ik
+    action=sc['wallet']
+    def beat(i):
+        q=next((q for q in cues if q.get('text')==sc['rows'][i]['en']),cues[i])
+        return max(0,min(1,(t-q['start'])/max(.01,q['end']-q['start'])))
+    def grip(role,sign,x,y):
+        p=ps[role];z=p['scale'];w=z*p['body_width']
+        i=int(sign>0);a=p['arms'][i]
+        goal=(p['x']+(x-p['x'])/w,p['y']+(y-p['y'])/z)
+        a['joint'],a['end'],_=ik(a['root'],goal,38,38,(-sign,1))
+        p.setdefault('hand_poses',{})[i]='grip'
+        hx,hy=a['end']
+        return p['x']+(hx-p['x'])*w,p['y']+(hy-p['y'])*z
+    if action=='gift':
+        u=beat(0);v=beat(2)
+        return None,ease(u,.1,.7)*(1-ease(v,.76,1))
+    p=ps['villager']
+    if action=='find':
+        side=1 if p['view']=='right' else -1
+        x=p['x']+side*55;y=p['y']-95*p['scale']
+        c.set_source_rgb(.31,.16,.06)
+        for a in (x-24,x+18):c.rectangle(a,y+11,7,p['y']-y-11)
+        c.fill();c.set_source_rgb(.56,.29,.1);c.rectangle(x-34,y+11,68,10);c.fill()
+        u=beat(2);reach=ease(u,0,.31);lift=ease(u,.32,.77)
+        hx,hy=grip('villager',side,p['x']+side*(28+17*reach),y+15*(1-reach)-43*lift)
+        return (x+(hx+side*10-x)*reach,y+(hy-y)*reach,-side*.13*lift),0
+    u=beat(3);v=beat(4)
+    a,b=ps['villager'],ps['mother']
+    mid=(a['x']+b['x'])/2
+    y=(a['y']+b['y'])/2-117
+    extend=ease(u,.02,.47);release=ease(u,.62,1)
+    ax,ay=grip('villager',1,a['x']+34+extend*(mid-10-a['x']-34)-release*18,y+release*28)
+    bx,by=grip('mother',-1,b['x']-33+extend*(mid+10-b['x']+33)+release*15,y+27*(1-extend)+3*math.sin(v*4))
+    transfer=ease(u,.46,.61)
+    show=ease(beat(2),.04,.37)*(1-ease(beat(2),.79,1))
+    return (ax+10+(bx-ax-20)*transfer,ay+(by-ay)*transfer,.07),show
+
 def install(series):
     daily=series.daily
     import gami_quality
@@ -311,6 +394,7 @@ def install(series):
                 slots=[round(640+(j-(n-1)/2)*180) for j in range(n)]
                 # The generic script compiler's default 260..1020 endpoints
                 # are not conversational positions. Use a shared acting lane.
+                if sc.get('wallet')=='return':slots=[580,700]
                 sc['positions']=slots
                 for route in sc.get('gami_routes',[]):
                     sc['positions'][sc['cast'].index(route['role'])]=route['to'][0]
@@ -336,6 +420,8 @@ def install(series):
         c.translate(640+pan,580);c.scale(z,z);c.translate(-640,-580)
         if sc.get('seated'):
             c.translate(640,527);c.scale(1.48,1.48);c.translate(-640,-527)
+        if sc.get('wallet') in ('find','return'):
+            c.translate(640,480);c.scale(1.73,1.73);c.translate(-640,-520)
         gami_world.paint(daily,c,sc,t,period,weather)
         village_animals.ACTIVE_EVENTS=sc.get('_animal_events',())
         daily.fact_visual(c,sc,t,cues)
@@ -347,6 +433,7 @@ def install(series):
             if role in sc.get('seated',[]):
                 tea_pose(p,t,cues,role,1 if p['x']<=640 else -1)
             elif role=='farmer' and sc['env']=='field':hoe(p)
+        item_pose,reveal=purse_action(c,sc,ps,t,cues) if sc.get('wallet') else (None,0)
         gaze(ps,t,cues)
         for event in sc.get('comedy',[]):
             if event['action'] not in ('startle','laugh') or event['role'] not in ps:continue
@@ -386,6 +473,12 @@ def install(series):
             story_acting.face_overlay(c,render_p)
             if 'cup' in render_p:teacup(c,render_p['cup'])
             if p.get("gami_work"):water_contact(c,p)
+            c.restore()
+        if item_pose:purse(c,*item_pose)
+        if reveal:
+            c.save();c.identity_matrix()
+            c.set_source_rgba(.11,.07,.02,.46*reveal);c.paint()
+            keepsake(c,640,327,3.8*reveal,sc['wallet']=='gift')
             c.restore()
         if sc['env']!='hut_inside':daily.nature.lighting(c,period,weather,t)
         supervisor.save()

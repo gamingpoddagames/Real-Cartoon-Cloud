@@ -1,10 +1,10 @@
 import unittest
-from gami_katha import SAMPLE,compile_gami,analyze_gami
+from gami_katha import SAMPLE,SCHOOL_GARDEN,compile_gami,analyze_gami
 from world_director import direct
 
 class GamiTests(unittest.TestCase):
     def test_sample(self):
-        story=compile_gami(SAMPLE)
+        story=compile_gami(SCHOOL_GARDEN)
         self.assertEqual(story['series_profile'],'gami')
         self.assertEqual([s['gami_location'] for s in story['scenes']],['field','mud_house','road_front','market','tea_shop','forest','school'])
         field,home,road,market,shop,forest,school=story['scenes']
@@ -14,6 +14,11 @@ class GamiTests(unittest.TestCase):
         self.assertGreater(road['gami_routes'][0]['to'][1],road['gami_routes'][0]['from'][1])
         self.assertLess(school['gami_routes'][0]['to'][1],school['gami_routes'][0]['from'][1])
         self.assertEqual(len(direct(story,'andare')),7)
+    def test_purse_story(self):
+        scenes=compile_gami(SAMPLE)['scenes']
+        self.assertEqual([s['wallet'] for s in scenes if s['wallet']],['find','return','gift'])
+        self.assertEqual(sum(len(s['rows']) for s in scenes),27)
+        self.assertTrue(all(s['full_episode'] for s in scenes))
     def test_sinhala(self):
         story=analyze_gami("""දර්ශනය 1: කුඹුර
 කථකයා: ගොවියා කුඹුරට ඇවිදගෙන ආවා.

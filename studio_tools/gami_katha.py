@@ -16,6 +16,9 @@ def compile_gami(src):
     story.update(category='rasakatha',genre='village folklore',series_profile='gami',story_type='original_folktale')
     for sc,source in zip(story['scenes'],src['scenes']):
         sc['gami_routes']=[]
+        if src['id']=='gami-lost-purse':
+            sc['full_episode']=True
+            sc['wallet']=source.get('wallet')
         if 'working_start' in source:sc['working_start']=bool(source['working_start'])
         for e in source.get('routes',[]):
             role=src['characters'][e['character']]
@@ -66,7 +69,7 @@ def shot(place,cast,*lines,walk=None):
 F='ගොවියා'
 V='ගැමියා'
 M='ගෙවිලිය'
-SAMPLE=dict(kind='gami',id='gami-school-garden',title='පාසලට පුංචි වත්තක්',
+SCHOOL_GARDEN=dict(kind='gami',id='gami-school-garden',title='පාසලට පුංචි වත්තක්',
     english_title='A GARDEN FOR THE SCHOOL',characters={F:'farmer',V:'villager',M:'mother'},
     scenes=[
     shot('field',[F,V],('narrator','ගොවියා ලියැද්දේ වැඩ කරද්දී අසල්වැසියා නියර දිගේ ආවා.'),
@@ -83,6 +86,54 @@ SAMPLE=dict(kind='gami',id='gami-school-garden',title='පාසලට පුං
          (F,'මේ දොළ පාරෙන් වත්තට වතුර ගන්න පුළුවන්.')),
     shot('school',[V],('narrator','ගැමියා පාසලේ ගේට්ටුව දිහාවට ඇවිදගෙන ගියා.'),
          (V,'හෙට උදේම අපි පැළ හිටවමු!'),walk=(V,[640,660],[640,448]))])
+
+# The two original episodes are kept separately so the garden story is reusable.
+N='narrator'
+def wallet_scene(action,*args,**kwargs):
+    return dict(shot(*args,**kwargs),wallet=action)
+
+WALLET=dict(kind='gami',id='gami-lost-purse',title='පසුම්බියේ රහස',
+    english_title='THE SECRET IN THE PURSE',
+    characters={F:'farmer',V:'villager',M:'mother','දුව':'girl'},
+    scenes=[
+    shot('field',[F,V],
+        (N,'සෙනසුරාදා උදේ, සිරිපාල නියර දිගේ බණ්ඩා ළඟට ආවා.'),
+        (V,'බණ්ඩයියේ, පොළට යමුද? අද නම් වඩේ කන්නම ඕනෑ.'),
+        (F,'උඹ යමන්කෝ. මං මේ ලියැද්ද ඉවර කරලා එන්නම්.')),
+    shot('road_front',[V],
+        (N,'උණු උණු වඩේ ගැන හිත හිතා සිරිපාල ගම මැදින් පොළට ආවා.'),
+        (V,'එකක් මටයි, එකක් බණ්ඩයියටයි. තව එකක් මටමයි!'),
+        walk=(V,[640,434],[640,634])),
+    wallet_scene('find','market',[V],
+        (N,'වඩේ කඩේ ළඟ බංකුව උඩ රතු පාට පසුම්බියක් තිබුණා.'),
+        (V,'හානේ! මේක කාගෙද? කවුරුත් නැද්ද?'),
+        (N,'සිරිපාල පසුම්බිය අතට ගත්තා. ඇතුළෙන් පුංචි කොළ කෑල්ලක් එළියට පෙනුණා.')),
+    shot('tea_shop',[V,F],
+        (V,'බණ්ඩයියේ, පසුම්බිය මගේ කියලා දෙන්නෙක් ආවොත් මං මොකද කරන්නේ?'),
+        (F,'ඇතුළේ කීයක් තියෙනවද කියලා අහපන්කෝ.'),
+        (V,'මගේ සාක්කුවේ කීයක් තියෙනවද කියලා මමවත් දන්නෙ නෑනේ!'),
+        (F,'එහෙනම් අර කොළ කෑල්ල ගැන අහමු. ඒකේ තියෙන දේ අයිතිකාරයා දන්නවා ඇති.')),
+    shot('road_side',[M,F],
+        (N,'ඒ වෙලාවේ කමලා කලබලෙන් කඩමණ්ඩිය පැත්තට ආවා.'),
+        (M,'අනේ බණ්ඩයියේ, මගේ පසුම්බිය වැටිලා. දුවගේ පොත් ගන්න සල්ලිත් ඒකේ.'),
+        (F,'කමලා, පොඩ්ඩක් එන්නකෝ. සිරිපාලට දෙයක් හම්බවෙලා තියෙනවා.'),
+        walk=(M,[260,625],[550,625])),
+    wallet_scene('return','market',[V,M],
+        (V,'කමලක්කේ, සල්ලි ඇරෙන්න තව මොනවද ඒකේ තිබුණේ?'),
+        (M,'දුව ඇඳපු චිත්‍රයක්. කහ පාට හඳක් යට අපි දෙන්නා අත් අල්ලගෙන ඉන්නවා.'),
+        (N,'සිරිපාල කොළය දිග ඇරියා. කහ හඳ යට අම්මයි දුවයි හිනා වෙවී හිටියා.'),
+        (V,'මේ තියෙන්නේ අක්කගේ පසුම්බිය. මෙන්න ගන්න.'),
+        (M,'අනේ මල්ලියේ, බොහොම පින්. මේ චිත්‍රේ නැති වුණා නම් දුවට හරි දුක හිතෙයි.')),
+    shot('mud_house',[M,'දුව'],
+        (N,'හවස කමලා ගෙදර ඇවිත් වෙච්ච දේ දුවට කිව්වා.'),
+        ('දුව','අම්මේ, මට අර චිත්‍රේ ආපහු දෙන්නකෝ.'),
+        (M,'ඇයි දුවේ? හඳ තව ලොකු කරන්නද?'),
+        ('දුව','නෑ අම්මේ. අපි දෙන්නා ළඟින් සිරිපාල මාමවත් අඳින්න!')),
+    wallet_scene('gift','tea_shop',[V,F],
+        (N,'පහුවදා සිරිපාලට අලුත් චිත්‍රයක් ලැබුණා.'),
+        (F,'ඔය හඳ යට තුන්වෙනියට ඉන්නේ උඹ නේද?'),
+        (V,'ඔව් අයියේ. බලන්නකෝ, මගේ අතේ වඩේ තුනකුත් ඇඳලා!'))])
+SAMPLE=WALLET
 
 def analyze_gami(text,ident='gami-custom',title='ගැමි කතාව'):
     import sinhala_script as parser
