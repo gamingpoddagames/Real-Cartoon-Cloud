@@ -15,6 +15,7 @@ on:
       - 'studio_tools/gami_animals.py'
       - 'studio_tools/gami_life.py'
       - 'studio_tools/gami_katha.py'
+      - '.github/workflows/gami-final-render.yml'
   workflow_call:
     inputs:
       mode:
@@ -72,7 +73,7 @@ jobs:
     with:
       kind: gami
       gami_artwork: true
-      mode: ${{ inputs.mode || 'preview' }}
+      mode: ${{ contains(github.event.head_commit.modified, '.github/workflows/gami-final-render.yml') && 'final' || inputs.mode || 'preview' }}
       sinhala_script: ${{ inputs.sinhala_script || '' }}
       script_json: ${{ inputs.script_json || '' }}
     secrets: inherit
