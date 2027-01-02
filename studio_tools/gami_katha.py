@@ -2,6 +2,11 @@
 from script_to_scene import compile_script, ENV, HUMANS
 RURAL_ROLES={'farmer','mother','elderwoman','villager','son','girl'}
 RURAL_ENVS={'field','market','mud_house','hut_inside','road_side','road_front','well','poor','school','tea_shop','forest'}
+
+# Sinhala script style guide for every new Gami episode:
+# Use short, everyday spoken Sinhala. Narration should sound like a person
+# telling a friend what happened. Dialogue should sound natural when spoken
+# aloud; avoid stiff, literary, translated, or overly formal wording.
 def compile_gami(src):
     if src['kind']!='gami':raise ValueError('Expected gami story')
     if not set(src['characters'].values())<=RURAL_ROLES:raise ValueError('Unsupported rural character')
@@ -73,20 +78,20 @@ M='ගෙවිලිය'
 SCHOOL_GARDEN=dict(kind='gami',id='gami-school-garden',title='පාසලට පුංචි වත්තක්',
     english_title='A GARDEN FOR THE SCHOOL',characters={F:'farmer',V:'villager',M:'mother'},
     scenes=[
-    shot('field',[F,V],('narrator','ගොවියා ලියැද්දේ වැඩ කරද්දී අසල්වැසියා නියර දිගේ ආවා.'),
-         (V,'අයියේ, ඉස්කෝලේ වත්තට පැළ ටිකක් දෙමුද?'),(F,'හොඳයි මල්ලී, අපේ ගෙදර කෙසෙල් පැළ තියෙනවා.')),
-    shot('mud_house',[F,M],('narrator','ගෙදර මිදුලේ කෙසෙල් පැළ ටික ලෑස්ති කරලා තිබුණා.'),
-         (M,'මේ පුංචි පැළ ටික ගෙනියන්න.')),
-    shot('road_front',[V],('narrator','ගැමියා ගමේ පාර දිගේ අපි ඉන්න පැත්තට ඇවිදගෙන ආවා.'),
-         (V,'කඩමණ්ඩියටත් ගිහින් එන්න ඕනෑ.'),walk=(V,[630,425],[630,662])),
-    shot('market',[V,F],('narrator','කඩමණ්ඩියේදී දෙන්නා ආයෙත් මුණගැහුණා.'),
-         (V,'අපි තේ එකක් බීලා යමුද?')),
-    shot('tea_shop',[F,V],('narrator','දෙන්නා තේ කඩේ වාඩි වුණා.'),
-         (F,'වත්තට වතුර ගන්නෙ කොහෙන්ද මල්ලී?'),(V,'ඉස්කෝලෙ පිටිපස්සේ දොළක් තියෙනවානේ.')),
-    shot('forest',[F,V],('narrator','කැලෑව මැදින් ගිය දෙන්නට දොළ පාර හමුවුණා.'),
-         (F,'මේ දොළ පාරෙන් වත්තට වතුර ගන්න පුළුවන්.')),
-    shot('school',[V],('narrator','ගැමියා පාසලේ ගේට්ටුව දිහාවට ඇවිදගෙන ගියා.'),
-         (V,'හෙට උදේම අපි පැළ හිටවමු!'),walk=(V,[640,660],[640,448]))])
+    shot('field',[F,V],('narrator','ගොවියා කුඹුරේ වැඩ කර කර ඉන්නකොට ගැමියා එතැනට ආවා.'),
+         (V,'අයියේ, අපේ ඉස්කෝලේ වත්තක් හදමුද? පැළ ටිකක් ගෙනියමු.'),(F,'හොඳ අදහසක් මල්ලී. අපේ ගෙදර කෙසෙල් පැළ තියෙනවා.')),
+    shot('mud_house',[F,M],('narrator','ගෙදර මිදුලේ කෙසෙල් පැළ ටිකක් තිබුණා.'),
+         (M,'මේ පැළ ටිකත් අරගෙන යන්න.')),
+    shot('road_front',[V],('narrator','ගැමියා ගමේ පාර දිගේ කඩමණ්ඩිය පැත්තට ගියා.'),
+         (V,'යන ගමන් කඩමණ්ඩියටත් ගොඩ වෙලා යන්න ඕනේ.'),walk=(V,[630,425],[630,662])),
+    shot('market',[V,F],('narrator','කඩමණ්ඩියේදී දෙන්නා ආයෙත් හම්බ වුණා.'),
+         (V,'යන්න කලින් තේ එකක් බීලා යමුද?')),
+    shot('tea_shop',[F,V],('narrator','දෙන්නා තේ කඩේට ගිහින් වාඩි වුණා.'),
+         (F,'මල්ලී, වත්තට වතුර ගන්නේ කොහෙන්ද?'),(V,'ඉස්කෝලේ පිටිපස්සෙන් දොළක් යනවානේ.')),
+    shot('forest',[F,V],('narrator','දෙන්නා කැලෑව ඇතුළට ගියා. ටික දුරක් යද්දී දොළ පාරක් හම්බ වුණා.'),
+         (F,'මේ දොළෙන් වත්තට වතුර ගන්න පුළුවන් නේද?')),
+    shot('school',[V],('narrator','ගැමියා පාසලේ ගේට්ටුව ළඟට ගියා.'),
+         (V,'එහෙනම් හෙට උදේම ඇවිත් පැළ හිටවමු!'),walk=(V,[640,660],[640,448]))])
 
 # The two original episodes are kept separately so the garden story is reusable.
 N='narrator'
