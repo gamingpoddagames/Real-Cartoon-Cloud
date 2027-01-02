@@ -1,0 +1,20 @@
+name: Render Gami Katha final episode
+
+on:
+  push:
+    branches: [2d-dialogue-preview]
+    paths: ['.github/workflows/gami-final-render.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+  packages: read
+
+jobs:
+  gami-final:
+    uses: ./.github/workflows/original-series-sample.yml
+    with:
+      mode: final
+      kind: gami
+    secrets: inherit
