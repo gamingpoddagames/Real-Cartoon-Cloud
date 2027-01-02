@@ -15,19 +15,19 @@ def artwork(env):
     return cairo.ImageSurface.create_from_png(str(p))
 
 def paint(daily,c,sc,t,period,weather):
-    env=sc['env'];variant=sc.get('_variant',0)
-    image=artwork(sc.get('gami_location',env))
+    env=sc['env'];place=sc.get('gami_location',env);variant=sc.get('_variant',0)
+    image=artwork(place)
     if image is not None:
         c.save();c.scale(1280/image.get_width(),720/image.get_height());c.set_source_surface(image,0,0);c.paint();c.restore()
-    elif env=='field':
+    elif place=='field':
         paddy(c,t)
-    elif env in ('mud_house','poor','road_side','road_front','well','market'):
-        village(c,env,t)
-    elif env in daily.nature.OUTDOOR or env=='hut_inside':
+    elif place in ('mud_house','poor','road_side','road_front','well','market'):
+        village(c,place,t)
+    elif place in daily.nature.OUTDOOR or place in ('hut_inside','tea_shop','school','forest'):
         import village_vector
-        village_vector.render(c,env,variant,period,t,weather)
+        fallback={'tea_shop':'hut_inside','school':'road_side','forest':'road_front'}.get(place,place)
+        village_vector.render(c,fallback,variant,period,t,weather)
     else:
-        # Original market and poor-house architecture, not the rough prototype.
         c.set_source_surface(daily.background(env,variant,period));c.paint()
     if env=='field':
         import math
