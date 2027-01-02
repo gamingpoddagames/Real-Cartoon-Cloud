@@ -50,7 +50,7 @@ def finish(root,story,kind,motion_checks,checks,scenes,local):
     rows=[r for sc in story['scenes'] for r in sc['rows']]
     assert [(q['speaker'],q['si']) for q in cues]==[(r['n'],r['si']) for r in rows]
     assert all(q['backend']=='voice-studio-v4-piper' and q['language']=='si-LK' and q['end']>q['start'] for q in cues)
-    assert checks==len(cues) and motion_checks>0
+    assert checks==sum(len(qs) for qs in local) and motion_checks>0
     with av.open(str(video)) as media:
         stream=media.streams.video[0];audio=media.streams.audio[0]
         assert (stream.width,stream.height)==(3840,2160) and stream.average_rate==30 and stream.sample_aspect_ratio==1
