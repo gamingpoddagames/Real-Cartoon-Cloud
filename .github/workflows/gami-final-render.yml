@@ -13,7 +13,7 @@ permissions:
 
 jobs:
   gami-final:
-    uses: ./.github/workflows/original-series-sample.yml
+    uses: ./.github/workflows/gami-katha.yml
     with:
       mode: final
       kind: gami
